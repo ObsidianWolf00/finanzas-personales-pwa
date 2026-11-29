@@ -95,6 +95,8 @@ jobs:
           import com.getcapacitor.annotation.CapacitorPlugin;
           import com.getcapacitor.PluginMethod;
           import java.io.OutputStream;
+          import java.io.InputStream;
+          import java.io.ByteArrayOutputStream;
           import java.nio.charset.StandardCharsets;
 
           @CapacitorPlugin(name = "BackupSaver")
@@ -114,6 +116,49 @@ jobs:
                   intent.setType("application/json");
                   intent.putExtra(Intent.EXTRA_TITLE, filename);
                   startActivityForResult(call, intent, "saveFileResult");
+              }
+
+              @PluginMethod
+              public void load(PluginCall call) {
+                  Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                  intent.addCategory(Intent.CATEGORY_OPENABLE);
+                  intent.setType("*/*");
+                  intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+                      "application/json", "text/json", "text/plain"
+                  });
+                  startActivityForResult(call, intent, "loadFileResult");
+              }
+
+              @ActivityCallback
+              private void loadFileResult(PluginCall call, ActivityResult result) {
+                  if (call == null) return;
+                  if (result == null || result.getResultCode() != Activity.RESULT_OK
+                          || result.getData() == null || result.getData().getData() == null) {
+                      JSObject cancelled = new JSObject();
+                      cancelled.put("cancelled", true);
+                      call.resolve(cancelled);
+                      return;
+                  }
+
+                  Uri uri = result.getData().getData();
+                  try (InputStream input = getContext().getContentResolver().openInputStream(uri);
+                       ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                      if (input == null) {
+                          call.reject("Android no pudo abrir el archivo seleccionado.");
+                          return;
+                      }
+                      byte[] buffer = new byte[8192];
+                      int read;
+                      while ((read = input.read(buffer)) != -1) {
+                          output.write(buffer, 0, read);
+                      }
+                      JSObject loaded = new JSObject();
+                      loaded.put("cancelled", false);
+                      loaded.put("content", output.toString(StandardCharsets.UTF_8.name()));
+                      call.resolve(loaded);
+                  } catch (Exception error) {
+                      call.reject("No se pudo leer la copia de seguridad.", error);
+                  }
               }
 
               @ActivityCallback
@@ -163,14 +208,14 @@ jobs:
           gradle_file = Path("android/app/build.gradle")
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
-          content, code_count = re.subn(r"""versionCode\s+\d+""", 'versionCode 5', content)
+          content, code_count = re.subn(r"""versionCode\s+\d+""", 'versionCode 6', content)
           if name_count != 1 or code_count != 1:
               raise SystemExit(
                   f"Se esperaba una declaración de cada propiedad; "
                   f"versionName={name_count}, versionCode={code_count}"
               )
           gradle_file.write_text(content)
-          print(f"Versión Android configurada: versionName={version}, versionCode=5")
+          print(f"Versión Android configurada: versionName={version}, versionCode=6")
           PY
 
       - name: Configure persistent debug signing key
