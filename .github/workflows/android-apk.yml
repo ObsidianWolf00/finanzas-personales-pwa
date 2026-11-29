@@ -44,6 +44,13 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Set release version
+        run: |
+          APP_VERSION="$(node -p "require('./package.json').version")"
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "APK_FILENAME=Finanzas-personales-v$APP_VERSION.apk" >> "$GITHUB_ENV"
+          echo "Preparando Finanzas personales v$APP_VERSION"
+
       - name: Prepare web application
         run: npm run build
 
@@ -53,24 +60,117 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Add native Android backup file picker
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          java_dir = Path("android/app/src/main/java/com/finanzaspersonales/app")
+          java_dir.mkdir(parents=True, exist_ok=True)
+
+          main_activity = """package com.finanzaspersonales.app;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(BackupSaverPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          """
+
+          plugin = """package com.finanzaspersonales.app;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
+          import com.getcapacitor.ActivityResult;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.annotation.ActivityCallback;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.PluginMethod;
+          import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
+
+          @CapacitorPlugin(name = "BackupSaver")
+          public class BackupSaverPlugin extends Plugin {
+              @PluginMethod
+              public void save(PluginCall call) {
+                  String filename = call.getString("filename");
+                  String content = call.getString("content");
+
+                  if (filename == null || content == null) {
+                      call.reject("Faltan el nombre o el contenido de la copia.");
+                      return;
+                  }
+
+                  Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                  intent.addCategory(Intent.CATEGORY_OPENABLE);
+                  intent.setType("application/json");
+                  intent.putExtra(Intent.EXTRA_TITLE, filename);
+                  startActivityForResult(call, intent, "saveFileResult");
+              }
+
+              @ActivityCallback
+              private void saveFileResult(PluginCall call, ActivityResult result) {
+                  if (call == null) return;
+
+                  if (result == null || result.getResultCode() != Activity.RESULT_OK
+                          || result.getData() == null || result.getData().getData() == null) {
+                      JSObject cancelled = new JSObject();
+                      cancelled.put("cancelled", true);
+                      call.resolve(cancelled);
+                      return;
+                  }
+
+                  Uri uri = result.getData().getData();
+                  String content = call.getString("content");
+                  try (OutputStream output = getContext().getContentResolver().openOutputStream(uri)) {
+                      if (output == null) {
+                          call.reject("Android no pudo abrir el archivo de destino.");
+                          return;
+                      }
+                      output.write(content.getBytes(StandardCharsets.UTF_8));
+                      JSObject saved = new JSObject();
+                      saved.put("cancelled", false);
+                      saved.put("uri", uri.toString());
+                      call.resolve(saved);
+                  } catch (Exception error) {
+                      call.reject("No se pudo guardar la copia de seguridad.", error);
+                  }
+              }
+          }
+          """
+
+          (java_dir / "MainActivity.java").write_text(main_activity)
+          (java_dir / "BackupSaverPlugin.java").write_text(plugin)
+          print("Selector nativo de archivos y plugin BackupSaver preparados.")
+          PY
+
       - name: Set Android app version
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import json
           import re
 
+          version = json.loads(Path("package.json").read_text())["version"]
           gradle_file = Path("android/app/build.gradle")
           content = gradle_file.read_text()
-          content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", 'versionName "0.1.0"', content)
-          content, code_count = re.subn(r"""versionCode\s+\d+""", 'versionCode 3', content)
+          content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
+          content, code_count = re.subn(r"""versionCode\s+\d+""", 'versionCode 4', content)
           if name_count != 1 or code_count != 1:
               raise SystemExit(
                   f"Se esperaba una declaración de cada propiedad; "
                   f"versionName={name_count}, versionCode={code_count}"
               )
           gradle_file.write_text(content)
-          print("Versión Android configurada: versionName=0.1.0, versionCode=3")
-          print("\n".join(line.strip() for line in content.splitlines() if "versionName" in line or "versionCode" in line))
+          print(f"Versión Android configurada: versionName={version}, versionCode=4")
           PY
 
       - name: Configure persistent debug signing key
@@ -115,10 +215,16 @@ jobs:
           keytool -printcert -jarfile "$APK" | grep 'SHA256:'
           keytool -list -v -keystore .github/keys/android-debug.keystore -storepass android -alias androiddebugkey | grep 'SHA256:'
 
+      - name: Name APK with release version
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/$APK_FILENAME"
+          ls -lh "dist/$APK_FILENAME"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: finanzas-personales-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: finanzas-personales-v${{ env.APP_VERSION }}-apk
+          path: dist/${{ env.APK_FILENAME }}
           if-no-files-found: error
           retention-days: 14
