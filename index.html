@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101b2d">
+  <meta name="description" content="Gestor financiero personal privado y offline.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>Finanzas — Mi patrimonio</title>
+</head>
+<body>
+  <header class="topbar">
+    <div><div class="eyebrow">CONTROL FINANCIERO PERSONAL</div><h1>Mi patrimonio</h1></div>
+    <button id="installBtn" class="button button-light hidden" type="button">Instalar app</button>
+  </header>
+  <main class="shell">
+    <nav class="tabs" aria-label="Secciones">
+      <button class="tab active" data-view="inicio">Resumen</button>
+      <button class="tab" data-view="movimientos">Movimientos</button>
+      <button class="tab" data-view="plan">Mi plan</button>
+      <button class="tab" data-view="objetivos">Objetivos</button>
+      <button class="tab" data-view="ajustes">Datos</button>
+    </nav>
+
+    <section id="view-inicio" class="view">
+      <div class="hero-card">
+        <div class="eyebrow">DINERO DISPONIBLE · CUP</div>
+        <div id="availableTotal" class="hero-value">—</div>
+        <div class="hero-sub">Efectivo + tarjeta. No incluye dinero por cobrar ni otras monedas.</div>
+        <div class="account-grid">
+          <div><span>Efectivo</span><strong id="cashBalance">—</strong></div>
+          <div><span>Tarjeta</span><strong id="cardBalance">—</strong></div>
+          <div><span>Euros</span><strong id="eurBalance">—</strong></div>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <article class="stat"><span>Patrimonio neto registrado</span><strong id="netWorth">—</strong><small>Sin conversión automática de EUR/USD</small></article>
+        <article class="stat"><span>Por cobrar</span><strong id="receivables">—</strong><small>No disponible para gastar</small></article>
+      </div>
+      <div class="section-head"><div><div class="eyebrow">ACTIVIDAD</div><h2>Últimos movimientos</h2></div><button class="text-button" data-goto="movimientos">Ver todos</button></div>
+      <div id="recentList" class="list-card"></div>
+      <div class="note-card"><strong>Tu regla financiera</strong><p>Una devolución de un adelanto recupera dinero que ya era tuyo: no se cuenta como ingreso nuevo. Las transferencias entre tus propias cuentas tampoco son gastos.</p></div>
+    </section>
+
+    <section id="view-movimientos" class="view hidden">
+      <div class="section-head"><div><div class="eyebrow">REGISTRO</div><h2>Movimientos</h2></div><button id="newMovementBtn" class="button button-primary">+ Añadir</button></div>
+      <div class="filter-row"><select id="typeFilter"><option value="all">Todos</option><option value="income">Ingresos</option><option value="expense">Gastos</option><option value="transfer">Transferencias</option><option value="recovery">Devoluciones</option></select><select id="accountFilter"><option value="all">Todas las cuentas</option><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="eur">Euros</option></select></div>
+      <div id="movementList" class="list-card"></div>
+    </section>
+
+    <section id="view-plan" class="view hidden">
+      <div class="section-head"><div><div class="eyebrow">PRESUPUESTO ADAPTABLE</div><h2>Tu plan financiero</h2></div></div>
+      <div class="note-card"><strong>Plan inicial orientativo</strong><p>Las recomendaciones se basan en los ingresos y gastos que registres. Con el historial actual todavía no hay una serie salarial mensual suficiente para fijar límites fiables. No se inventarán ingresos ni rentabilidades.</p></div>
+      <div class="stat-grid"><article class="stat"><span>Gastos definitivos registrados</span><strong id="monthExpenses">—</strong><small>Mes actual</small></article><article class="stat"><span>Ingresos nuevos registrados</span><strong id="monthIncome">—</strong><small>Excluye devoluciones y transferencias</small></article></div>
+      <div class="panel"><h3>Plan del próximo cobro</h3><p class="muted">Introduce el importe neto que esperas recibir y las obligaciones que todavía tendrás que pagar. La aplicación calculará una distribución inicial sobre esos datos.</p><div class="form-grid"><label>Ingreso neto previsto (CUP)<input id="planIncomeInput" type="number" min="0" step="0.01" placeholder="Importe del próximo cobro"></label><label>Obligaciones pendientes (CUP)<input id="planObligationsInput" type="number" min="0" step="0.01" value="0"></label></div><div id="allocationPlan"></div></div>
+      <div class="panel"><h3>Reglas que aplica el planificador</h3><ul class="rules"><li>Primero, gastos esenciales y obligaciones próximas.</li><li>Después, una reserva de emergencia progresiva.</li><li>Luego, objetivos personales y ahorro de largo plazo.</li><li>El ocio tiene una partida explícita: el plan no busca eliminar los caprichos.</li><li>Si el ingreso no alcanza, reduce objetivos flexibles antes de comprometer necesidades básicas.</li></ul></div>
+      <div class="panel"><h3>Meta patrimonial</h3><div class="goal-line"><strong>Meta personalizada</strong><span>Configurable por cada usuario</span></div><p class="muted">El avance se calculará cuando registres activos, pasivos y tipos de cambio verificables. No convertiremos CUP a USD usando una tasa inventada.</p></div>
+    </section>
+
+    <section id="view-objetivos" class="view hidden">
+      <div class="section-head"><div><div class="eyebrow">AHORRO Y PATRIMONIO</div><h2>Objetivos</h2></div><button id="newGoalBtn" class="button button-primary">+ Crear</button></div>
+      <div id="goalList"></div>
+      <div class="panel"><h3>Gran objetivo</h3><div class="goal-line"><strong>Objetivo personal</strong><span>Patrimonio objetivo configurable</span></div><p class="muted">La aplicación distinguirá patrimonio neto, dinero líquido y cuentas por cobrar. La meta no se considerará alcanzada por sumar ingresos históricos.</p></div>
+    </section>
+
+    <section id="view-ajustes" class="view hidden">
+      <div class="section-head"><div><div class="eyebrow">CONTROL DE TUS DATOS</div><h2>Datos y seguridad</h2></div></div>
+      <div class="panel"><h3>Saldos iniciales</h3><p class="muted">Introduce el dinero que ya tienes en cada cuenta antes de empezar a registrar movimientos. Estos importes no se consideran ingresos.</p><div id="accountSettings"></div></div>
+      <div class="panel"><h3>Copia de seguridad</h3><p class="muted">Exporta todos tus movimientos, cuentas y objetivos en un archivo JSON. Guárdalo en un lugar seguro.</p><div class="button-row"><button id="exportBtn" class="button button-primary">Exportar copia</button><label class="button button-outline file-button">Importar copia<input id="importFile" type="file" accept="application/json"></label></div></div>
+      <div class="panel"><h3>Restablecer datos</h3><p class="muted">Puedes volver a los datos iniciales importados. Esta acción elimina los cambios hechos en este dispositivo.</p><button id="resetBtn" class="button button-danger">Restaurar datos iniciales</button></div>
+      <p class="privacy">Los datos se guardan localmente en este dispositivo. Esta versión no envía tus movimientos a ningún servidor.</p>
+    </section>
+  </main>
+
+  <button id="quickAdd" class="fab" aria-label="Añadir movimiento">+</button>
+
+  <dialog id="movementDialog" class="dialog">
+    <form id="movementForm" method="dialog">
+      <div class="dialog-head"><h2 id="movementDialogTitle">Nuevo movimiento</h2><button type="button" class="close" data-close="movementDialog">×</button></div>
+      <input type="hidden" id="movementId">
+      <label>Tipo<select id="movementType" required><option value="expense">Gasto</option><option value="income">Ingreso</option><option value="transfer">Transferencia entre mis cuentas</option><option value="advance">Adelanto recuperable</option><option value="recovery">Recuperación de adelanto</option><option value="reversal">Reversión temporal</option></select></label>
+      <label>Concepto<input id="movementConcept" required maxlength="100" placeholder="Ej. Almuerzo, salario..."></label>
+      <div class="form-grid"><label>Importe<input id="movementAmount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="movementCurrency"><option value="CUP">CUP</option><option value="EUR">EUR</option></select></label></div>
+      <div class="form-grid"><label>Cuenta<select id="movementAccount"><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="eur">Euros</option></select></label><label id="destinationWrap" class="hidden">Destino<select id="movementDestination"><option value="card">Tarjeta</option><option value="cash">Efectivo</option><option value="eur">Euros</option></select></label></div>
+      <label>Persona relacionada<input id="movementPerson" maxlength="60" placeholder="Opcional"></label>
+      <label id="receivableWrap" class="hidden">Importe que te deben<input id="movementReceivable" type="number" min="0.01" step="0.01"></label>
+      <label>Categoría<input id="movementCategory" maxlength="60" placeholder="Ej. Alimentación"></label>
+      <label>Fecha<input id="movementDate" type="date" required></label>
+      <label>Notas<textarea id="movementNotes" rows="2" maxlength="300" placeholder="Opcional"></textarea></label>
+      <div class="dialog-actions"><button type="button" class="button button-outline" data-close="movementDialog">Cancelar</button><button type="submit" class="button button-primary">Guardar</button></div>
+      <p id="movementError" class="error"></p>
+    </form>
+  </dialog>
+
+  <dialog id="goalDialog" class="dialog">
+    <form id="goalForm" method="dialog"><div class="dialog-head"><h2>Nuevo objetivo</h2><button type="button" class="close" data-close="goalDialog">×</button></div>
+      <label>Nombre<input id="goalName" required maxlength="80" placeholder="Ej. Fondo de emergencia"></label>
+      <div class="form-grid"><label>Meta<input id="goalTarget" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="goalCurrency"><option>CUP</option><option>EUR</option></select></label></div>
+      <label>Ya ahorrado<input id="goalSaved" type="number" min="0" step="0.01" value="0"></label>
+      <div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalDialog">Cancelar</button><button type="submit" class="button button-primary">Crear objetivo</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
