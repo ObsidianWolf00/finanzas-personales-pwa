@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'app.js'
+      - 'capacitor-bridge.js'
       - 'index.html'
       - 'styles.css'
       - 'manifest.webmanifest'
