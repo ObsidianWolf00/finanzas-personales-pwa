@@ -74,13 +74,45 @@ jobs:
 
       - name: Configure persistent debug signing key
         run: |
-          mkdir -p "$HOME/.android"
-          cp .github/keys/android-debug.keystore "$HOME/.android/debug.keystore"
-          chmod 600 "$HOME/.android/debug.keystore"
+          KEYSTORE="$GITHUB_WORKSPACE/.github/keys/android-debug.keystore"
+          keytool -list -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey | grep -E 'SHA256:|Alias name:'
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gradle_file = Path("android/app/build.gradle")
+          content = gradle_file.read_text()
+          signing = '''
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile rootProject.file("../.github/keys/android-debug.keystore")
+                      storePassword "android"
+                      keyAlias "androiddebugkey"
+                      keyPassword "android"
+                  }
+              }
+              buildTypes {
+                  debug {
+                      signingConfig signingConfigs.debug
+                  }
+              }
+          }
+          '''
+          if "rootProject.file(\"../.github/keys/android-debug.keystore\")" in content:
+              raise SystemExit("La configuración de firma ya estaba insertada; se cancela para evitar duplicados")
+          gradle_file.write_text(content + "\\n" + signing)
+          print("Gradle configurado para firmar explícitamente con la clave persistente.")
+          PY
 
       - name: Build APK
         working-directory: android
         run: ./gradlew assembleDebug
+
+      - name: Verify APK signing certificate
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          keytool -printcert -jarfile "$APK" | grep 'SHA256:'
+          keytool -list -v -keystore .github/keys/android-debug.keystore -storepass android -alias androiddebugkey | grep 'SHA256:'
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
