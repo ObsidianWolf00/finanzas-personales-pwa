@@ -39,8 +39,8 @@ async function exportData(){
  const json=JSON.stringify(state,null,2);
  try{
   if(window.FinanzasBackup?.isNative?.()){
-   await window.FinanzasBackup.export(filename,json);
-   showToast('Copia lista. Elige dónde guardarla.');
+   const result=await window.FinanzasBackup.export(filename,json);
+   showToast(result?.cancelled?'Exportación cancelada':'Copia de seguridad guardada correctamente');
    return;
   }
   const blob=new Blob([json],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
