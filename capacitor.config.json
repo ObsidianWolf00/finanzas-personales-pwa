@@ -1,0 +1,8 @@
+{
+  "appId": "com.finanzaspersonales.app",
+  "appName": "Finanzas personales",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
