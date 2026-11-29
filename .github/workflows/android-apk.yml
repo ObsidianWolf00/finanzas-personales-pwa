@@ -52,6 +52,21 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Set Android app version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          gradle_file = Path("android/app/build.gradle")
+          content = gradle_file.read_text()
+          updated, count = re.subn(r'versionName\\s+["\\'][^"\\']+["\\']', 'versionName "0.1.0"', content)
+          if count != 1:
+              raise SystemExit(f"Se esperaba una declaración versionName; encontradas: {count}")
+          gradle_file.write_text(updated)
+          print("Versión Android configurada: 0.1.0")
+          PY
+
       - name: Configure persistent debug signing key
         run: |
           mkdir -p "$HOME/.android"
