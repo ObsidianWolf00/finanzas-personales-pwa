@@ -69,7 +69,7 @@ jobs:
               )
           gradle_file.write_text(content)
           print("Versión Android configurada: versionName=0.1.0, versionCode=2")
-          print("\\n".join(line.strip() for line in content.splitlines() if "versionName" in line or "versionCode" in line))
+          print("\n".join(line.strip() for line in content.splitlines() if "versionName" in line or "versionCode" in line))
           PY
 
       - name: Configure persistent debug signing key
@@ -100,7 +100,7 @@ jobs:
           '''
           if "rootProject.file(\"../.github/keys/android-debug.keystore\")" in content:
               raise SystemExit("La configuración de firma ya estaba insertada; se cancela para evitar duplicados")
-          gradle_file.write_text(content + "\\n" + signing)
+          gradle_file.write_text(content + "\n" + signing)
           print("Gradle configurado para firmar explícitamente con la clave persistente.")
           PY
 
