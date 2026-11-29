@@ -52,7 +52,30 @@ async function exportData(){
   showToast('No se pudo exportar la copia');
  }
 }
-function importData(file){const r=new FileReader();r.onload=()=>{try{const s=JSON.parse(r.result);if(s.version!==1||!Array.isArray(s.transactions)||!s.opening)throw Error();state=s;save();showToast('Copia importada')}catch(e){showToast('El archivo no es una copia válida')}};r.readAsText(file)}
+function importData(file){
+ const r=new FileReader();
+ r.onload=()=>{
+  try{
+   const content=String(r.result??'').replace(/^\\uFEFF/,'').trim();
+   const backup=JSON.parse(content);
+   if(!backup||typeof backup!=='object'||Array.isArray(backup))throw new Error('El contenido no es un objeto JSON');
+   if(backup.version!==1||!backup.opening||typeof backup.opening!=='object'||!Array.isArray(backup.transactions)){
+    throw new Error('La estructura de la copia no es compatible');
+   }
+   state=backup;
+   save();
+   showToast('Copia importada correctamente');
+  }catch(error){
+   console.error('Error al importar la copia de seguridad:',error);
+   showToast(error instanceof SyntaxError?'El archivo JSON está dañado o incompleto':'El archivo no tiene una estructura de copia válida');
+  }
+ };
+ r.onerror=()=>{
+  console.error('No se pudo leer el archivo de copia de seguridad:',r.error);
+  showToast('No se pudo leer el archivo');
+ };
+ r.readAsText(file,'UTF-8');
+}
 function bind(){document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>goto(b.dataset.view)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>goto(b.dataset.goto)));$('newMovementBtn').onclick=()=>openMovement();$('quickAdd').onclick=()=>openMovement();$('movementType').onchange=updateMovementFields;$('movementCurrency').onchange=updateMovementFields;$('movementForm').onsubmit=saveMovement;$('typeFilter').onchange=render;$('accountFilter').onchange=render;$('newGoalBtn').onclick=()=>$('goalDialog').showModal();$('goalForm').onsubmit=e=>{e.preventDefault();const target=Number($('goalTarget').value),saved=Number($('goalSaved').value||0);if(target<=0||saved<0)return;state.goals.push({id:'g-'+Date.now(),name:$('goalName').value.trim(),target,saved,currency:$('goalCurrency').value});$('goalDialog').close();save();showToast('Objetivo creado')};$('accountSettings').addEventListener('click',e=>{if(e.target.id!=='saveOpeningBtn')return;const values={cash:Number($('openingCash').value),card:Number($('openingCard').value),eur:Number($('openingEur').value)};if(Object.values(values).some(v=>!Number.isFinite(v)||v<0)){showToast('Introduce saldos válidos, iguales o mayores que cero');return}state.opening=values;save();showToast('Saldos iniciales guardados')});$('exportBtn').onclick=exportData;$('importFile').onchange=e=>{if(e.target.files[0])importData(e.target.files[0]);e.target.value=''};$('planIncomeInput').onchange=()=>{state.planInputs.income=$('planIncomeInput').value;save()};$('planObligationsInput').onchange=()=>{state.planInputs.obligations=Number($('planObligationsInput').value||0);save()};$('resetBtn').onclick=()=>{if(confirm('¿Restaurar los datos iniciales? Se perderán los cambios de este dispositivo.')){state=initialState();save();showToast('Datos iniciales restaurados')}};document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());document.addEventListener('click',e=>{const b=e.target.closest('.edit-movement');if(!b)return;const t=state.transactions.find(x=>x.id===b.dataset.id);if(t)openMovement(t)});}
 async function boot(){await loadSeed();state=loadState();bind();render();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').classList.remove('hidden')});$('installBtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('installBtn').classList.add('hidden')};
