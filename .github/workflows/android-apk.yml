@@ -16,6 +16,7 @@ on:
       - 'capacitor.config.json'
       - 'scripts/**'
       - '.github/workflows/android-apk.yml'
+      - '.github/keys/android-debug.keystore'
 
 permissions:
   contents: read
@@ -50,6 +51,12 @@ jobs:
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Configure persistent debug signing key
+        run: |
+          mkdir -p "$HOME/.android"
+          cp .github/keys/android-debug.keystore "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
 
       - name: Build APK
         working-directory: android
