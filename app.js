@@ -54,7 +54,7 @@ async function exportData(){
 }
 function applyBackup(content){
  try{
-  const backup=JSON.parse(String(content??'').replace(/^\\uFEFF/,'').trim());
+  const backup=JSON.parse(String(content??'').replace(/^\uFEFF/,'').trim());
   if(!backup||typeof backup!=='object'||Array.isArray(backup))throw new Error('El contenido no es un objeto JSON');
   if(backup.version!==1||!backup.opening||typeof backup.opening!=='object'||Array.isArray(backup.opening)||!Array.isArray(backup.transactions)){
    throw new Error('La estructura de la copia no es compatible');
