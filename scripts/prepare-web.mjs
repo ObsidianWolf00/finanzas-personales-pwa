@@ -1,4 +1,5 @@
-import { mkdir, copyFile } from 'node:fs/promises';
+import { mkdir, copyFile, readFile, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 
 const files = [
   'index.html',
@@ -15,4 +16,25 @@ await mkdir('www', { recursive: true });
 for (const file of files) {
   await copyFile(file, `www/${file}`);
 }
-console.log('Recursos web preparados en www/');
+
+const indexPath = 'www/index.html';
+let html = await readFile(indexPath, 'utf8');
+const appScript = '<script src="app.js"></script>';
+if (!html.includes(appScript)) {
+  throw new Error('No se encontró el punto de entrada app.js en index.html');
+}
+html = html.replace(
+  appScript,
+  '<script type="module" src="capacitor-bridge.js"></script>\\n  ' + appScript
+);
+await writeFile(indexPath, html);
+
+execFileSync('npx', [
+  'esbuild',
+  'capacitor-bridge.js',
+  '--bundle',
+  '--format=esm',
+  '--outfile=www/capacitor-bridge.js'
+], { stdio: 'inherit' });
+
+console.log('Recursos web y puente nativo preparados en www/');
