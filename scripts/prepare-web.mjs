@@ -25,7 +25,7 @@ if (!html.includes(appScript)) {
 }
 html = html.replace(
   appScript,
-  '<script type="module" src="capacitor-bridge.js"></script>\\n  ' + appScript
+  '<script type="module" src="capacitor-bridge.js"></script>\n  ' + appScript
 );
 await writeFile(indexPath, html);
 
