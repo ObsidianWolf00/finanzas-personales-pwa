@@ -26,6 +26,30 @@ function render(){
 }
 function movementHTML(t){const accountName={cash:'Efectivo',card:'Tarjeta',eur:'Euros'};return `<div class="movement"><div class="movement-icon">${iconFor(t)}</div><div class="movement-main"><strong>${esc(t.concept)}</strong><small>${dateFmt(t.date)} · ${esc(t.category||typeLabel[t.type])} · ${accountName[t.account]||t.account}</small></div><div class="amount ${['income','recovery','reversal'].includes(t.type)?'positive':['expense','advance','temporary'].includes(t.type)?'negative':''}">${signedText(t)}<button class="text-button edit-movement" data-id="${t.id}" style="display:block;margin-left:auto;font-size:10px;padding:4px 0">Editar</button></div></div>`}
 function renderPlan(inc,exp){$('allocationPlan').innerHTML='<p class="muted">Ingresos reales registrados este mes: <strong>'+money(inc)+'</strong>. Gastos de consumo registrados en CUP: <strong>'+money(exp)+'</strong>.</p><p class="muted">Los importes previstos del planificador anterior se conservaron únicamente como datos históricos y no se utilizan para calcular dinero disponible. El nuevo cálculo se incorporará en la etapa E.</p>'}
+function renderGoals(){const el=$('goalList');el.innerHTML=state.goals.length?state.goals.map(g=>{const pct=Math.min(100,100*g.saved/g.target);return \`<article class="goal-card"><div class="goal-line"><strong>\${esc(g.name)}</strong><span>\${Math.round(pct)}%</span></div><div class="progress"><span style="width:\${pct}%"></span></div><div class="goal-meta"><span>\${money(g.saved,g.currency)} ahorrados</span><span>Meta \${money(g.target,g.currency)}</span></div></article>\`}).join(''):'<div class="empty">Aún no has creado objetivos personales.</div>'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showToast(s){const t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
+function goto(view){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===view));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!=='view-'+view));$('quickAdd').classList.toggle('hidden',view==='ajustes'||view==='objetivos');window.scrollTo(0,0)}
+function openMovement(t=null){$('movementForm').reset();$('movementId').value=t?.id||'';$('movementDialogTitle').textContent=t?'Editar movimiento':'Nuevo movimiento';$('movementType').value=t?.type||'expense';$('movementConcept').value=t?.concept||'';$('movementAmount').value=t?.amount??'';$('movementCurrency').value=t?.currency||'CUP';$('movementAccount').value=t?.account||'cash';$('movementDestination').value=t?.destination||'card';$('movementCategory').value=t?.category||'';$('movementDate').value=t?.date||new Date().toISOString().slice(0,10);$('movementNotes').value=t?.notes||'';$('movementPerson').value=t?.person||'';$('movementReceivable').value=t?.receivableAmount??t?.amount??'';$('movementError').textContent='';updateMovementFields();$('movementDialog').showModal()}
+function updateMovementFields(){const type=$('movementType').value;$('destinationWrap').classList.toggle('hidden',type!=='transfer');$('receivableWrap').classList.toggle('hidden',type!=='advance');$('movementAccount').value=$('movementCurrency').value==='EUR'?'eur':$('movementAccount').value;if($('movementCurrency').value!=='EUR'&&$('movementAccount').value==='eur')$('movementAccount').value='cash'}
+function saveMovement(e){e.preventDefault();const id=$('movementId').value,type=$('movementType').value,amount=Number($('movementAmount').value),currency=$('movementCurrency').value,account=$('movementAccount').value,destination=$('movementDestination').value;if(!Number.isFinite(amount)||amount<=0)return;$('movementError').textContent='';if(currency==='EUR'&&account!=='eur'||currency!=='EUR'&&account==='eur'){ $('movementError').textContent='La moneda y la cuenta no coinciden.';return}if(type==='transfer'&&account===destination){$('movementError').textContent='Elige una cuenta de destino diferente.';return}if(type==='transfer'&&((currency==='EUR'&&destination!=='eur')||(currency==='CUP'&&destination==='eur'))){$('movementError').textContent='La cuenta de origen y destino deben usar la misma moneda.';return}const t={id:id||'m-'+Date.now(),date:$('movementDate').value,concept:$('movementConcept').value.trim(),type,amount,currency,account,destination:type==='transfer'?destination:undefined,category:$('movementCategory').value.trim(),person:$('movementPerson').value.trim(),notes:$('movementNotes').value.trim()};if(type==='advance'){t.receivableAmount=Number($('movementReceivable').value||amount);if(t.receivableAmount<=0){$('movementError').textContent='Indica cuánto te deben recuperar.';return}}if(id){const i=state.transactions.findIndex(x=>x.id===id);if(i>=0)state.transactions[i]=t}else state.transactions.push(t);$('movementDialog').close();save();showToast('Movimiento guardado')}
+async function exportData(){
+ const filename='mis-finanzas-respaldo-'+new Date().toISOString().slice(0,10)+'.json';
+ try{
+  const json=await window.FinanzasStorageV2.exportBackup();
+  if(window.FinanzasBackup?.isNative?.()){
+   const result=await window.FinanzasBackup.export(filename,json);
+   showToast(result?.cancelled?'Exportación cancelada':'Copia de seguridad guardada correctamente');
+   return;
+  }
+  const blob=new Blob([json],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+  showToast('Descarga de la copia iniciada');
+ }catch(error){
+  console.error('Error al exportar la copia de seguridad:',error);
+  showToast(error.message||'No se pudo exportar la copia');
+ }
+}
 async function applyBackup(content){
  try{
   const candidate=await window.FinanzasStorageV2.validateBackup(content);
