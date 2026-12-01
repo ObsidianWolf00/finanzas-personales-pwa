@@ -75,7 +75,8 @@
       const target = m.cuenta_id ? accountName(m.cuenta_id) : m.asignacion_id ? allocationName(m.asignacion_id) : m.cuenta_origen_id ? accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id) : '';
       const alreadyReversed = data.movimientos.some(x=>x.tipo==='reversion'&&x.estado!=='anulado'&&x.reversa_de===m.id);
       const actions = m.estado === 'anulado' ? '' : '<div class="v2-actions"><button class="text-button" data-v2-edit="'+esc(m.id)+'">Editar</button><button class="text-button" data-v2-cancel="'+esc(m.id)+'">Anular</button>'+(m.tipo!=='reversion'&&!alreadyReversed?'<button class="text-button" data-v2-reverse="'+esc(m.id)+'">Revertir</button>':'')+'</div>';
-      return '<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+'</small>'+actions+'</div><div class="amount">'+(m.tipo==='aportacion'||m.tipo==='retirada'?money(m.importe_minor,m.moneda):money(m.tipo==='cambio_divisa'?m.importe_entregado_minor:m.importe_minor,m.moneda))+'</div></div>';
+      const amountLabel=m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,data.cuentas.find(a=>a.id===m.cuenta_destino_id)?.moneda||''):(m.tipo==='aportacion'||m.tipo==='retirada'?money(m.importe_minor,m.moneda):money(m.importe_minor,m.moneda));
+      return '<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+'</small>'+actions+'</div><div class="amount">'+amountLabel+'</div></div>';
     }).join('') : '<div class="empty">Todavía no hay movimientos v2.0.</div>';
   }
   function options(items, value, label) {
@@ -164,6 +165,19 @@
       const advance=data.movimientos.find(m=>m.id===$('v2Advance').value);
       updateSelect('v2Account',advance?.moneda);
     };
+    const updateExchangeRate=()=>{
+      if (!$('v2ExchangeRate')) return;
+      const from=data.cuentas.find(a=>a.id===$('v2From')?.value);
+      const to=data.cuentas.find(a=>a.id===$('v2To')?.value);
+      const given=Number($('v2Given')?.value||0);
+      const fee=Number($('v2Fee')?.value||0);
+      const received=Number($('v2Received')?.value||0);
+      const net=given-fee;
+      $('v2ExchangeRate').textContent=net>0&&received>0&&from&&to?'Tasa implícita informativa: 1 '+from.moneda+' = '+(received/net).toFixed(4)+' '+to.moneda:'Introduce los importes para calcular la tasa implícita.';
+    };
+    for (const id of ['v2Given','v2Fee','v2Received','v2From','v2To']) if ($(id)) $(id).addEventListener('input',updateExchangeRate);
+    if ($('v2From')) $('v2From').addEventListener('change',updateExchangeRate);
+    if ($('v2To')) $('v2To').addEventListener('change',updateExchangeRate);
     if (existing) {
       const minor = existing.importe_minor ?? 0;
       if ($('v2Amount')) $('v2Amount').value = minor / 100;
@@ -192,6 +206,12 @@
     if (type==='cambio_divisa' && $('v2From')?.onchange) $('v2From').onchange();
     if (type==='pago_deuda' && $('v2Debt')?.onchange) $('v2Debt').onchange();
     if (type==='recuperacion_adelanto' && $('v2Advance')?.onchange) $('v2Advance').onchange();
+    if (type==='cambio_divisa') {
+      updateExchangeRate();
+      if ($('v2Given')) $('v2Given').addEventListener('input',updateExchangeRate);
+      if ($('v2Fee')) $('v2Fee').addEventListener('input',updateExchangeRate);
+      if ($('v2Received')) $('v2Received').addEventListener('input',updateExchangeRate);
+    }
   }
   function openMovement(existing) {
     createDialog();
