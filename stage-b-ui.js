@@ -49,7 +49,9 @@
       ['Dinero operativo CUP', money(b.dinero_operativo_CUP,'CUP')],
       ['Reservado CUP', money(b.reservado_por_moneda.CUP,'CUP')],
       ['Patrimonio neto CUP', money(b.patrimonio_neto.CUP,'CUP')],
+      ['Reservado EUR', money(b.reservado_por_moneda.EUR,'EUR')],
       ['Patrimonio neto EUR', money(b.patrimonio_neto.EUR,'EUR')],
+      ['Reservado USD', money(b.reservado_por_moneda.USD,'USD')],
       ['Patrimonio neto USD', money(b.patrimonio_neto.USD,'USD')]
     ].map(([label,value]) => '<article class="stat"><span>'+label+'</span><strong>'+value+'</strong></article>').join('');
     $('v2AccountList').innerHTML = activeAccounts().map(a =>
