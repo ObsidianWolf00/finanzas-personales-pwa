@@ -70,3 +70,40 @@ test('acepta copias JSON originales v0.1.4 y las convierte sin sobrescribir dato
   assert.equal(result.data.schema_version, 2);
   assert.equal(result.summary.movimientos, legacy.transactions.length);
 });
+
+function installMemoryStorage() {
+  const values = new Map();
+  global.localStorage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); },
+    clear() { values.clear(); }
+  };
+  return global.localStorage;
+}
+
+test('migra el almacenamiento del dispositivo y conserva un snapshot anterior', () => {
+  const local = installMemoryStorage();
+  local.setItem(storage.KEYS.legacy, JSON.stringify(legacy));
+  const view = storage.loadLegacyState();
+  const current = JSON.parse(local.getItem(storage.KEYS.current));
+  const snapshots = JSON.parse(local.getItem(storage.KEYS.snapshots));
+  assert.equal(view.transactions.length, legacy.transactions.length);
+  assert.equal(current.schema_version, 2);
+  assert.equal(snapshots.length, 1);
+  assert.equal(snapshots[0].motivo, 'Antes de migrar desde v0.1.4');
+  delete global.localStorage;
+});
+
+test('exporta una copia con checksum y detecta modificaciones', async () => {
+  const local = installMemoryStorage();
+  const data = storage.migrateLegacy(legacy);
+  local.setItem(storage.KEYS.current, JSON.stringify(data));
+  const exported = await storage.exportBackup();
+  const validated = await storage.validateBackup(exported);
+  assert.equal(validated.data.schema_version, 2);
+  const altered = JSON.parse(exported);
+  altered.datos.movimientos[0].importe_minor += 1;
+  await assert.rejects(() => storage.validateBackup(JSON.stringify(altered)), /checksum SHA-256/);
+  delete global.localStorage;
+});
