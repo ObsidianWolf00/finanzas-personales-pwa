@@ -1,4 +1,5 @@
 name: Build Android APK
+# D1: recurrentes y sus pruebas forman parte de la compilación instalable.
 
 on:
   workflow_dispatch:
