@@ -112,6 +112,34 @@
       html += '<label>Cuenta a conciliar<select id="v2Account">'+accountOptions()+'</select></label><label>Saldo real que tienes<input id="v2Actual" type="number" min="0" step="0.01" required></label><label>Motivo<input id="v2Reason" maxlength="160"></label><p class="muted">Se calculará la diferencia con el saldo registrado y se pedirá confirmación antes de crear el ajuste.</p>';
     }
     $('v2DynamicFields').innerHTML = html;
+    const updateSelect = (id, currency, excluded) => {
+      const select=$(id);
+      if (!select) return;
+      const previous=select.value;
+      const choices=activeAccounts().filter(a=>(!currency||a.moneda===currency)&&a.id!==excluded);
+      select.innerHTML=options(choices,a=>a.id,a=>a.nombre+' ('+a.moneda+')');
+      if (choices.some(a=>a.id===previous)) select.value=previous;
+    };
+    const currencySelect=$('v2Currency');
+    if (currencySelect) currencySelect.onchange=()=>{
+      if (type==='gasto'||type==='ingreso') updateSelect('v2Account',currencySelect.value);
+      if (type==='transferencia') { updateSelect('v2From',currencySelect.value); updateSelect('v2To',currencySelect.value,$('v2From').value); }
+    };
+    if ($('v2From') && type==='cambio_divisa') $('v2From').onchange=()=>{
+      const from=data.cuentas.find(a=>a.id===$('v2From').value);
+      const previous=$('v2To').value;
+      const choices=activeAccounts().filter(a=>a.moneda!==from.moneda);
+      $('v2To').innerHTML=options(choices,a=>a.id,a=>a.nombre+' ('+a.moneda+')');
+      if (choices.some(a=>a.id===previous)) $('v2To').value=previous;
+    };
+    if ($('v2Debt')) $('v2Debt').onchange=()=>{
+      const debt=data.deudas.find(d=>d.id===$('v2Debt').value);
+      updateSelect('v2Account',debt?.moneda);
+    };
+    if ($('v2Advance')) $('v2Advance').onchange=()=>{
+      const advance=data.movimientos.find(m=>m.id===$('v2Advance').value);
+      updateSelect('v2Account',advance?.moneda);
+    };
     if (existing) {
       const minor = existing.importe_minor ?? 0;
       if ($('v2Amount')) $('v2Amount').value = minor / 100;
