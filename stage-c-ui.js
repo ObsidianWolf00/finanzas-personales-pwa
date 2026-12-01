@@ -1,0 +1,63 @@
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ let data=null;
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const money=n=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' CUP';
+ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ const monthOf=d=>d.slice(0,7);
+ function toast(message){if(window.showToast)window.showToast(message);else alert(message)}
+ function persist(){window.FinanzasStorageV2.saveState(data);if(window.refreshLegacyView)window.refreshLegacyView();if(window.refreshStageB)window.refreshStageB();render()}
+ function current(){return window.FinanzasStageCEngine.currentPeriod(data)}
+ function render(){
+  const host=$('stageCApp');if(!host||!data)return;
+  const e=window.FinanzasStageCEngine,c=data.config,period=current(),now=today();
+  const latestIncome=[...(data.movimientos||[])].filter(m=>m.tipo==='ingreso'&&m.moneda==='CUP'&&m.estado!=='anulado').sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
+  const suggestedDate=latestIncome?.fecha||data.metadatos?.periodo_inicial_pendiente?.fecha_candidata||now;
+  const suggestedMonth=e.suggestPayMonth(suggestedDate);
+  const wi=period?e.calculatePayWindow(period,now,c):null;
+  const accountOptions=(data.cuentas||[]).filter(a=>a.moneda==='CUP'&&a.estado==='activa').map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nombre)+'</option>').join('');
+  const days=e.DAYS.map((day,i)=>'<label class="checkline"><input type="checkbox" name="workday" value="'+i+'" '+(c.dias_laborales.includes(i)?'checked':'')+'> '+day[0].toUpperCase()+day.slice(1)+'</label>').join('');
+  const exceptions=(c.excepciones_laborales||[]).map((x,i)=>'<div class="movement"><div class="movement-main"><strong>'+esc(x.fecha_inicio)+(x.fecha_fin!==x.fecha_inicio?' → '+esc(x.fecha_fin):'')+'</strong><small>'+(x.tipo==='trabajado'?'Día trabajado':'No trabajado')+(x.motivo?' · '+esc(x.motivo):'')+'</small></div><button class="button button-outline" data-remove-exception="'+i+'">Quitar</button></div>').join('');
+  let periodBlock='';
+  if(period){
+   periodBlock='<div class="goal-meta"><span>Inicio del período</span><b>'+esc(period.inicio)+'</b></div>'+
+    '<div class="goal-meta"><span>Mes del cobro</span><b>'+esc(period.mes_cobro)+'</b></div>'+
+    '<div class="goal-meta"><span>Modo de cálculo</span><b>'+(wi.modo==='prudente'?'Prudente':'Normal')+'</b></div>'+
+    '<div class="goal-meta"><span>Fecha máxima de cobro</span><b>'+esc(wi.fecha_max)+'</b></div>'+
+    '<div class="goal-meta"><span>Horizonte actual</span><b>'+esc(wi.horizonte)+' · '+wi.dias_restantes+' día(s)</b></div>'+
+    (wi.modo==='prudente'?'<p class="error">La fecha máxima pasó sin registrar el cobro. Se aplica el margen prudente y la prórroga móvil; no se recomiendan aportaciones.</p>':'<p class="muted">El próximo cobro se espera entre los días '+c.dias_cobro.min+' y '+c.dias_cobro.max+' del mes siguiente. El dinero no se suma hasta registrarlo.</p>')+
+    '<h3 style="margin-top:18px">Registrar nuevo cobro principal</h3>'+
+    '<form id="stageCIncomeForm"><label>Importe neto recibido (CUP)<input name="amount" type="number" min="0.01" step="0.01" required></label>'+
+    '<div class="form-grid"><label>Fecha en que lo recibiste<input name="date" type="date" value="'+now+'" required></label><label>Mes al que corresponde<input name="month" type="month" value="'+monthOf(now)+'" required></label></div>'+
+    '<label>Cuenta donde entró<select name="account" required>'+accountOptions+'</select></label><label>Descripción<input name="description" maxlength="100" value="Cobro principal"></label>'+
+    '<p class="muted">Solo registra dinero que ya recibiste. Al guardar, se cerrará el período anterior y se abrirá el nuevo.</p><button class="button button-primary" type="submit">Registrar cobro y abrir período</button></form>';
+  }else{
+   periodBlock='<p class="muted">Todavía no hay un período financiero configurado. Confirma la fecha de tu último cobro principal ya registrado. Esta operación solo establece el inicio del período: no crea ingresos ni modifica saldos.</p>'+
+    '<form id="stageCInitForm"><div class="form-grid"><label>Fecha del último cobro<input name="date" type="date" value="'+esc(suggestedDate)+'" required></label><label>Mes al que correspondió<input name="month" type="month" value="'+esc(suggestedMonth)+'" required></label></div>'+
+    '<button class="button button-primary" type="submit">Confirmar período inicial</button></form>';
+  }
+  const periods=(data.periodos||[]).slice().sort((a,b)=>b.inicio.localeCompare(a.inicio)).map(p=>'<div class="movement"><div class="movement-main"><strong>'+esc(p.inicio)+' · '+esc(p.mes_cobro)+'</strong><small>'+(p.cierre?'Cerrado el '+esc(p.cierre):'Período actual abierto')+(p.resumen?' · Gastos '+money(p.resumen.gastos_consumo_minor):'')+'</small></div></div>').join('');
+  host.innerHTML='<div class="panel"><h3>Período financiero</h3>'+periodBlock+'</div>'+
+   '<div class="panel"><h3>Configuración de cobro</h3><form id="stageCConfigForm">'+
+   '<div class="form-grid"><label>Día mínimo esperado<input name="min" type="number" min="1" max="31" value="'+c.dias_cobro.min+'" required></label><label>Día habitual<input name="usual" type="number" min="1" max="31" value="'+c.dias_cobro.habitual+'" required></label></div>'+
+   '<div class="form-grid"><label>Día máximo conservador<input name="max" type="number" min="1" max="31" value="'+c.dias_cobro.max+'" required></label><label>Prórroga prudente (días)<input name="extension" type="number" min="1" max="31" value="'+c.dias_prorroga+'" required></label></div>'+
+   '<div class="form-grid"><label>Margen normal (%)<input name="margin" type="number" min="0" max="100" value="'+c.margen_pct+'" required></label><label>Margen prudente (%)<input name="prudent" type="number" min="0" max="100" value="'+c.margen_prudente_pct+'" required></label></div>'+
+   '<h3>Días laborales habituales</h3><div class="form-grid">'+days+'</div><button class="button button-primary" type="submit">Guardar configuración</button></form></div>'+
+   '<div class="panel"><h3>Excepciones del calendario</h3><p class="muted">Úsalas para vacaciones, ausencias, feriados o jornadas extraordinarias. Una excepción puede cubrir un solo día o un rango.</p>'+
+   '<form id="stageCExceptionForm"><div class="form-grid"><label>Desde<input name="start" type="date" value="'+now+'" required></label><label>Hasta<input name="end" type="date" value="'+now+'" required></label></div>'+
+   '<label>Tipo<select name="type"><option value="no_trabajado">No trabajado</option><option value="trabajado">Trabajado</option></select></label><label>Motivo (opcional)<input name="reason" maxlength="100" placeholder="Ej. Vacaciones, feriado..."></label>'+
+   '<button class="button button-outline" type="submit">Añadir excepción</button></form><div class="list-card" style="margin-top:12px">'+(exceptions||'<div class="empty">No hay excepciones registradas.</div>')+'</div></div>'+
+   '<div class="panel"><h3>Historial de períodos</h3>'+(periods||'<div class="empty">Aún no hay períodos.</div>')+'</div>';
+  bind();
+ }
+ function bind(){
+  const init=$('stageCInitForm');if(init)init.onsubmit=ev=>{ev.preventDefault();const fd=new FormData(init);try{data=window.FinanzasStageCEngine.initializePeriod(data,{inicio:fd.get('date'),mes_cobro:fd.get('month')});persist();toast('Período inicial confirmado. No se creó ningún ingreso.')}catch(err){toast(err.message)}};
+  const income=$('stageCIncomeForm');if(income)income.onsubmit=ev=>{ev.preventDefault();const fd=new FormData(income);try{const amount=Number(fd.get('amount'));if(!Number.isFinite(amount)||amount<=0)throw new Error('Introduce el importe neto realmente recibido.');const result=window.FinanzasStageCEngine.registerPrimaryIncome(data,{fecha:fd.get('date'),mes_cobro:fd.get('month'),importe_minor:Math.round(amount*100),cuenta_id:fd.get('account'),descripcion:fd.get('description')},window.FinanzasEngineV2);data=result.state;persist();toast('Cobro registrado y período abierto.')}catch(err){toast(err.message)}};
+  const config=$('stageCConfigForm');if(config)config.onsubmit=ev=>{ev.preventDefault();const fd=new FormData(config);const days=[...config.querySelectorAll('input[name="workday"]:checked')].map(x=>Number(x.value));const next={...data.config,dias_cobro:{min:Number(fd.get('min')),habitual:Number(fd.get('usual')),max:Number(fd.get('max'))},dias_prorroga:Number(fd.get('extension')),margen_pct:Number(fd.get('margin')),margen_prudente_pct:Number(fd.get('prudent')),dias_laborales:days};try{window.FinanzasStageCEngine.validateConfig(next);data={...data,config:next};persist();toast('Configuración guardada.')}catch(err){toast(err.message)}};
+  const exception=$('stageCExceptionForm');if(exception)exception.onsubmit=ev=>{ev.preventDefault();const fd=new FormData(exception);try{const next=window.FinanzasStageCEngine.addWorkException(data.config,{fecha_inicio:fd.get('start'),fecha_fin:fd.get('end'),tipo:fd.get('type'),motivo:String(fd.get('reason')||'').trim()});data={...data,config:next};persist();toast('Excepción laboral añadida.')}catch(err){toast(err.message)}};
+  $('stageCApp').querySelectorAll('[data-remove-exception]').forEach(button=>button.onclick=()=>{try{data={...data,config:window.FinanzasStageCEngine.removeWorkException(data.config,Number(button.dataset.removeException))};persist();toast('Excepción eliminada.')}catch(err){toast(err.message)}});
+ }
+ window.initStageC=function(){try{data=window.FinanzasStorageV2.readCurrent();if(data)render()}catch(err){console.error(err);toast('No se pudo cargar Cobro y calendario: '+err.message)}};
+ window.refreshStageC=function(){try{data=window.FinanzasStorageV2.readCurrent();if(data&&$('view-calendario')&&!$('view-calendario').classList.contains('hidden'))render()}catch(err){console.error(err)}};
+})();
