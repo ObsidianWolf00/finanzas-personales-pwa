@@ -16,13 +16,12 @@
     <button id="installBtn" class="button button-light hidden" type="button">Instalar app</button>
   </header>
   <main class="shell">
-    <nav class="tabs" aria-label="Secciones">
-      <button class="tab active" data-view="inicio">Resumen</button>
-      <button class="tab" data-view="movimientos">Movimientos</button>
-      <button class="tab" data-view="cuentas">Cuentas y reservas</button>
-      <button class="tab" data-view="plan">Mi plan</button>
-      <button class="tab" data-view="objetivos">Objetivos</button>
-      <button class="tab" data-view="ajustes">Datos</button>
+    <nav class="tabs bottom-nav" aria-label="Navegación principal">
+      <button class="tab active" data-view="inicio"><span class="tab-icon" aria-hidden="true">⌂</span><span>Inicio</span></button>
+      <button class="tab" data-view="movimientos"><span class="tab-icon" aria-hidden="true">↔</span><span>Movimientos</span></button>
+      <button class="tab" data-view="plan"><span class="tab-icon" aria-hidden="true">▤</span><span>Planificador</span></button>
+      <button class="tab" data-view="cuentas"><span class="tab-icon" aria-hidden="true">▣</span><span>Cuentas</span></button>
+      <button class="tab" data-view="mas"><span class="tab-icon" aria-hidden="true">•••</span><span>Más</span></button>
     </nav>
 
     <section id="view-inicio" class="view">
@@ -71,6 +70,43 @@
       <div class="panel"><h3>Meta patrimonial</h3><div class="goal-line"><strong>Meta personalizada</strong><span>Configurable por cada usuario</span></div><p class="muted">El avance se calculará cuando registres activos, pasivos y tipos de cambio verificables. No convertiremos CUP a USD usando una tasa inventada.</p></div>
     </section>
 
+    <section id="view-mas" class="view hidden">
+      <div class="section-head"><div><div class="eyebrow">HERRAMIENTAS Y GESTIÓN</div><h2>Más secciones</h2></div></div>
+      <div class="more-grid">
+        <button class="more-link" data-goto="deudas"><span class="more-icon">↗</span><strong>Deudas</strong><small>Obligaciones y pagos</small></button>
+        <button class="more-link" data-goto="recurrentes"><span class="more-icon">⟳</span><strong>Recurrentes</strong><small>Gastos periódicos</small></button>
+        <button class="more-link" data-goto="objetivos"><span class="more-icon">◎</span><strong>Objetivos</strong><small>Ahorro y metas</small></button>
+        <button class="more-link" data-goto="calendario"><span class="more-icon">▦</span><strong>Calendario laboral</strong><small>Días laborables y festivos</small></button>
+        <button class="more-link" data-goto="informes"><span class="more-icon">▥</span><strong>Informes</strong><small>Períodos y patrimonio</small></button>
+        <button class="more-link" data-goto="ajustes"><span class="more-icon">⚙</span><strong>Datos y copias</strong><small>Configuración y seguridad</small></button>
+      </div>
+      <div class="note-card"><strong>Alertas</strong><p>Las alertas importantes se muestran en Inicio para que estén visibles al abrir la aplicación.</p><button class="text-button" data-goto="inicio">Ir a Inicio</button></div>
+    </section>
+
+    <section id="view-deudas" class="view hidden">
+      <div class="section-head"><div><div class="eyebrow">OBLIGACIONES</div><h2>Deudas</h2></div></div>
+      <div class="note-card"><strong>Sección en desarrollo</strong><p>Esta pantalla se completará al implementar la gestión de deudas: saldos pendientes, vencimientos, prioridades y registro de pagos. Los pagos ya están contemplados por el motor financiero.</p></div>
+      <button class="button button-outline" data-goto="mas">Volver a Más</button>
+    </section>
+
+    <section id="view-recurrentes" class="view hidden">
+      <div class="section-head"><div><div class="eyebrow">CALENDARIO DE GASTOS</div><h2>Gastos recurrentes</h2></div></div>
+      <div class="note-card"><strong>Sección en desarrollo</strong><p>Aquí se administrarán gastos periódicos, sus ocurrencias, estados y comparación entre importes previstos y reales. La aplicación no generará gastos automáticamente.</p></div>
+      <button class="button button-outline" data-goto="mas">Volver a Más</button>
+    </section>
+
+    <section id="view-calendario" class="view hidden">
+      <div class="section-head"><div><div class="eyebrow">ORGANIZACIÓN DEL PERÍODO</div><h2>Calendario laboral</h2></div></div>
+      <div class="note-card"><strong>Sección en desarrollo</strong><p>Permitirá configurar días laborables y excepciones para calcular correctamente los gastos y horizontes del período financiero.</p></div>
+      <button class="button button-outline" data-goto="mas">Volver a Más</button>
+    </section>
+
+    <section id="view-informes" class="view hidden">
+      <div class="section-head"><div><div class="eyebrow">ANÁLISIS FINANCIERO</div><h2>Informes</h2></div></div>
+      <div class="note-card"><strong>Sección en desarrollo</strong><p>Reunirá resúmenes de períodos, ingresos y gastos por categoría y naturaleza, patrimonio neto por moneda y previsto frente a real.</p></div>
+      <button class="button button-outline" data-goto="mas">Volver a Más</button>
+    </section>
+
     <section id="view-objetivos" class="view hidden">
       <div class="section-head"><div><div class="eyebrow">AHORRO Y PATRIMONIO</div><h2>Objetivos</h2></div><button id="newGoalBtn" class="button button-primary">+ Crear</button></div>
       <div id="goalList"></div>
@@ -83,7 +119,7 @@
       <div class="panel"><h3>Copia de seguridad</h3><p class="muted">Exporta todos tus movimientos, cuentas y objetivos en un archivo JSON. Guárdalo en un lugar seguro.</p><div class="button-row"><button id="exportBtn" class="button button-primary">Exportar copia</button><label class="button button-outline file-button">Importar copia<input id="importFile" type="file" accept="application/json"></label></div></div>
       <div class="panel"><h3>Restablecer datos</h3><p class="muted">Puedes volver a los datos iniciales importados. Esta acción elimina los cambios hechos en este dispositivo.</p><button id="resetBtn" class="button button-danger">Restaurar datos iniciales</button></div>
       <p class="privacy">Los datos se guardan localmente en este dispositivo. Esta versión no envía tus movimientos a ningún servidor.</p>
-      <p class="app-version">Finanzas personales · v0.2.0-alpha.2</p>
+      <p class="app-version">Finanzas personales · v0.2.0-alpha.3</p>
     </section>
   </main>
 
