@@ -1,0 +1,140 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const storage = require('../data-layer.js');
+const engine = require('../finance-engine.js');
+
+function fixture() {
+  const state = storage.baseState('2026-12-01');
+  const cash = state.cuentas.find(x => x.id === 'account-cash');
+  const card = state.cuentas.find(x => x.id === 'account-card');
+  const eur = state.cuentas.find(x => x.id === 'account-eur');
+  const usd = state.cuentas.find(x => x.id === 'account-usd');
+  cash.saldo_inicial_minor = 100000;
+  card.saldo_inicial_minor = 50000;
+  eur.saldo_inicial_minor = 10000;
+  usd.saldo_inicial_minor = 20000;
+  return state;
+}
+function movement(fields) {
+  return {
+    id: fields.id || 'm-' + Math.random().toString(36).slice(2),
+    fecha: '2026-12-01',
+    descripcion: 'Prueba',
+    estado: 'vigente',
+    ...fields
+  };
+}
+function add(state, fields) {
+  return engine.appendMovement(state, movement(fields));
+}
+
+test('ingreso, gasto y transferencia producen saldos derivados correctos', () => {
+  let state = fixture();
+  state = add(state, { tipo: 'ingreso', cuenta_id: 'account-cash', importe_minor: 25000, moneda: 'CUP' });
+  state = add(state, { tipo: 'gasto', cuenta_id: 'account-card', importe_minor: 5000, moneda: 'CUP' });
+  state = add(state, { tipo: 'transferencia', cuenta_origen_id: 'account-cash', cuenta_destino_id: 'account-card', importe_minor: 10000, moneda: 'CUP' });
+  const b = engine.calculateBalances(state);
+  assert.equal(b.cuentas['account-cash'], 115000);
+  assert.equal(b.cuentas['account-card'], 55000);
+  assert.equal(b.por_cuenta_y_moneda.CUP, 170000);
+});
+
+test('aportación y retirada solo modifican asignaciones, no cuentas ni patrimonio', () => {
+  let state = fixture();
+  state = add(state, { tipo: 'aportacion', asignacion_id: 'allocation-emergency', importe_minor: 20000, moneda: 'CUP' });
+  let b = engine.calculateBalances(state);
+  assert.equal(b.dinero_operativo_CUP, 130000);
+  assert.equal(b.patrimonio_neto.CUP, 150000);
+  state = add(state, { tipo: 'retirada', asignacion_id: 'allocation-emergency', importe_minor: 5000, moneda: 'CUP' });
+  b = engine.calculateBalances(state);
+  assert.equal(b.asignaciones['allocation-emergency'], 15000);
+  assert.equal(b.patrimonio_neto.CUP, 150000);
+});
+
+test('cambio de divisa descuenta y acredita monedas separadas', () => {
+  let state = fixture();
+  state = add(state, {
+    tipo: 'cambio_divisa', moneda: 'CUP', importe_minor: 10000,
+    importe_entregado_minor: 10000, importe_recibido_minor: 2500,
+    comision_minor: 500, cuenta_origen_id: 'account-cash', cuenta_destino_id: 'account-eur'
+  });
+  const b = engine.calculateBalances(state);
+  assert.equal(b.cuentas['account-cash'], 90000);
+  assert.equal(b.cuentas['account-eur'], 12500);
+  assert.equal(b.por_cuenta_y_moneda.CUP, 140000);
+  assert.equal(b.por_cuenta_y_moneda.EUR, 12500);
+});
+
+test('adelanto y recuperación mantienen el importe pendiente por cobrar', () => {
+  let state = fixture();
+  state = add(state, {
+    id: 'advance-1', tipo: 'adelanto', cuenta_id: 'account-cash',
+    importe_minor: 10000, importe_por_cobrar_minor: 8000, moneda: 'CUP'
+  });
+  state = add(state, {
+    tipo: 'recuperacion_adelanto', cuenta_id: 'account-card',
+    adelanto_id: 'advance-1', importe_minor: 3000, moneda: 'CUP'
+  });
+  const b = engine.calculateBalances(state);
+  assert.equal(b.por_cobrar.CUP, 5000);
+  assert.equal(b.cuentas['account-cash'], 90000);
+  assert.equal(b.cuentas['account-card'], 53000);
+});
+
+test('pago de deuda reduce cuenta y patrimonio; no se registra como gasto de consumo', () => {
+  let state = fixture();
+  state.deudas.push({ id: 'debt-1', tipo: 'deuda_real', moneda: 'CUP', importe_original_minor: 30000, estado: 'pendiente' });
+  state = add(state, { tipo: 'pago_deuda', cuenta_id: 'account-cash', deuda_id: 'debt-1', importe_minor: 5000, moneda: 'CUP' });
+  const b = engine.calculateBalances(state);
+  assert.equal(b.cuentas['account-cash'], 95000);
+  assert.equal(b.deudas_pendientes.CUP, 25000);
+  assert.equal(b.patrimonio_neto.CUP, 125000);
+  assert.throws(() => add(state, { tipo: 'pago_deuda', cuenta_id: 'account-cash', deuda_id: 'debt-1', importe_minor: 26000, moneda: 'CUP' }), /supera el saldo pendiente/);
+});
+
+test('anulación conserva el movimiento y elimina sus efectos', () => {
+  let state = fixture();
+  state = add(state, { id: 'expense-1', tipo: 'gasto', cuenta_id: 'account-cash', importe_minor: 1200, moneda: 'CUP' });
+  state = engine.cancelMovement(state, 'expense-1', 'Registro duplicado');
+  assert.equal(state.movimientos.length, 1);
+  assert.equal(state.movimientos[0].estado, 'anulado');
+  assert.equal(state.movimientos[0].motivo_anulacion, 'Registro duplicado');
+  assert.equal(engine.calculateBalances(state).cuentas['account-cash'], 100000);
+});
+
+test('reversión crea un contramovimiento y bloquea una segunda reversión', () => {
+  let state = fixture();
+  state = add(state, { id: 'expense-2', tipo: 'gasto', cuenta_id: 'account-cash', importe_minor: 2500, moneda: 'CUP' });
+  state = engine.reverseMovement(state, 'expense-2', { id: 'reverse-2' });
+  assert.equal(engine.calculateBalances(state).cuentas['account-cash'], 100000);
+  assert.throws(() => engine.reverseMovement(state, 'expense-2'), /ya fue revertido/);
+});
+
+test('edición conserva historial y no permite cambiar tipo ni moneda', () => {
+  let state = fixture();
+  state = add(state, { id: 'expense-3', tipo: 'gasto', cuenta_id: 'account-cash', importe_minor: 2500, moneda: 'CUP' });
+  state = engine.editMovement(state, 'expense-3', { importe_minor: 3000, descripcion: 'Gasto corregido' });
+  const edited = state.movimientos[0];
+  assert.equal(edited.importe_minor, 3000);
+  assert.equal(edited.historial_cambios.length, 2);
+  assert.throws(() => engine.editMovement(state, 'expense-3', { tipo: 'ingreso' }), /No se puede cambiar el tipo/);
+  assert.throws(() => engine.editMovement(state, 'expense-3', { moneda: 'EUR' }), /No se puede cambiar la moneda/);
+});
+
+test('conciliación calcula la diferencia y solo crea ajuste tras confirmación', () => {
+  const state = fixture();
+  const preview = engine.reconciliationPreview(state, 'account-cash', 102500);
+  assert.equal(preview.diferencia_minor, 2500);
+  assert.equal(preview.requiere_confirmacion, true);
+  const adjusted = engine.createReconciliation(state, preview, { id: 'reconcile-1', motivo: 'Saldo bancario' });
+  assert.equal(engine.calculateBalances(adjusted).cuentas['account-cash'], 102500);
+});
+
+test('patrimonio y reservas permanecen separados por moneda', () => {
+  const state = fixture();
+  const b = engine.calculateBalances(state);
+  assert.deepEqual(b.patrimonio_neto, { CUP: 150000, EUR: 10000, USD: 20000 });
+  assert.equal(b.dinero_operativo_CUP, 150000);
+  assert.equal(b.reservado_por_moneda.EUR, 10000);
+  assert.equal(b.reservado_por_moneda.USD, 20000);
+});
