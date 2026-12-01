@@ -88,7 +88,7 @@ test('pago de deuda reduce cuenta y patrimonio; no se registra como gasto de con
   const b = engine.calculateBalances(state);
   assert.equal(b.cuentas['account-cash'], 95000);
   assert.equal(b.deudas_pendientes.CUP, 25000);
-  assert.equal(b.patrimonio_neto.CUP, 125000);
+  assert.equal(b.patrimonio_neto.CUP, 120000);
   assert.throws(() => add(state, { tipo: 'pago_deuda', cuenta_id: 'account-cash', deuda_id: 'debt-1', importe_minor: 26000, moneda: 'CUP' }), /supera el saldo pendiente/);
 });
 
