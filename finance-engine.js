@@ -241,7 +241,7 @@
     if (!advance) return 0;
     let outstanding = advance.importe_por_cobrar_minor ?? advance.importe_minor;
     for (const movement of state.movimientos || []) {
-      if (!activeMovement(movement) || movement.id === excludeId) continue;
+      if (!activeMovement(movement) || movement.id === excludeId || movement.id === advanceId) continue;
       outstanding += movementEffects(state, movement).receivables[advanceId] || 0;
     }
     return Math.max(0, outstanding);
