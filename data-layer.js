@@ -348,7 +348,7 @@
   async function validateBackup(content) {
     const backup = parseJson(String(content || '').replace(/^\uFEFF/, '').trim(), 'El archivo de copia');
     if (!backup || typeof backup !== 'object' || Array.isArray(backup)) throw new Error('El archivo no contiene una copia válida.');
-    if (backup.schema_version === 1 && backup.version === 1) {
+    if ((backup.schema_version == null || backup.schema_version === 1) && backup.version === 1) {
       assertLegacy(backup);
       return { data: migrateLegacy(backup), summary: summarizeLegacy(backup), migrated: true };
     }
