@@ -40,6 +40,10 @@
     $('totalCUP').textContent=money(b.por_cuenta_y_moneda.CUP,'CUP');
     $('netWorth').textContent=money(b.patrimonio_neto.CUP,'CUP');
     $('receivables').textContent=money(b.por_cobrar.CUP,'CUP');
+    if ($('currentCashBalance')) $('currentCashBalance').textContent=money(b.cuentas['account-cash']||0,'CUP');
+    if ($('currentCardBalance')) $('currentCardBalance').textContent=money(b.cuentas['account-card']||0,'CUP');
+    if ($('currentEurBalance')) $('currentEurBalance').textContent=money(b.cuentas['account-eur']||0,'EUR');
+    if ($('currentUsdBalance')) $('currentUsdBalance').textContent=money(b.cuentas['account-usd']||0,'USD');
     $('v2BalanceSummary').innerHTML = [
       ['Dinero operativo CUP', money(b.dinero_operativo_CUP,'CUP')],
       ['Reservado CUP', money(b.reservado_por_moneda.CUP,'CUP')],
