@@ -162,6 +162,10 @@
       if ($('v2Actual')) $('v2Actual').value = (existing.saldo_real_minor || 0) / 100;
       if ($('v2Reason')) $('v2Reason').value = existing.motivo || '';
     }
+    if (type==='transferencia' && $('v2From') && $('v2To')) updateSelect('v2To',$('v2Currency').value,$('v2From').value);
+    if (type==='cambio_divisa' && $('v2From')?.onchange) $('v2From').onchange();
+    if (type==='pago_deuda' && $('v2Debt')?.onchange) $('v2Debt').onchange();
+    if (type==='recuperacion_adelanto' && $('v2Advance')?.onchange) $('v2Advance').onchange();
   }
   function openMovement(existing) {
     createDialog();
