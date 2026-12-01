@@ -80,3 +80,16 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Se añade el acceso «Volver a Más» en las pantallas Objetivos y Datos y seguridad, manteniendo los controles y datos existentes.
 - Se incrementa la versión a v0.2.0-alpha.4 y el versionCode Android a 11 para permitir actualizar alpha.3 sin desinstalarla.
 - Se invalida la caché offline anterior para que la nueva interfaz se cargue correctamente.
+
+
+## 2026-12-01 — Etapa C: cobro, período financiero y calendario laboral
+
+- Se incorpora un módulo puro `stage-c-engine.js` para validar configuración, operar con fechas locales, sugerir el mes de cobro, calcular fecha máxima y horizonte, activar el modo prudente y evaluar días laborables con excepciones.
+- El primer período se inicializa mediante confirmación explícita de la fecha y mes del último cobro ya existente. Esta inicialización no crea un movimiento ni modifica saldos.
+- El cobro principal se registra únicamente cuando el usuario confirma que el dinero fue recibido. Se exige cuenta activa en CUP, importe positivo, fecha y mes de cobro; el movimiento se marca como ingreso habitual y cobro principal.
+- Al registrar un nuevo cobro principal, el período anterior se cierra con un resumen derivado de sus movimientos vigentes y se abre el siguiente. El cierre no incluye el nuevo cobro ni modifica movimientos anteriores.
+- La ventana de cobro usa el día máximo conservador del mes siguiente. Si se supera sin registrar el cobro, el horizonte pasa a una prórroga móvil de `dias_prorroga` días y se aplica el margen prudente. El motor devuelve estos datos para las etapas posteriores del planificador.
+- El calendario laboral permite seleccionar días habituales y añadir/quitar excepciones por fecha o rango, con tipo trabajado/no trabajado y motivo opcional. Las excepciones se evalúan en orden de registro; la última que cubre una fecha prevalece.
+- Se añade la pantalla «Cobro y calendario» dentro de Más. La configuración, los períodos y las excepciones se guardan en el estado v2 existente; no se cambia el esquema ni se realiza una migración destructiva.
+- Se agregan pruebas automáticas de límites de fechas, prórroga, año nuevo, febrero, calendario, inicialización sin ingreso ficticio y cierre/apertura de períodos.
+- Se prepara la versión instalable `0.2.0-alpha.5` con Android `versionCode 12`. La instalación de prueba debe realizarse encima de alpha.4, sin desinstalar ni borrar datos.
