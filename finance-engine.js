@@ -213,6 +213,7 @@
     for (const a of state.asignaciones || []) allocations[a.id] = 0;
 
     for (const m of state.movimientos || []) {
+      if (!ACCOUNT_TYPES.has(m.tipo)) throw new Error('El historial contiene un tipo de movimiento no reconocido: '+String(m.tipo));
       if (!activeMovement(m)) continue;
       const effects = movementEffects(state, m);
       for (const [id, value] of Object.entries(effects.accounts)) accounts[id] = (accounts[id] || 0) + value;
