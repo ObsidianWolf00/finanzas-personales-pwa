@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node scripts/prepare-web.mjs",
     "android:sync": "cap sync android",
-    "test": "node --check app.js && node --check data-layer.js && node --test"
+    "test": "node --check app.js && node --check data-layer.js && node --check finance-engine.js && node --test"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
