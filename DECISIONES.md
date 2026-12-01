@@ -50,3 +50,7 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Los gastos pueden registrar precio original y descuento sin alterar el importe realmente pagado. El adelanto nuevo genera una cuenta por cobrar igual al importe entregado; las recuperaciones se vinculan al adelanto original.
 - La pantalla Inicio ahora deriva dinero operativo, reservado, saldo total y patrimonio neto desde el motor v2, y muestra por separado CUP, EUR y USD.
 - La versión de prueba para instalación sobre v0.2.0-alpha.1 se prepara como v0.2.0-alpha.2, con versionCode Android 9. No instalar hasta que la compilación más reciente termine correctamente.
+
+- La cuenta USD admite saldo inicial desde la pantalla de datos. Las copias v0.1.4 sin campo USD se migran con cero; el adaptador heredado ya conserva el saldo USD cuando existe.
+- Los saldos iniciales quedan bloqueados después del primer movimiento. Las diferencias posteriores deben registrarse mediante conciliación, no alterando el punto de partida.
+- La pantalla Inicio presenta una alerta crítica cuando el dinero operativo CUP queda negativo por reservas descubiertas.
