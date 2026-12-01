@@ -34,7 +34,7 @@ test('el calendario laboral aplica excepciones por rango y permite trabajar un s
 });
 test('un cobro principal crea movimiento real y abre período sin inventar previsiones',()=>{
  const s=state(),cash=s.cuentas.find(a=>a.id==='account-cash');
- const result=stage.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',importe_minor:386000,cuenta_id:cash.id},movement);
+ const result=stage.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',hoy:'2026-12-08',importe_minor:386000,cuenta_id:cash.id},movement);
  assert.equal(result.state.movimientos.length,1);
  assert.equal(result.state.movimientos[0].tipo,'ingreso');
  assert.equal(result.state.movimientos[0].es_cobro_principal,true);
@@ -46,7 +46,7 @@ test('un nuevo cobro cierra el período anterior con resumen y abre el siguiente
  let s=state();const cash=s.cuentas.find(a=>a.id==='account-cash');
  s.periodos=[{id:'p1',inicio:'2026-11-08',mes_cobro:'2026-11',cierre:null}];
  s.movimientos=[{id:'g1',tipo:'gasto',estado:'vigente',fecha:'2026-11-10',importe_minor:2500,categoria_id:s.categorias[0].id,naturaleza:'esencial'}];
- const result=stage.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',importe_minor:400000,cuenta_id:cash.id},movement);
+ const result=stage.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',hoy:'2026-12-08',importe_minor:400000,cuenta_id:cash.id},movement);
  const closed=result.state.periodos.find(p=>p.id==='p1');
  assert.equal(closed.cierre,'2026-12-08');assert.equal(closed.resumen.gastos_consumo_minor,2500);
  assert.equal(result.state.periodos.length,2);assert.equal(stage.currentPeriod(result.state).mes_cobro,'2026-12');
@@ -66,3 +66,5 @@ test('una excepción laboral inválida no se guarda',()=>{
 test('la inicialización del período no registra un ingreso ni modifica los saldos',()=>{ const s=state(); s.movimientos.push({id:'old-income',tipo:'ingreso',fecha:'2026-11-08',importe_minor:100000,moneda:'CUP',estado:'vigente'}); const before=s.movimientos.length; const next=stage.initializePeriod(s,{inicio:'2026-11-08',mes_cobro:'2026-11'}); assert.equal(next.movimientos.length,before); assert.equal(next.periodos.length,1); assert.equal(next.periodos[0].origen,'inicio_confirmado'); assert.equal(stage.currentPeriod(next).inicio,'2026-11-08'); });
 
 test('no se puede inicializar un segundo período abierto',()=>{ const s=stage.initializePeriod(state(),{inicio:'2026-11-08',mes_cobro:'2026-11'}); assert.throws(()=>stage.initializePeriod(s,{inicio:'2026-12-08',mes_cobro:'2026-12'}),/Ya existe/); });
+
+test('rechaza un cobro fechado en el futuro respecto al reloj local inyectado',()=>{ const s=state(),cash=s.cuentas.find(a=>a.id==='account-cash'); assert.throws(()=>stage.registerPrimaryIncome(s,{fecha:'2026-12-09',hoy:'2026-12-08',mes_cobro:'2026-12',importe_minor:10000,cuenta_id:cash.id},movement),/todavía no has recibido/); });
