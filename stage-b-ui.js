@@ -31,6 +31,15 @@
   function render() {
     if (!data) return;
     const b = window.FinanzasEngineV2.calculateBalances(data);
+    $('availableTotal').textContent=money(b.dinero_operativo_CUP,'CUP');
+    $('cashBalance').textContent=money(b.cuentas['account-cash']||0,'CUP');
+    $('cardBalance').textContent=money(b.cuentas['account-card']||0,'CUP');
+    $('eurBalance').textContent=money(b.cuentas['account-eur']||0,'EUR');
+    $('usdBalance').textContent=money(b.cuentas['account-usd']||0,'USD');
+    $('reservedCUP').textContent=money(b.reservado_por_moneda.CUP,'CUP');
+    $('totalCUP').textContent=money(b.por_cuenta_y_moneda.CUP,'CUP');
+    $('netWorth').textContent=money(b.patrimonio_neto.CUP,'CUP');
+    $('receivables').textContent=money(b.por_cobrar.CUP,'CUP');
     $('v2BalanceSummary').innerHTML = [
       ['Dinero operativo CUP', money(b.dinero_operativo_CUP,'CUP')],
       ['Reservado CUP', money(b.reservado_por_moneda.CUP,'CUP')],
