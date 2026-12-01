@@ -50,7 +50,8 @@
     $('v2MovementList').innerHTML = movements.length ? movements.map(m => {
       const effect = m.estado === 'anulado' ? 'Anulado' : typeNames[m.tipo] || m.tipo;
       const target = m.cuenta_id ? accountName(m.cuenta_id) : m.asignacion_id ? allocationName(m.asignacion_id) : m.cuenta_origen_id ? accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id) : '';
-      const actions = m.estado === 'anulado' ? '' : '<div class="v2-actions"><button class="text-button" data-v2-edit="'+esc(m.id)+'">Editar</button><button class="text-button" data-v2-cancel="'+esc(m.id)+'">Anular</button><button class="text-button" data-v2-reverse="'+esc(m.id)+'">Revertir</button></div>';
+      const alreadyReversed = data.movimientos.some(x=>x.tipo==='reversion'&&x.estado!=='anulado'&&x.reversa_de===m.id);
+      const actions = m.estado === 'anulado' ? '' : '<div class="v2-actions"><button class="text-button" data-v2-edit="'+esc(m.id)+'">Editar</button><button class="text-button" data-v2-cancel="'+esc(m.id)+'">Anular</button>'+(m.tipo!=='reversion'&&!alreadyReversed?'<button class="text-button" data-v2-reverse="'+esc(m.id)+'">Revertir</button>':'')+'</div>';
       return '<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+'</small>'+actions+'</div><div class="amount">'+(m.tipo==='aportacion'||m.tipo==='retirada'?money(m.importe_minor,m.moneda):money(m.tipo==='cambio_divisa'?m.importe_entregado_minor:m.importe_minor,m.moneda))+'</div></div>';
     }).join('') : '<div class="empty">Todavía no hay movimientos v2.0.</div>';
   }
@@ -120,6 +121,18 @@
       if ($('v2Account')) $('v2Account').value = existing.cuenta_id || '';
       if ($('v2Category')) $('v2Category').value = existing.categoria_id || '';
       if ($('v2Nature')) $('v2Nature').value = existing.naturaleza || 'discrecional';
+      if ($('v2Given')) $('v2Given').value = (existing.importe_entregado_minor ?? existing.importe_minor ?? 0) / 100;
+      if ($('v2Fee')) $('v2Fee').value = (existing.comision_minor || 0) / 100;
+      if ($('v2Received')) $('v2Received').value = (existing.importe_recibido_minor || 0) / 100;
+      if ($('v2From')) $('v2From').value = existing.cuenta_origen_id || '';
+      if ($('v2To')) $('v2To').value = existing.cuenta_destino_id || '';
+      if ($('v2Allocation')) $('v2Allocation').value = existing.asignacion_id || '';
+      if ($('v2Debt')) $('v2Debt').value = existing.deuda_id || '';
+      if ($('v2Advance')) $('v2Advance').value = existing.adelanto_id || '';
+      if ($('v2Receivable')) $('v2Receivable').value = (existing.importe_por_cobrar_minor ?? existing.importe_minor ?? 0) / 100;
+      if ($('v2Person')) $('v2Person').value = existing.persona || '';
+      if ($('v2Actual')) $('v2Actual').value = (existing.saldo_real_minor || 0) / 100;
+      if ($('v2Reason')) $('v2Reason').value = existing.motivo || '';
     }
   }
   function openMovement(existing) {
