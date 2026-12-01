@@ -112,6 +112,15 @@
     next.periodos=[...next.periodos,{id:details.periodo_id||(root.crypto?.randomUUID?root.crypto.randomUUID():'period-'+Date.now()),inicio:date,mes_cobro:month,cierre:null,resumen:null,creado_en:new Date().toISOString(),actualizado_en:new Date().toISOString()}];
     return {state:next,movement,closed_period:current?next.periodos.find(p=>p.id===current.id):null,period:currentPeriod(next)};
   }
+  function initializePeriod(state,details){
+    if(currentPeriod(state))throw new Error('Ya existe un período financiero abierto.');
+    const inicio=details.inicio;parseDate(inicio);
+    const month=details.mes_cobro;
+    if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(String(month||'')))throw new Error('Confirma el mes al que corresponde el último cobro.');
+    const id=details.id||(root.crypto?.randomUUID?root.crypto.randomUUID():'period-'+Date.now());
+    const period={id,inicio,mes_cobro:month,cierre:null,resumen:null,origen:'inicio_confirmado',creado_en:new Date().toISOString(),actualizado_en:new Date().toISOString()};
+    return {...state,periodos:[...(state.periodos||[]),period],metadatos:{...(state.metadatos||{}),periodo_inicial_pendiente:null}};
+  }
   function addWorkException(config,exception){
     const next={...config,excepciones_laborales:[...(config.excepciones_laborales||[]),{...exception}]};
     validateConfig(next);return next;
@@ -120,6 +129,6 @@
     const list=[...(config.excepciones_laborales||[])];if(!Number.isInteger(index)||index<0||index>=list.length)throw new Error('La excepción seleccionada ya no existe.');
     list.splice(index,1);return {...config,excepciones_laborales:list};
   }
-  root.FinanzasStageCEngine={parseDate,addDays,daysBetweenInclusive,monthAdd,monthDate,validateConfig,weekday,isWorkingDay,suggestPayMonth,calculatePayWindow,currentPeriod,summarizePeriod,registerPrimaryIncome,addWorkException,removeWorkException,DAYS};
+  root.FinanzasStageCEngine={parseDate,addDays,daysBetweenInclusive,monthAdd,monthDate,validateConfig,weekday,isWorkingDay,suggestPayMonth,calculatePayWindow,currentPeriod,summarizePeriod,registerPrimaryIncome,initializePeriod,addWorkException,removeWorkException,DAYS};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.FinanzasStageCEngine;
 })(typeof window!=='undefined'?window:globalThis);
