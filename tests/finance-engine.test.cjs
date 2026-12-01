@@ -21,12 +21,14 @@ function movement(fields) {
     fecha: '2026-12-01',
     descripcion: 'Prueba',
     estado: 'vigente',
-    ...(fields.tipo === 'gasto' ? { naturaleza: 'discrecional', categoria_id: storage.baseState().categorias[0].id } : {}),
+    ...(fields.tipo === 'gasto' ? { naturaleza: 'discrecional' } : {}),
     ...fields
   };
 }
 function add(state, fields) {
-  return engine.appendMovement(state, movement(fields));
+  const normalized = { ...fields };
+  if (normalized.tipo === 'gasto' && !normalized.categoria_id) normalized.categoria_id = state.categorias[0].id;
+  return engine.appendMovement(state, movement(normalized));
 }
 
 test('ingreso, gasto y transferencia producen saldos derivados correctos', () => {
