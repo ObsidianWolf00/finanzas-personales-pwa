@@ -35,3 +35,12 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Las reversiones se calculan como el efecto opuesto del movimiento original. Los saldos pendientes de deudas y adelantos consideran también las reversiones. Para evitar incoherencias, no se permite anular o revertir un adelanto mientras existan recuperaciones vigentes vinculadas, ni editar un movimiento que ya tenga una reversión vigente.
 - El motor se carga en la aplicación y se incluye en la preparación web y en la caché offline. La interfaz todavía usa el adaptador heredado; la integración visual de cuentas y movimientos forma parte del trabajo pendiente de esta etapa B.
 - Se agregan pruebas automatizadas del motor. La etapa B no se considera terminada hasta integrar los flujos en la interfaz, validar los datos existentes y superar las pruebas de aceptación y de dispositivo.
+
+## 2026-12-01 — Integración inicial de la etapa B
+
+- Se añade la pantalla «Cuentas y reservas», que muestra saldos derivados por cuenta, dinero operativo CUP, reservas y patrimonio neto separado por moneda.
+- Se añade un flujo inicial para registrar gastos, ingresos, transferencias, cambios de divisa, aportaciones, retiradas, pagos de deuda, adelantos, recuperaciones y ajustes de conciliación.
+- Las retiradas de asignaciones y el gasto directo desde cuentas no operativas requieren confirmación explícita. El motor bloquea retiradas superiores al saldo de la asignación.
+- El historial nuevo permite editar campos admitidos con registro de cambios, anular movimientos sin borrarlos y crear reversiones vinculadas.
+- Se incorpora una función de persistencia v2 que escribe el estado completo mediante el mecanismo atómico existente. La interfaz heredada se refresca después de las operaciones v2 y conserva sus datos mediante el adaptador de compatibilidad.
+- La interfaz actual de la etapa B es una integración inicial: no se considera terminada hasta probar en dispositivo todos los tipos de movimiento, los flujos de edición/anulación/reversión y los casos de conciliación, cambio de moneda y reservas.
