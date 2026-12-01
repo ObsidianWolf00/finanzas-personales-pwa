@@ -72,3 +72,11 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - La navegación inferior contempla el área segura de Android y mantiene accesos rápidos al registro desde Inicio, Movimientos y Planificador.
 - Esta reorganización es de interfaz y navegación. No altera los cálculos, movimientos, asignaciones, cuentas ni formato de copias.
 - Se incrementa la versión a v0.2.0-alpha.3 y el versionCode Android a 10 para permitir instalar la prueba sobre alpha.2 sin desinstalarla.
+
+
+## 2026-12-01 — Ajustes de usabilidad tras prueba en dispositivo
+
+- La prueba de alpha.3 confirmó que la barra inferior fija cubría parcialmente el botón flotante de alta. Se eleva el botón flotante por encima de la navegación, respetando el área segura de Android; se ajusta también la posición de los avisos temporales y el espacio inferior del contenido.
+- Se añade «Volver a Más» en Objetivos y Datos y seguridad, para mantener una salida coherente desde todas las secciones secundarias.
+- En Cuentas y reservas, la acción se etiqueta «Crear objetivo», igual que en Objetivos. Ambas acciones llaman al mismo flujo y crean una asignación de tipo objetivo; la pantalla Cuentas muestra las asignaciones activas y Objetivos muestra específicamente las de tipo objetivo. No son dos registros ni dos mecanismos diferentes.
+- Se incrementa la versión a v0.2.0-alpha.4 y el versionCode Android a 11. No se modifica el modelo de datos ni los registros existentes.
