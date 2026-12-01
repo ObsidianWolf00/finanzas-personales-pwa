@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths:
       - 'app.js'
+      - 'data-layer.js'
+      - 'tests/**'
+      - 'DECISIONES.md'
       - 'capacitor-bridge.js'
       - 'index.html'
       - 'styles.css'
@@ -50,6 +53,9 @@ jobs:
           echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
           echo "APK_FILENAME=Finanzas-personales-v$APP_VERSION.apk" >> "$GITHUB_ENV"
           echo "Preparando Finanzas personales v$APP_VERSION"
+
+      - name: Run data migration tests
+        run: npm test
 
       - name: Prepare web application
         run: npm run build
