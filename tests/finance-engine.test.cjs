@@ -229,3 +229,9 @@ test('los movimientos nuevos exigen los datos mínimos de su tipo', () => {
     tipo:'adelanto',cuenta_id:'account-cash',importe_minor:100,moneda:'CUP',persona:''
   })),/indicar a quién/);
 });
+
+test('rechaza un tipo de movimiento desconocido en el cálculo de saldos', () => {
+  const state=fixture();
+  state.movimientos.push({id:'unknown',tipo:'tipo_inventado',estado:'vigente'});
+  assert.throws(()=>engine.calculateBalances(state),/tipo de movimiento no reconocido/);
+});
