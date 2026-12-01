@@ -206,12 +206,7 @@
     if (type==='cambio_divisa' && $('v2From')?.onchange) $('v2From').onchange();
     if (type==='pago_deuda' && $('v2Debt')?.onchange) $('v2Debt').onchange();
     if (type==='recuperacion_adelanto' && $('v2Advance')?.onchange) $('v2Advance').onchange();
-    if (type==='cambio_divisa') {
-      updateExchangeRate();
-      if ($('v2Given')) $('v2Given').addEventListener('input',updateExchangeRate);
-      if ($('v2Fee')) $('v2Fee').addEventListener('input',updateExchangeRate);
-      if ($('v2Received')) $('v2Received').addEventListener('input',updateExchangeRate);
-    }
+    if (type==='cambio_divisa') updateExchangeRate();
   }
   function openMovement(existing) {
     createDialog();
