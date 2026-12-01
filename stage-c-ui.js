@@ -17,7 +17,7 @@
   const suggestedMonth=e.suggestPayMonth(suggestedDate);
   const wi=period?e.calculatePayWindow(period,now,c):null;
   const accountOptions=(data.cuentas||[]).filter(a=>a.moneda==='CUP'&&a.estado==='activa').map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nombre)+'</option>').join('');
-  const days=e.DAYS.map((day,i)=>'<label class="checkline"><input type="checkbox" name="workday" value="'+i+'" '+(c.dias_laborales.includes(i)?'checked':'')+'> '+day[0].toUpperCase()+day.slice(1)+'</label>').join('');
+  const days=e.DAYS.map((day,i)=>'<label class="checkline"><input type="checkbox" name="workday" value="'+(i+1)+'" '+(c.dias_laborales.includes(i+1)?'checked':'')+'> '+day[0].toUpperCase()+day.slice(1)+'</label>').join('');
   const exceptions=(c.excepciones_laborales||[]).map((x,i)=>'<div class="movement"><div class="movement-main"><strong>'+esc(x.fecha_inicio)+(x.fecha_fin!==x.fecha_inicio?' → '+esc(x.fecha_fin):'')+'</strong><small>'+(x.tipo==='trabajado'?'Día trabajado':'No trabajado')+(x.motivo?' · '+esc(x.motivo):'')+'</small></div><button class="button button-outline" data-remove-exception="'+i+'">Quitar</button></div>').join('');
   let periodBlock='';
   if(period){
