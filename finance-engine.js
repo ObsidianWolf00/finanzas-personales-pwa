@@ -311,7 +311,17 @@
       updated.legacy_origin_type = updated.legacy_type;
       delete updated.legacy_type;
     }
-    const recurrentes = target.recurrente_id && target.proxima_fecha_previa ? (state.recurrentes || []).map(r => r.id === target.recurrente_id ? { ...r, proxima_fecha: target.proxima_fecha_previa, actualizado_en: new Date().toISOString() } : r) : state.recurrentes;
+    let recurrentes = state.recurrentes;
+    if (target.recurrente_id && target.proxima_fecha_previa) {
+      const recurrent = (state.recurrentes || []).find(r => r.id === target.recurrente_id);
+      const laterPayments = (state.movimientos || []).filter(m => m.id !== id && m.estado !== 'anulado' && m.tipo === 'gasto' && m.recurrente_id === target.recurrente_id && m.proxima_fecha_previa);
+      const latest = laterPayments[laterPayments.length - 1];
+      const restoredDate = latest && root.FinanzasStageDEngine
+        ? root.FinanzasStageDEngine.nextDate(recurrent, latest.proxima_fecha_previa)
+        : target.proxima_fecha_previa;
+      recurrentes = (state.recurrentes || []).map(r => r.id === target.recurrente_id
+        ? { ...r, proxima_fecha: restoredDate, actualizado_en: new Date().toISOString() } : r);
+    }
     return { ...state, movimientos: state.movimientos.map(m => m.id === id ? updated : m), recurrentes };
   }
 
