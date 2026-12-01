@@ -266,15 +266,16 @@
         ultimo_snapshot: current.metadatos?.ultimo_snapshot || null,
         ultima_exportacion: current.metadatos?.ultima_exportacion || null
       };
-      // Conserva registros que la interfaz antigua todavía no sabe editar.
-      const oldIds = new Set(migrated.movimientos.map(m => m.id));
-      migrated.movimientos.push(...(current.movimientos || []).filter(m =>
-        !m.legacy_type && !oldIds.has(m.id)
-      ));
-      const legacyIds = new Set(migrated.asignaciones.filter(a => a.tipo === 'objetivo').map(a => a.id));
-      migrated.asignaciones.push(...(current.asignaciones || []).filter(a =>
-        a.tipo !== 'objetivo' || !legacyIds.has(a.id)
-      ));
+      // El adaptador heredado representa algunos tipos v2 como registros genéricos.
+      // Se sustituyen esas representaciones por los registros v2 originales para no perder semántica.
+      const v2MovementIds = new Set((current.movimientos || []).filter(m => !m.legacy_type).map(m => m.id));
+      migrated.movimientos = migrated.movimientos.filter(m => !v2MovementIds.has(m.id));
+      migrated.movimientos.push(...(current.movimientos || []).filter(m => !m.legacy_type));
+
+      // Conserva las asignaciones v2 completas (prioridad, estado, notas y metas).
+      const currentAllocationIds = new Set((current.asignaciones || []).map(a => a.id));
+      migrated.asignaciones = migrated.asignaciones.filter(a => !currentAllocationIds.has(a.id));
+      migrated.asignaciones.push(...(current.asignaciones || []));
     }
     return migrated;
   }
