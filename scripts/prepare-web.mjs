@@ -6,6 +6,7 @@ const files = [
   'styles.css',
   'app.js',
   'data-layer.js',
+  'finance-engine.js',
   'manifest.webmanifest',
   'icon.svg',
   'icon-192.png',
