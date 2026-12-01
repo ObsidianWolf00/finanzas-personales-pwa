@@ -62,3 +62,7 @@ test('no permite cobro duplicado en fecha, fecha no posterior o cuenta de otra m
 test('una excepción laboral inválida no se guarda',()=>{
  const c=config();assert.throws(()=>stage.addWorkException(c,{fecha_inicio:'2026-12-12',fecha_fin:'2026-12-10',tipo:'no_trabajado'}),/fin.*anterior/);
 });
+
+test('la inicialización del período no registra un ingreso ni modifica los saldos',()=>{ const s=state(); s.movimientos.push({id:'old-income',tipo:'ingreso',fecha:'2026-11-08',importe_minor:100000,moneda:'CUP',estado:'vigente'}); const before=s.movimientos.length; const next=stage.initializePeriod(s,{inicio:'2026-11-08',mes_cobro:'2026-11'}); assert.equal(next.movimientos.length,before); assert.equal(next.periodos.length,1); assert.equal(next.periodos[0].origen,'inicio_confirmado'); assert.equal(stage.currentPeriod(next).inicio,'2026-11-08'); });
+
+test('no se puede inicializar un segundo período abierto',()=>{ const s=stage.initializePeriod(state(),{inicio:'2026-11-08',mes_cobro:'2026-11'}); assert.throws(()=>stage.initializePeriod(s,{inicio:'2026-12-08',mes_cobro:'2026-12'}),/Ya existe/); });
