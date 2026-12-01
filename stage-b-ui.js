@@ -60,6 +60,13 @@
       const goal = a.meta_minor ? ' · Meta '+money(a.meta_minor,a.moneda) : '';
       return '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(a.tipo.replaceAll('_',' '))+' · '+a.moneda+goal+'</small></div><div class="amount">'+money(balance,a.moneda)+'</div></div>';
     }).join('') || '<div class="empty">No hay asignaciones.</div>';
+    const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&!['cancelada','archivada'].includes(a.estado));
+    $('goalList').innerHTML=objectives.length?objectives.map(a=>{
+      const balance=b.asignaciones[a.id]||0;
+      const pending=(a.legacy_saved_pending_minor||0)>0&&!a.legacy_saved_confirmed;
+      const pct=a.meta_minor?Math.min(100,100*balance/a.meta_minor):0;
+      return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+ (a.meta_minor?Math.round(pct)+'%':'Sin meta') +'</span></div>'+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' asignados</span>'+(a.meta_minor?'<span>Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+'</article>';
+    }).join(''):'<div class="empty">Aún no has creado objetivos personales.</div>';
     const movements = [...data.movimientos].sort((a,z)=>z.fecha.localeCompare(a.fecha));
     $('v2MovementList').innerHTML = movements.length ? movements.map(m => {
       const effect = esc(m.estado === 'anulado' ? 'Anulado' : typeNames[m.tipo] || m.tipo);
@@ -285,10 +292,33 @@
     data.asignaciones.push({id:uuid(),nombre:name.trim(),moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:meta,fecha_objetivo:null,prioridad:'media',notas:'',creado_en:new Date().toISOString(),actualizado_en:new Date().toISOString()});
     persist();
   }
+  function confirmMigratedSaved(id) {
+    const allocation=data.asignaciones.find(a=>a.id===id);
+    if(!allocation||allocation.legacy_saved_confirmed||!(allocation.legacy_saved_pending_minor>0)) return;
+    const amount=allocation.legacy_saved_pending_minor;
+    const balances=window.FinanzasEngineV2.calculateBalances(data);
+    const available=allocation.moneda==='CUP'?balances.dinero_operativo_CUP:balances.por_cuenta_y_moneda[allocation.moneda]||0;
+    if(amount>available) {
+      alert('No hay suficiente dinero disponible en '+allocation.moneda+' para respaldar este saldo pendiente. No se registró ninguna aportación. Si el dinero existe, concilia primero la cuenta correspondiente.');
+      return;
+    }
+    if(!confirm('Vas a confirmar que los '+money(amount,allocation.moneda)+' ya existían y pertenecen a «'+allocation.nombre+'». Se registrará una aportación inicial migrada. Esta acción no crea dinero nuevo. ¿Confirmas?')) return;
+    try {
+      const movement={id:uuid(),tipo:'aportacion',fecha:new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0'),importe_minor:amount,moneda:allocation.moneda,descripcion:'Saldo anterior confirmado tras migración',estado:'vigente',asignacion_id:allocation.id,migrado:true};
+      data=window.FinanzasEngineV2.appendMovement(data,movement);
+      data.asignaciones=data.asignaciones.map(a=>a.id===id?{...a,legacy_saved_confirmed:true,legacy_saved_confirmed_minor:amount,legacy_saved_pending_minor:0,actualizado_en:new Date().toISOString()}:a);
+      persist();
+    } catch(error) { alert(error.message||'No se pudo confirmar el saldo migrado.'); }
+  }
   function bindActions() {
     $('v2NewMovement').onclick=()=>openMovement();
     $('quickAdd').onclick=()=>openMovement();
     $('v2NewAllocation').onclick=createAllocation;
+    $('newGoalBtn').onclick=createAllocation;
+    $('goalList').addEventListener('click',event=>{
+      const button=event.target.closest('[data-v2-confirm-saved]');
+      if(button) confirmMigratedSaved(button.dataset.v2ConfirmSaved);
+    });
     $('v2MovementList').addEventListener('click',event=>{
       const edit=event.target.closest('[data-v2-edit]');
       const cancel=event.target.closest('[data-v2-cancel]');
