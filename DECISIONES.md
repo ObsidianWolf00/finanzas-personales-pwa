@@ -120,3 +120,10 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Se agregan pruebas de calendario laboral, excepciones, variabilidad, frecuencias, mensualización, vencidos, pagos, omisiones y restauración de fechas al anular pagos vinculados.
 - Se verifica que los pagos posteriores mantengan su programación si se anula un pago anterior.
 - Se prepara alpha.7 con Android versionCode 14 y caché offline v10. La gestión de deudas queda como subetapa D2.
+
+
+## 2026-12-01 — Corrección de carga de Cobro y calendario
+
+- Se corrige el orden de inicialización en `stage-c-ui.js`: la función de fecha local se declara antes de calcular el mes y día seleccionados al cargar el módulo. El orden anterior provocaba un `ReferenceError` durante la evaluación del script y dejaba vacía la pantalla completa.
+- Se incrementa la versión a `0.2.0-alpha.8`, Android `versionCode 15`, y se invalida la caché offline con `finanzas-pwa-v11` para asegurar que la APK use los recursos corregidos.
+- El cambio no modifica el esquema, movimientos, períodos, cuentas, saldos ni copias existentes.
