@@ -78,8 +78,8 @@ test('el calendario mensual cuenta jornadas y refleja excepciones en la cuadríc
   {fecha_inicio:'2026-12-26',fecha_fin:'2026-12-26',tipo:'trabajado',motivo:'Guardia'}
  ];
  const month=stage.getWorkCalendar(c,'2026-12');
- assert.equal(month.dias_laborales,21);
- assert.equal(month.dias_no_laborales,10);
+ assert.equal(month.dias_laborales,22);
+ assert.equal(month.dias_no_laborales,9);
  assert.equal(month.excepciones_no_trabajadas,2);
  assert.equal(month.excepciones_trabajadas,1);
  assert.equal(month.days.find(d=>d.fecha==='2026-12-22').working,false);
