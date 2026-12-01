@@ -24,7 +24,13 @@
     return new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'}).format(new Date(y,m-1,d));
   };
   function persist() {
-    window.FinanzasStorageV2.saveState(data);
+    try {
+      window.FinanzasStorageV2.saveState(data);
+    } catch (error) {
+      data=window.FinanzasStorageV2.readCurrent();
+      render();
+      throw error;
+    }
     render();
     if (window.refreshLegacyView) window.refreshLegacyView();
   }
