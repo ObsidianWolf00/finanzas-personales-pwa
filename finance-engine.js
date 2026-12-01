@@ -314,11 +314,13 @@
     let recurrentes = state.recurrentes;
     if (target.recurrente_id && target.proxima_fecha_previa) {
       const recurrent = (state.recurrentes || []).find(r => r.id === target.recurrente_id);
-      const laterPayments = (state.movimientos || []).filter(m => m.id !== id && m.estado !== 'anulado' && m.tipo === 'gasto' && m.recurrente_id === target.recurrente_id && m.proxima_fecha_previa);
-      const latest = laterPayments[laterPayments.length - 1];
+      const linkedPayments = (state.movimientos || []).filter(m => m.tipo === 'gasto' && m.recurrente_id === target.recurrente_id && m.proxima_fecha_previa);
+      const activePayments = linkedPayments.filter(m => m.id !== id && m.estado !== 'anulado');
+      const latest = activePayments[activePayments.length - 1];
+      const earliest = linkedPayments.slice().sort((a, b) => a.proxima_fecha_previa.localeCompare(b.proxima_fecha_previa))[0];
       const restoredDate = latest && root.FinanzasStageDEngine
         ? root.FinanzasStageDEngine.nextDate(recurrent, latest.proxima_fecha_previa)
-        : target.proxima_fecha_previa;
+        : (earliest?.proxima_fecha_previa || target.proxima_fecha_previa);
       recurrentes = (state.recurrentes || []).map(r => r.id === target.recurrente_id
         ? { ...r, proxima_fecha: restoredDate, actualizado_en: new Date().toISOString() } : r);
     }
