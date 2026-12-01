@@ -1,0 +1,65 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const storage = require('../data-layer.js');
+
+const legacy = {
+  version: 1,
+  opening: { cash: 1000, card: 500, eur: 10 },
+  transactions: [
+    { id: 'i1', type: 'income', date: '2026-11-04', concept: 'Salario', amount: 3860, currency: 'CUP', account: 'card' },
+    { id: 'e1', type: 'expense', date: '2026-11-05', concept: 'Almuerzo', amount: 20, currency: 'CUP', account: 'cash', category: 'Alimentación' },
+    { id: 't1', type: 'transfer', date: '2026-11-06', concept: 'Traspaso', amount: 100, currency: 'CUP', account: 'cash', destination: 'card' },
+    { id: 'a1', type: 'advance', date: '2026-11-07', concept: 'Adelanto', amount: 50, receivableAmount: 50, currency: 'CUP', account: 'cash' },
+    { id: 'r1', type: 'recovery', date: '2026-11-08', concept: 'Recuperación', amount: 20, currency: 'CUP', account: 'cash' },
+    { id: 'x1', type: 'temporary', date: '2026-11-09', concept: 'Temporal', amount: 5, currency: 'CUP', account: 'cash' },
+    { id: 'x2', type: 'reversal', date: '2026-11-10', concept: 'Reversión antigua', amount: 5, currency: 'CUP', account: 'cash' }
+  ],
+  goals: [{ id: 'g1', name: 'Teléfono', target: 10000, saved: 500, currency: 'CUP' }],
+  planInputs: { income: 15000, obligations: 1000 },
+  createdAt: '2026-11-01T10:00:00.000Z'
+};
+
+test('migra saldos iniciales a unidades menores y crea CUP/EUR/USD', () => {
+  const data = storage.migrateLegacy(legacy, { today: '2026-12-01' });
+  assert.equal(data.schema_version, 2);
+  assert.equal(data.cuentas.find(x => x.id === 'account-cash').saldo_inicial_minor, 100000);
+  assert.equal(data.cuentas.find(x => x.id === 'account-card').saldo_inicial_minor, 50000);
+  assert.equal(data.cuentas.find(x => x.id === 'account-eur').saldo_inicial_minor, 1000);
+  assert.equal(data.cuentas.find(x => x.id === 'account-usd').saldo_inicial_minor, 0);
+});
+
+test('conserva tipos, fechas, importes e identificadores de movimientos antiguos', () => {
+  const data = storage.migrateLegacy(legacy, { today: '2026-12-01' });
+  assert.equal(data.movimientos.length, legacy.transactions.length);
+  assert.deepEqual(data.movimientos.map(x => x.id), ['i1', 'e1', 't1', 'a1', 'r1', 'x1', 'x2']);
+  assert.equal(data.movimientos.find(x => x.id === 'e1').importe_minor, 2000);
+  assert.equal(data.movimientos.find(x => x.id === 'x1').efecto_legacy, -1);
+  assert.equal(data.movimientos.find(x => x.id === 'x2').efecto_legacy, 1);
+  assert.equal(data.movimientos.find(x => x.id === 'x2').legacy_type, 'reversal');
+});
+
+test('no convierte el importe guardado manualmente de un objetivo en una aportación ficticia', () => {
+  const data = storage.migrateLegacy(legacy, { today: '2026-12-01' });
+  const goal = data.asignaciones.find(x => x.id === 'g1');
+  assert.equal(goal.legacy_saved_pending_minor, 50000);
+  assert.equal(goal.legacy_saved_confirmed, false);
+  assert.equal(data.metadatos.migration_pending.length, 1);
+});
+
+test('no incorpora ingresos previstos al modelo de movimientos', () => {
+  const data = storage.migrateLegacy(legacy);
+  assert.equal(data.movimientos.some(x => x.descripcion === 'Ingreso previsto'), false);
+  assert.equal(data.metadatos.legacy_plan_inputs.solo_informativo, true);
+});
+
+test('rechaza estructuras antiguas incompletas sin intentar repararlas silenciosamente', () => {
+  assert.throws(() => storage.migrateLegacy({ version: 1, opening: {}, transactions: null }), /estructura v0.1.4/);
+});
+
+test('la vista de compatibilidad conserva los movimientos y objetivos migrados', () => {
+  const data = storage.migrateLegacy(legacy);
+  const view = storage.legacyView(data);
+  assert.equal(view.transactions.length, legacy.transactions.length);
+  assert.equal(view.transactions.find(x => x.id === 'a1').receivableAmount, 50);
+  assert.equal(view.goals.find(x => x.id === 'g1').saved, 500);
+});
