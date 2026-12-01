@@ -5,6 +5,7 @@ const files = [
   'index.html',
   'styles.css',
   'app.js',
+  'data-layer.js',
   'manifest.webmanifest',
   'icon.svg',
   'icon-192.png',
