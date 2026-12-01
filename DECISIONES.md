@@ -25,3 +25,13 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Que el WebView Android de la APK instalada permita `crypto.subtle` para SHA-256 bajo el origen HTTPS de Capacitor.
 - Que la instalación de la APK de etapa A sobre la v0.1.4 conserve el mismo almacenamiento y firma.
 - Que los snapshots quepan dentro de la cuota de almacenamiento para los tamaños reales de datos.
+
+## 2026-12-01 — Inicio de la etapa B
+
+- Se añade `finance-engine.js` como módulo puro de dominio, separado de la interfaz y del almacenamiento. Trabaja con importes enteros en unidades menores y devuelve saldos derivados sin persistirlos.
+- El motor calcula saldos por cuenta y moneda, asignaciones, reservas, dinero operativo CUP, cuentas por cobrar y patrimonio neto separado en CUP, EUR y USD. No consolida monedas ni convierte divisas.
+- Se implementan los efectos de ingresos, gastos, transferencias, cambios de divisa, aportaciones, retiradas, pagos de deuda, adelantos, recuperaciones, ajustes de conciliación, reversiones y ajustes heredados.
+- Se implementan operaciones puras para validar y añadir movimientos, anularlos sin borrarlos, revertirlos con vínculo al original, editarlos guardando historial y previsualizar/confirmar ajustes de conciliación.
+- Las reversiones se calculan como el efecto opuesto del movimiento original. Los saldos pendientes de deudas y adelantos consideran también las reversiones. Para evitar incoherencias, no se permite anular o revertir un adelanto mientras existan recuperaciones vigentes vinculadas, ni editar un movimiento que ya tenga una reversión vigente.
+- El motor se carga en la aplicación y se incluye en la preparación web y en la caché offline. La interfaz todavía usa el adaptador heredado; la integración visual de cuentas y movimientos forma parte del trabajo pendiente de esta etapa B.
+- Se agregan pruebas automatizadas del motor. La etapa B no se considera terminada hasta integrar los flujos en la interfaz, validar los datos existentes y superar las pruebas de aceptación y de dispositivo.
