@@ -68,3 +68,5 @@ test('la inicialización del período no registra un ingreso ni modifica los sal
 test('no se puede inicializar un segundo período abierto',()=>{ const s=stage.initializePeriod(state(),{inicio:'2026-11-08',mes_cobro:'2026-11'}); assert.throws(()=>stage.initializePeriod(s,{inicio:'2026-12-08',mes_cobro:'2026-12'}),/Ya existe/); });
 
 test('rechaza un cobro fechado en el futuro respecto al reloj local inyectado',()=>{ const s=state(),cash=s.cuentas.find(a=>a.id==='account-cash'); assert.throws(()=>stage.registerPrimaryIncome(s,{fecha:'2026-12-09',hoy:'2026-12-08',mes_cobro:'2026-12',importe_minor:10000,cuenta_id:cash.id},movement),/todavía no has recibido/); });
+
+test('el calendario admite domingo como día laboral habitual',()=>{ const c=config(); c.dias_laborales=[1,2,3,4,5,7]; assert.equal(stage.validateConfig(c),true); assert.equal(stage.isWorkingDay(c,'2026-12-27'),true); });
