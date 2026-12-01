@@ -307,6 +307,10 @@
       throw new Error('Primero anula o revierte las recuperaciones vinculadas al adelanto.');
     }
     const updated = { ...target, estado: 'anulado', anulado_en: new Date().toISOString(), motivo_anulacion: String(reason || '').trim() };
+    if (updated.legacy_type) {
+      updated.legacy_origin_type = updated.legacy_type;
+      delete updated.legacy_type;
+    }
     return { ...state, movimientos: state.movimientos.map(m => m.id === id ? updated : m) };
   }
 
@@ -346,6 +350,10 @@
       history.push({ fecha: new Date().toISOString(), campo: field, valor_anterior: target[field] ?? null, valor_nuevo: newValue ?? null });
     }
     next.historial_cambios = history;
+    if (next.legacy_type) {
+      next.legacy_origin_type = next.legacy_type;
+      delete next.legacy_type;
+    }
     const withoutOld = { ...state, movimientos: state.movimientos.filter(m => m.id !== id) };
     validateMovement(withoutOld, next, { excludeId: id });
     return { ...state, movimientos: state.movimientos.map(m => m.id === id ? next : m) };
