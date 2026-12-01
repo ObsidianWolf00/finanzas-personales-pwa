@@ -61,7 +61,7 @@
         !Array.isArray(value.transactions) || !Array.isArray(value.goals || [])) {
       throw new Error('Los datos existentes no tienen la estructura v0.1.4 esperada. No se modificó ningún dato.');
     }
-    for (const key of ['cash', 'card', 'eur']) {
+    for (const key of ['cash', 'card', 'eur', 'usd']) {
       if (!Number.isFinite(Number(value.opening[key] || 0)) || Number(value.opening[key] || 0) < 0) {
         throw new Error('El saldo inicial de ' + key + ' no es válido. No se modificó ningún dato.');
       }
@@ -136,6 +136,7 @@
     state.cuentas.find(a => a.id === ACCOUNT_IDS.cash).saldo_inicial_minor = toMinor(legacy.opening.cash || 0);
     state.cuentas.find(a => a.id === ACCOUNT_IDS.card).saldo_inicial_minor = toMinor(legacy.opening.card || 0);
     state.cuentas.find(a => a.id === ACCOUNT_IDS.eur).saldo_inicial_minor = toMinor(legacy.opening.eur || 0);
+    state.cuentas.find(a => a.id === ACCOUNT_IDS.usd).saldo_inicial_minor = toMinor(legacy.opening.usd || 0);
 
     const categoryCache = new Map();
     for (const old of legacy.transactions) {
@@ -145,8 +146,8 @@
       const type = LEGACY_TYPE_MAP[oldType];
       if (!type) throw new Error('Tipo de movimiento antiguo no reconocido: ' + oldType + '. No se modificó ningún dato.');
       const amountMinor = toMinor(old.amount || 0);
-      const accountKey = old.account === 'eur' ? 'eur' : old.account === 'card' ? 'card' : 'cash';
-      const destinationKey = old.destination === 'eur' ? 'eur' : old.destination === 'cash' ? 'cash' : 'card';
+      const accountKey = old.account === 'usd' ? 'usd' : old.account === 'eur' ? 'eur' : old.account === 'card' ? 'card' : 'cash';
+      const destinationKey = old.destination === 'usd' ? 'usd' : old.destination === 'eur' ? 'eur' : old.destination === 'cash' ? 'cash' : 'card';
       const movement = record({
         id: String(old.id || uuid()),
         tipo: type,
@@ -212,15 +213,17 @@
     return state;
   }
   function legacyView(state) {
-    const opening = { cash: 0, card: 0, eur: 0 };
+    const opening = { cash: 0, card: 0, eur: 0, usd: 0 };
     for (const account of state.cuentas || []) {
       if (account.id === ACCOUNT_IDS.cash) opening.cash = fromMinor(account.saldo_inicial_minor);
       if (account.id === ACCOUNT_IDS.card) opening.card = fromMinor(account.saldo_inicial_minor);
       if (account.id === ACCOUNT_IDS.eur) opening.eur = fromMinor(account.saldo_inicial_minor);
+      if (account.id === ACCOUNT_IDS.usd) opening.usd = fromMinor(account.saldo_inicial_minor);
     }
     const transactions = (state.movimientos || []).map(m => {
       const old = m.legacy_data || {};
-      const account = m.cuenta_id === ACCOUNT_IDS.card || m.cuenta_origen_id === ACCOUNT_IDS.card ? 'card' :
+      const account = m.cuenta_id === ACCOUNT_IDS.usd || m.cuenta_origen_id === ACCOUNT_IDS.usd ? 'usd' :
+        m.cuenta_id === ACCOUNT_IDS.card || m.cuenta_origen_id === ACCOUNT_IDS.card ? 'card' :
         m.cuenta_id === ACCOUNT_IDS.eur || m.cuenta_origen_id === ACCOUNT_IDS.eur ? 'eur' : 'cash';
       const type = m.legacy_type || ({
         ingreso: 'income', gasto: 'expense', transferencia: 'transfer',
@@ -235,7 +238,7 @@
         amount: fromMinor(m.importe_minor),
         currency: m.moneda,
         account,
-        destination: m.cuenta_destino_id === ACCOUNT_IDS.cash ? 'cash' : m.cuenta_destino_id === ACCOUNT_IDS.eur ? 'eur' : old.destination || 'card',
+        destination: m.cuenta_destino_id === ACCOUNT_IDS.cash ? 'cash' : m.cuenta_destino_id === ACCOUNT_IDS.eur ? 'eur' : m.cuenta_destino_id === ACCOUNT_IDS.usd ? 'usd' : old.destination || 'card',
         category: state.categorias?.find(c => c.id === m.categoria_id)?.nombre || old.category || '',
         person: m.persona || old.person || '',
         receivableAmount: m.importe_por_cobrar_minor == null ? old.receivableAmount : fromMinor(m.importe_por_cobrar_minor)
