@@ -252,7 +252,12 @@
       migrated.planes = current.planes || [];
       migrated.deudas = current.deudas || [];
       migrated.recurrentes = current.recurrentes || [];
-      migrated.metadatos = { ...migrated.metadatos, ...current.metadatos };
+      migrated.metadatos = {
+        ...current.metadatos,
+        ...migrated.metadatos,
+        ultimo_snapshot: current.metadatos?.ultimo_snapshot || null,
+        ultima_exportacion: current.metadatos?.ultima_exportacion || null
+      };
       // Conserva registros que la interfaz antigua todavía no sabe editar.
       const oldIds = new Set(migrated.movimientos.map(m => m.id));
       migrated.movimientos.push(...(current.movimientos || []).filter(m =>
