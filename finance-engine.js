@@ -228,18 +228,23 @@
   function debtOutstanding(state, debtId, excludeId) {
     const debt = (state.deudas || []).find(d => d.id === debtId);
     if (!debt) return 0;
-    const paid = (state.movimientos || []).filter(m => m.tipo === 'pago_deuda' && m.deuda_id === debtId &&
-      m.estado !== 'anulado' && m.id !== excludeId).reduce((sum, m) => sum + m.importe_minor, 0);
-    return Math.max(0, (debt.importe_original_minor || 0) - paid);
+    let outstanding = debt.importe_original_minor || 0;
+    for (const movement of state.movimientos || []) {
+      if (!activeMovement(movement) || movement.id === excludeId) continue;
+      outstanding += movementEffects(state, movement).debts[debtId] || 0;
+    }
+    return Math.max(0, outstanding);
   }
 
   function advanceOutstanding(state, advanceId, excludeId) {
     const advance = (state.movimientos || []).find(m => m.id === advanceId);
     if (!advance) return 0;
-    const recovered = (state.movimientos || []).filter(m => m.tipo === 'recuperacion_adelanto' &&
-      m.adelanto_id === advanceId && m.estado !== 'anulado' && m.id !== excludeId)
-      .reduce((sum, m) => sum + m.importe_minor, 0);
-    return Math.max(0, (advance.importe_por_cobrar_minor ?? advance.importe_minor) - recovered);
+    let outstanding = advance.importe_por_cobrar_minor ?? advance.importe_minor;
+    for (const movement of state.movimientos || []) {
+      if (!activeMovement(movement) || movement.id === excludeId) continue;
+      outstanding += movementEffects(state, movement).receivables[advanceId] || 0;
+    }
+    return Math.max(0, outstanding);
   }
 
   function appendMovement(state, movement) {
