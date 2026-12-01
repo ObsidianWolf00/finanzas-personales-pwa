@@ -58,3 +58,6 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Los objetivos migrados con ahorro manual muestran ese importe como pendiente de confirmación; no se incluye en el saldo de la asignación hasta que el usuario confirme que el dinero existe. La confirmación registra una aportación inicial trazable y solo se permite si el saldo disponible de la moneda puede respaldarla.
 - Al editar o anular movimientos migrados, el motor los convierte en registros v2 autoritativos conservando su origen histórico. Esto impide que el adaptador heredado restaure su estado anterior o pierda el historial de edición al guardar desde otra pantalla.
 - El historial v2 se presenta en la pestaña Movimientos; Cuentas y reservas queda dedicada a saldos derivados y asignaciones.
+
+- El cambio de divisa muestra y conserva la tasa implícita informativa (importe recibido / (importe entregado − comisión)); no crea una conversión consolidada ni una ganancia/pérdida artificial.
+- Si una escritura v2 falla, la interfaz recarga el último estado persistido antes de continuar, evitando que la memoria de la pantalla conserve movimientos no guardados.
