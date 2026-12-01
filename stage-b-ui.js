@@ -168,13 +168,22 @@
         }
         if (type === 'aportacion' || type === 'retirada') {
           const allocation=data.asignaciones.find(a=>a.id===$('v2Allocation').value);
-          Object.assign(m,{moneda:allocation.moneda,importe_minor:minor('v2Amount'),asignacion_id:allocation.id});
+          const amount=minor('v2Amount');
+          if (type === 'retirada') {
+            const available=window.FinanzasEngineV2.calculateBalances(data).asignaciones[allocation.id] || 0;
+            if (amount>available) throw new Error('La retirada supera el saldo de esta reserva.');
+            if (!confirm('Vas a retirar '+money(amount,allocation.moneda)+' de «'+allocation.nombre+'». El dinero dejará de estar reservado y volverá a contar como operativo si está en CUP. ¿Confirmas?')) return;
+          }
+          Object.assign(m,{moneda:allocation.moneda,importe_minor:amount,asignacion_id:allocation.id});
         }
         if (type === 'pago_deuda') {
           const debt=data.deudas.find(d=>d.id===$('v2Debt').value);
           Object.assign(m,{moneda:debt.moneda,importe_minor:minor('v2Amount'),deuda_id:debt.id,cuenta_id:$('v2Account').value});
         }
-        if (type === 'adelanto') Object.assign(m,{moneda:'CUP',importe_minor:minor('v2Amount'),importe_por_cobrar_minor:minor('v2Receivable'),cuenta_id:$('v2Account').value,persona:$('v2Person').value.trim()});
+        if (type === 'adelanto') {
+          const account=data.cuentas.find(a=>a.id===$('v2Account').value);
+          Object.assign(m,{moneda:account.moneda,importe_minor:minor('v2Amount'),importe_por_cobrar_minor:minor('v2Receivable'),cuenta_id:account.id,persona:$('v2Person').value.trim()});
+        }
         if (type === 'recuperacion_adelanto') {
           const advance=data.movimientos.find(x=>x.id===$('v2Advance').value);
           Object.assign(m,{moneda:advance.moneda,importe_minor:minor('v2Amount'),adelanto_id:advance.id,cuenta_id:$('v2Account').value});
