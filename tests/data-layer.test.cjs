@@ -63,3 +63,10 @@ test('la vista de compatibilidad conserva los movimientos y objetivos migrados',
   assert.equal(view.transactions.find(x => x.id === 'a1').receivableAmount, 50);
   assert.equal(view.goals.find(x => x.id === 'g1').saved, 500);
 });
+
+test('acepta copias JSON originales v0.1.4 y las convierte sin sobrescribir datos', async () => {
+  const result = await storage.validateBackup(JSON.stringify(legacy));
+  assert.equal(result.migrated, true);
+  assert.equal(result.data.schema_version, 2);
+  assert.equal(result.summary.movimientos, legacy.transactions.length);
+});
