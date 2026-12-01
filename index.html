@@ -19,6 +19,7 @@
     <nav class="tabs" aria-label="Secciones">
       <button class="tab active" data-view="inicio">Resumen</button>
       <button class="tab" data-view="movimientos">Movimientos</button>
+      <button class="tab" data-view="cuentas">Cuentas y reservas</button>
       <button class="tab" data-view="plan">Mi plan</button>
       <button class="tab" data-view="objetivos">Objetivos</button>
       <button class="tab" data-view="ajustes">Datos</button>
@@ -48,6 +49,14 @@
       <div class="section-head"><div><div class="eyebrow">REGISTRO</div><h2>Movimientos</h2></div><button id="newMovementBtn" class="button button-primary">+ Añadir</button></div>
       <div class="filter-row"><select id="typeFilter"><option value="all">Todos</option><option value="income">Ingresos</option><option value="expense">Gastos</option><option value="transfer">Transferencias</option><option value="recovery">Devoluciones</option></select><select id="accountFilter"><option value="all">Todas las cuentas</option><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="eur">Euros</option></select></div>
       <div id="movementList" class="list-card"></div>
+    </section>
+
+    <section id="view-cuentas" class="view hidden">
+      <div class="section-head"><div><div class="eyebrow">DINERO REAL</div><h2>Cuentas y reservas</h2></div><button id="v2NewMovement" class="button button-primary">+ Movimiento</button></div>
+      <div id="v2BalanceSummary" class="stat-grid"></div>
+      <div class="panel"><h3>Cuentas</h3><div id="v2AccountList" class="list-card"></div></div>
+      <div class="panel"><div class="section-head"><h3>Asignaciones y reservas</h3><button id="v2NewAllocation" class="button button-outline">+ Objetivo</button></div><div id="v2AllocationList" class="list-card"></div></div>
+      <div class="panel"><h3>Historial financiero v2.0</h3><p class="muted">Los saldos se calculan a partir de los movimientos vigentes. Los registros anulados se conservan en el historial.</p><div id="v2MovementList" class="list-card"></div></div>
     </section>
 
     <section id="view-plan" class="view hidden">
@@ -106,6 +115,7 @@
   <div id="toast" class="toast" role="status"></div>
   <script src="data-layer.js"></script>
   <script src="finance-engine.js"></script>
+  <script src="stage-b-ui.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
