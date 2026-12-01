@@ -88,10 +88,11 @@
   function registerPrimaryIncome(state,details,engine){
     if(!engine||typeof engine.appendMovement!=='function')throw new Error('No está disponible el motor de movimientos.');
     const date=details.fecha;parseDate(date);
+    if(details.hoy&&date>details.hoy)throw new Error('No puedes registrar un cobro que todavía no has recibido.');
+    const month=details.mes_cobro;
     if(!Number.isSafeInteger(details.importe_minor)||details.importe_minor<=0)throw new Error('El cobro debe ser un importe positivo en unidades menores.');
     const account=(state.cuentas||[]).find(a=>a.id===details.cuenta_id&&a.estado!=='archivada');
     if(!account||account.moneda!=='CUP')throw new Error('El cobro principal debe registrarse en una cuenta activa en CUP.');
-    const month=details.mes_cobro;
     if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month||'')))throw new Error('Confirma el mes al que corresponde este cobro.');
     if((state.movimientos||[]).some(m=>m.tipo==='ingreso'&&m.es_cobro_principal&&m.estado!=='anulado'&&m.fecha===date))throw new Error('Ya existe un cobro principal vigente en esa fecha.');
     const current=currentPeriod(state);
@@ -115,6 +116,7 @@
   function initializePeriod(state,details){
     if(currentPeriod(state))throw new Error('Ya existe un período financiero abierto.');
     const inicio=details.inicio;parseDate(inicio);
+    if(details.hoy&&inicio>details.hoy)throw new Error('La fecha del último cobro no puede estar en el futuro.');
     const month=details.mes_cobro;
     if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month||'')))throw new Error('Confirma el mes al que corresponde el último cobro.');
     const id=details.id||(root.crypto?.randomUUID?root.crypto.randomUUID():'period-'+Date.now());
