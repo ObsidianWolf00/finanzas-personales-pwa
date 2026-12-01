@@ -287,6 +287,7 @@
   }
   function bindActions() {
     $('v2NewMovement').onclick=()=>openMovement();
+    $('quickAdd').onclick=()=>openMovement();
     $('v2NewAllocation').onclick=createAllocation;
     $('v2MovementList').addEventListener('click',event=>{
       const edit=event.target.closest('[data-v2-edit]');
