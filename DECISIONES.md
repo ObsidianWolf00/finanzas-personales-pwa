@@ -61,3 +61,14 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 
 - El cambio de divisa muestra y conserva la tasa implícita informativa (importe recibido / (importe entregado − comisión)); no crea una conversión consolidada ni una ganancia/pérdida artificial.
 - Si una escritura v2 falla, la interfaz recarga el último estado persistido antes de continuar, evitando que la memoria de la pantalla conserve movimientos no guardados.
+
+
+## 2026-12-01 — Navegación principal para uso diario
+
+- Se adopta una navegación inferior de cinco destinos permanentes: Inicio, Movimientos, Planificador, Cuentas y Más. Esto conserva las áreas funcionales de la sección 12 de la especificación 2.0 y reduce la cantidad de elementos que compiten por espacio en pantalla.
+- La sección Más agrupa Deudas, Recurrentes, Objetivos, Calendario laboral, Informes y Datos/seguridad. Las alertas permanecen visibles en Inicio, en lugar de duplicarse en otra pantalla.
+- Los destinos Deudas, Recurrentes, Calendario laboral e Informes se muestran como secciones identificadas, pero con contenido pendiente. No se simula funcionalidad que todavía no está implementada.
+- Los objetivos y las copias/configuración existentes se conservan y pasan a ser accesibles desde Más; no se eliminan datos ni se modifica el modelo financiero.
+- La navegación inferior contempla el área segura de Android y mantiene accesos rápidos al registro desde Inicio, Movimientos y Planificador.
+- Esta reorganización es de interfaz y navegación. No altera los cálculos, movimientos, asignaciones, cuentas ni formato de copias.
+- Se incrementa la versión a v0.2.0-alpha.3 y el versionCode Android a 10 para permitir instalar la prueba sobre alpha.2 sin desinstalarla.
