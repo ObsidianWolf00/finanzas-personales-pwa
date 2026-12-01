@@ -117,5 +117,6 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - La vista permite crear, editar, pausar, reactivar, finalizar y consultar recurrentes; permite registrar pagos reales vinculados y omitir una ocurrencia vencida sin movimiento.
 - Los recurrentes EUR/USD se mantienen separados del cálculo CUP. Se incluye la mensualización para cálculos posteriores del fondo de emergencia y evaluación de gastos.
 - Al anular un pago vinculado, el motor restaura la próxima fecha previa del recurrente.
-- Se agregan pruebas de calendario laboral, excepciones, variabilidad, frecuencias, mensualización, vencidos, pagos y omisiones.
+- Se agregan pruebas de calendario laboral, excepciones, variabilidad, frecuencias, mensualización, vencidos, pagos, omisiones y restauración de fechas al anular pagos vinculados.
+- Se verifica que los pagos posteriores mantengan su programación si se anula un pago anterior.
 - Se prepara alpha.7 con Android versionCode 14 y caché offline v10. La gestión de deudas queda como subetapa D2.
