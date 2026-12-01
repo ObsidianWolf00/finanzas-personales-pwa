@@ -93,3 +93,5 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Se añade la pantalla «Cobro y calendario» dentro de Más. La configuración, los períodos y las excepciones se guardan en el estado v2 existente; no se cambia el esquema ni se realiza una migración destructiva.
 - Se agregan pruebas automáticas de límites de fechas, prórroga, año nuevo, febrero, calendario, inicialización sin ingreso ficticio y cierre/apertura de períodos.
 - Se prepara la versión instalable `0.2.0-alpha.5` con Android `versionCode 12`. La instalación de prueba debe realizarse encima de alpha.4, sin desinstalar ni borrar datos.
+
+- El módulo de cobro/calendario y el service worker se incluyen explícitamente en `www/` durante `prepare-web.mjs`; de lo contrario, el HTML podría referenciar archivos ausentes en el APK. La caché offline se invalida con `finanzas-pwa-v8`.
