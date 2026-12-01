@@ -1,4 +1,3 @@
-const STORAGE_KEY='finanzas-personales-v1';
 const OPENING={cash:0,card:0,eur:0};
 const money=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n)||0)+' '+c;
 const dateFmt=s=>{const [y,m,d]=s.split('-').map(Number);return new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'}).format(new Date(y,m-1,d))};
@@ -9,8 +8,8 @@ const typeLabel={income:'Ingreso',expense:'Gasto',transfer:'Transferencia',advan
 const typeSign={income:1,expense:-1,transfer:0,advance:-1,temporary:-1,recovery:1,reversal:1};
 async function loadSeed(){try{const r=await fetch('./seed-data.json');seedTransactions=await r.json()}catch(e){seedTransactions=[]}}
 function initialState(){return {version:1,opening:{...OPENING},transactions:seedTransactions.map((t,i)=>({...t,id:'seed-'+i})),goals:[],planInputs:{income:'',obligations:0},createdAt:new Date().toISOString()}}
-function loadState(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const s=JSON.parse(raw);if(s&&s.version===1&&s.opening&&Array.isArray(s.transactions)){s.planInputs=s.planInputs||{income:'',obligations:0};return s}}}catch(e){}return initialState()}
-function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render()}
+function loadState(){return window.FinanzasStorageV2.loadLegacyState(initialState())}
+function save(){try{window.FinanzasStorageV2.saveLegacyState(state);render()}catch(error){console.error('No se pudieron guardar los datos:',error);showToast(error.message||'No se pudieron guardar los datos')}}
 function balance(account){const currency=account==='eur'?'EUR':'CUP';let n=Number(state.opening[account]||0);for(const t of state.transactions){if(t.currency!==currency)continue;if(t.account===account)n+=typeSign[t.type]*Number(t.amount||0);if(t.type==='transfer'&&t.destination===account)n+=Number(t.amount||0);if(t.type==='transfer'&&t.account===account)n-=Number(t.amount||0)}return n}
 function receivables(){let n=0;for(const t of state.transactions){if(t.type==='advance')n+=Number(t.receivableAmount??t.amount);if(t.type==='recovery')n-=Number(t.amount)}return Math.max(0,n)}
 function netWorthByCurrency(){return {CUP:balance('cash')+balance('card')+receivables(),EUR:balance('eur')}}
@@ -36,7 +35,7 @@ function updateMovementFields(){const type=$('movementType').value;$('destinatio
 function saveMovement(e){e.preventDefault();const id=$('movementId').value,type=$('movementType').value,amount=Number($('movementAmount').value),currency=$('movementCurrency').value,account=$('movementAccount').value,destination=$('movementDestination').value;if(!Number.isFinite(amount)||amount<=0)return;$('movementError').textContent='';if(currency==='EUR'&&account!=='eur'||currency!=='EUR'&&account==='eur'){ $('movementError').textContent='La moneda y la cuenta no coinciden.';return}if(type==='transfer'&&account===destination){$('movementError').textContent='Elige una cuenta de destino diferente.';return}if(type==='transfer'&&((currency==='EUR'&&destination!=='eur')||(currency==='CUP'&&destination==='eur'))){$('movementError').textContent='La cuenta de origen y destino deben usar la misma moneda.';return}const t={id:id||'m-'+Date.now(),date:$('movementDate').value,concept:$('movementConcept').value.trim(),type,amount,currency,account,destination:type==='transfer'?destination:undefined,category:$('movementCategory').value.trim(),person:$('movementPerson').value.trim(),notes:$('movementNotes').value.trim()};if(type==='advance'){t.receivableAmount=Number($('movementReceivable').value||amount);if(t.receivableAmount<=0){$('movementError').textContent='Indica cuánto te deben recuperar.';return}}if(id){const i=state.transactions.findIndex(x=>x.id===id);if(i>=0)state.transactions[i]=t}else state.transactions.push(t);$('movementDialog').close();save();showToast('Movimiento guardado')}
 async function exportData(){
  const filename='mis-finanzas-respaldo-'+new Date().toISOString().slice(0,10)+'.json';
- const json=JSON.stringify(state,null,2);
+ const json=await window.FinanzasStorageV2.exportBackup();
  try{
   if(window.FinanzasBackup?.isNative?.()){
    const result=await window.FinanzasBackup.export(filename,json);
@@ -52,19 +51,20 @@ async function exportData(){
   showToast('No se pudo exportar la copia');
  }
 }
-function applyBackup(content){
+async function applyBackup(content){
  try{
-  const backup=JSON.parse(String(content??'').replace(/^\uFEFF/,'').trim());
-  if(!backup||typeof backup!=='object'||Array.isArray(backup))throw new Error('El contenido no es un objeto JSON');
-  if(backup.version!==1||!backup.opening||typeof backup.opening!=='object'||Array.isArray(backup.opening)||!Array.isArray(backup.transactions)){
-   throw new Error('La estructura de la copia no es compatible');
-  }
-  state=backup;
-  save();
+  const candidate=await window.FinanzasStorageV2.validateBackup(content);
+  const summary=candidate.summary||{};
+  const range=summary.desde&&summary.hasta?summary.desde+' a '+summary.hasta:'sin fechas de movimientos';
+  const message='La copia contiene '+(summary.movimientos||0)+' movimientos ('+range+').\n¿Quieres reemplazar todos los datos actuales? Se creará primero un snapshot interno.';
+  if(!confirm(message))return;
+  const imported=await window.FinanzasStorageV2.importBackup(content);
+  state=imported.legacy;
+  render();
   showToast('Copia importada correctamente');
  }catch(error){
   console.error('Error al importar la copia de seguridad:',error);
-  showToast(error instanceof SyntaxError?'El archivo JSON está dañado o incompleto':'El archivo no tiene una estructura de copia válida');
+  showToast(error.message||'El archivo no es válido; los datos actuales se conservaron');
  }
 }
 async function importNativeBackup(){
