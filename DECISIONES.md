@@ -72,3 +72,11 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - La navegación inferior contempla el área segura de Android y mantiene accesos rápidos al registro desde Inicio, Movimientos y Planificador.
 - Esta reorganización es de interfaz y navegación. No altera los cálculos, movimientos, asignaciones, cuentas ni formato de copias.
 - Se incrementa la versión a v0.2.0-alpha.3 y el versionCode Android a 10 para permitir instalar la prueba sobre alpha.2 sin desinstalarla.
+
+
+## 2026-12-01 — Ajustes de usabilidad tras la prueba alpha.3
+
+- Se eleva el botón flotante de alta para que quede por encima de la navegación inferior, respetando el área segura de Android.
+- Se añade el acceso «Volver a Más» en las pantallas Objetivos y Datos y seguridad, manteniendo los controles y datos existentes.
+- Se incrementa la versión a v0.2.0-alpha.4 y el versionCode Android a 11 para permitir actualizar alpha.3 sin desinstalarla.
+- Se invalida la caché offline anterior para que la nueva interfaz se cargue correctamente.
