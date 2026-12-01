@@ -1,0 +1,25 @@
+# DECISIONES.md
+
+Registro de decisiones técnicas de la implementación v0.2.0.
+
+## 2026-12-01 — Inicio de la etapa A
+
+- Se trabaja en la rama `feature/v0.2.0-etapa-a-datos-migracion`, creada desde `main`. La rama principal no se modifica directamente.
+- El repositorio contiene una aplicación estática v0.1.4: `app.js`, `index.html`, `styles.css`, Capacitor 7 y almacenamiento en `localStorage`.
+- La clave heredada de almacenamiento es `finanzas-personales-v1`; el objeto usa `version: 1`, `opening`, `transactions`, `goals` y `planInputs`.
+- Para la etapa A se conserva temporalmente la interfaz v0.1.4 mediante un adaptador de compatibilidad, mientras el modelo v2 pasa a ser la fuente canónica.
+- Los importes del modelo v2 se almacenan como enteros en centavos. Los importes heredados se convierten multiplicando por 100 y redondeando a la unidad menor.
+- Los movimientos heredados `temporary` y `reversal` no tienen equivalencia completa en el modelo v2: se conservan como `ajuste_legacy`, manteniendo tipo original, signo, identificador y objeto original. No se inventa una relación de reversión inexistente.
+- El campo manual `saved` de objetivos v0.1.4 no demuestra que el dinero esté realmente reservado en una cuenta. Se conserva como importe pendiente de confirmación; no se crea una aportación ficticia durante la migración.
+- Los campos de ingreso y obligaciones previstos del planificador v0.1.4 se conservan solo como información heredada. Nunca se incorporan a saldos ni a dinero disponible.
+- El período inicial requiere confirmación del usuario; se conserva una fecha candidata derivada del último ingreso heredado, sin cerrar ni crear períodos automáticamente.
+- Se mantiene `localStorage` en esta etapa, detrás de una capa única de almacenamiento, porque el volumen y la estructura actuales son pequeños. Se implementan escritura temporal/verificada y snapshots internos limitados a tres. Se reconsiderará IndexedDB si las pruebas de volumen lo justifican.
+- No se implementan PIN ni cifrado en v0.2.0, conforme al alcance explícito de la especificación. La aplicación no debe afirmar que los datos están cifrados.
+- Se conserva el `appId`, el esquema Android `https` y la configuración de Capacitor para no cambiar el origen del WebView ni romper el acceso a los datos instalados.
+- La CI actual genera el proyecto Android durante la compilación y usa una clave debug persistente. No se sustituye la clave ni se desinstala la aplicación como parte de una actualización.
+
+## Pendiente de verificar en pruebas de dispositivo
+
+- Que el WebView Android de la APK instalada permita `crypto.subtle` para SHA-256 bajo el origen HTTPS de Capacitor.
+- Que la instalación de la APK de etapa A sobre la v0.1.4 conserve el mismo almacenamiento y firma.
+- Que los snapshots quepan dentro de la cuota de almacenamiento para los tamaños reales de datos.
