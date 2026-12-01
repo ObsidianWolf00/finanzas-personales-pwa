@@ -55,7 +55,7 @@ test('no permite cobro duplicado en fecha, fecha no posterior o cuenta de otra m
  const s=state(),cash=s.cuentas.find(a=>a.id==='account-cash');
  const once=stage.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',importe_minor:10000,cuenta_id:cash.id},movement).state;
  assert.throws(()=>stage.registerPrimaryIncome(once,{fecha:'2026-12-08',mes_cobro:'2026-12',importe_minor:10000,cuenta_id:cash.id},movement),/Ya existe/);
- once.periodos[0].inicio='2026-12-08';
+ once.periodos[0].inicio='2026-12-08';once.movimientos=[];
  assert.throws(()=>stage.registerPrimaryIncome(once,{fecha:'2026-12-08',mes_cobro:'2026-12',importe_minor:10000,cuenta_id:cash.id},movement),/posterior/);
  assert.throws(()=>stage.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',importe_minor:10000,cuenta_id:'account-eur'},movement),/cuenta activa en CUP/);
 });
