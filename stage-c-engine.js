@@ -38,7 +38,7 @@
     }
     if(!Number.isInteger(c.dias_prorroga)||c.dias_prorroga<1||c.dias_prorroga>31)throw new Error('La prórroga debe estar entre 1 y 31 días.');
     const work=c.dias_laborales;
-    if(!Array.isArray(work)||work.some(d=>!Number.isInteger(d)||d<0||d>6)||new Set(work).size!==work.length)throw new Error('Selecciona días laborales válidos, sin repetir.');
+    if(!Array.isArray(work)||work.some(d=>!Number.isInteger(d)||d<1||d>7)||new Set(work).size!==work.length)throw new Error('Selecciona días laborales válidos, sin repetir.');
     const exceptions=c.excepciones_laborales||[];
     for(const ex of exceptions){
       parseDate(ex.fecha_inicio);parseDate(ex.fecha_fin);
