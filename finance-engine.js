@@ -94,6 +94,10 @@
       case 'reversion': {
         const original = (state.movimientos || []).find(x => x.id === m.reversa_de);
         if (!original || original.tipo === 'reversion' || original.estado === 'anulado') throw new Error('Solo se puede revertir un movimiento vigente original.');
+        if (original.tipo === 'adelanto' && (state.movimientos || []).some(x =>
+          x.tipo === 'recuperacion_adelanto' && x.estado !== 'anulado' && x.adelanto_id === original.id)) {
+          throw new Error('Primero anula o revierte las recuperaciones vinculadas al adelanto.');
+        }
         if ((state.movimientos || []).some(x => x.tipo === 'reversion' && x.estado !== 'anulado' && x.reversa_de === original.id && x.id !== options.excludeId)) {
           throw new Error('Este movimiento ya fue revertido.');
         }
@@ -260,6 +264,10 @@
     if ((state.movimientos || []).some(m => m.tipo === 'reversion' && m.estado !== 'anulado' && m.reversa_de === id)) {
       throw new Error('No se puede anular un movimiento que ya tiene una reversión vigente.');
     }
+    if (target.tipo === 'adelanto' && (state.movimientos || []).some(m =>
+      m.tipo === 'recuperacion_adelanto' && m.estado !== 'anulado' && m.adelanto_id === id)) {
+      throw new Error('Primero anula o revierte las recuperaciones vinculadas al adelanto.');
+    }
     const updated = { ...target, estado: 'anulado', anulado_en: new Date().toISOString(), motivo_anulacion: String(reason || '').trim() };
     return { ...state, movimientos: state.movimientos.map(m => m.id === id ? updated : m) };
   }
@@ -284,6 +292,9 @@
   function editMovement(state, id, changes) {
     const target = (state.movimientos || []).find(m => m.id === id);
     if (!target || target.estado === 'anulado') throw new Error('No se puede editar un movimiento inexistente o anulado.');
+    if ((state.movimientos || []).some(m => m.tipo === 'reversion' && m.estado !== 'anulado' && m.reversa_de === id)) {
+      throw new Error('No se puede editar un movimiento que ya tiene una reversión vigente.');
+    }
     if (changes.tipo && changes.tipo !== target.tipo) throw new Error('No se puede cambiar el tipo: anula el movimiento y registra otro.');
     if (changes.moneda && changes.moneda !== target.moneda) throw new Error('No se puede cambiar la moneda: anula el movimiento y registra otro.');
     const next = { ...target, ...changes, id: target.id, tipo: target.tipo, moneda: target.moneda };
