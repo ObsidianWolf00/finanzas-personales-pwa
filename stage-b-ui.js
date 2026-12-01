@@ -159,6 +159,8 @@
       if ($('v2Account')) $('v2Account').value = existing.cuenta_id || '';
       if ($('v2Category')) $('v2Category').value = existing.categoria_id || '';
       if ($('v2Nature')) $('v2Nature').value = existing.naturaleza || 'discrecional';
+      if ($('v2OriginalPrice')) $('v2OriginalPrice').value = existing.precio_original_minor == null ? '' : existing.precio_original_minor / 100;
+      if ($('v2Discount')) $('v2Discount').value = existing.descuento_minor == null ? '' : existing.descuento_minor / 100;
       if ($('v2Given')) $('v2Given').value = (existing.importe_entregado_minor ?? existing.importe_minor ?? 0) / 100;
       if ($('v2Fee')) $('v2Fee').value = (existing.comision_minor || 0) / 100;
       if ($('v2Received')) $('v2Received').value = (existing.importe_recibido_minor || 0) / 100;
