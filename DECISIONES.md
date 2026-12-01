@@ -54,3 +54,7 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - La cuenta USD admite saldo inicial desde la pantalla de datos. Las copias v0.1.4 sin campo USD se migran con cero; el adaptador heredado ya conserva el saldo USD cuando existe.
 - Los saldos iniciales quedan bloqueados después del primer movimiento. Las diferencias posteriores deben registrarse mediante conciliación, no alterando el punto de partida.
 - La pantalla Inicio presenta una alerta crítica cuando el dinero operativo CUP queda negativo por reservas descubiertas.
+
+- Los objetivos migrados con ahorro manual muestran ese importe como pendiente de confirmación; no se incluye en el saldo de la asignación hasta que el usuario confirme que el dinero existe. La confirmación registra una aportación inicial trazable y solo se permite si el saldo disponible de la moneda puede respaldarla.
+- Al editar o anular movimientos migrados, el motor los convierte en registros v2 autoritativos conservando su origen histórico. Esto impide que el adaptador heredado restaure su estado anterior o pierda el historial de edición al guardar desde otra pantalla.
+- El historial v2 se presenta en la pestaña Movimientos; Cuentas y reservas queda dedicada a saldos derivados y asignaciones.
