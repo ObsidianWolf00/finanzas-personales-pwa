@@ -70,3 +70,20 @@ test('no se puede inicializar un segundo período abierto',()=>{ const s=stage.i
 test('rechaza un cobro fechado en el futuro respecto al reloj local inyectado',()=>{ const s=state(),cash=s.cuentas.find(a=>a.id==='account-cash'); assert.throws(()=>stage.registerPrimaryIncome(s,{fecha:'2026-12-09',hoy:'2026-12-08',mes_cobro:'2026-12',importe_minor:10000,cuenta_id:cash.id},movement),/todavía no has recibido/); });
 
 test('el calendario admite domingo como día laboral habitual',()=>{ const c=config(); c.dias_laborales=[1,2,3,4,5,7]; assert.equal(stage.validateConfig(c),true); assert.equal(stage.isWorkingDay(c,'2026-12-27'),true); });
+
+test('el calendario mensual cuenta jornadas y refleja excepciones en la cuadrícula',()=>{
+ const c=config();
+ c.excepciones_laborales=[
+  {fecha_inicio:'2026-12-22',fecha_fin:'2026-12-23',tipo:'no_trabajado',motivo:'Vacaciones'},
+  {fecha_inicio:'2026-12-26',fecha_fin:'2026-12-26',tipo:'trabajado',motivo:'Guardia'}
+ ];
+ const month=stage.getWorkCalendar(c,'2026-12');
+ assert.equal(month.dias_laborales,21);
+ assert.equal(month.dias_no_laborales,10);
+ assert.equal(month.excepciones_no_trabajadas,2);
+ assert.equal(month.excepciones_trabajadas,1);
+ assert.equal(month.days.find(d=>d.fecha==='2026-12-22').working,false);
+ assert.equal(month.days.find(d=>d.fecha==='2026-12-26').working,true);
+ assert.equal(month.days.find(d=>d.fecha==='2026-12-26').exception.motivo,'Guardia');
+});
+test('el calendario mensual rechaza meses inválidos',()=>assert.throws(()=>stage.getWorkCalendar(config(),'2026-13'),/mes del calendario no es válido/));
