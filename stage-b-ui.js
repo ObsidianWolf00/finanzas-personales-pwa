@@ -40,6 +40,7 @@
     $('totalCUP').textContent=money(b.por_cuenta_y_moneda.CUP,'CUP');
     $('netWorth').textContent=money(b.patrimonio_neto.CUP,'CUP');
     $('receivables').textContent=money(b.por_cobrar.CUP,'CUP');
+    $('financialAlerts').innerHTML=b.dinero_operativo_CUP<0?'<div class="note-card"><strong>Alerta crítica: Reservas descubiertas</strong><p>El dinero asignado a reservas supera el saldo de las cuentas operativas en '+money(Math.abs(b.dinero_operativo_CUP),'CUP')+'. Puedes revisar las asignaciones y retirar de una reserva solo mediante una acción confirmada.</p></div>':'';
     if ($('currentCashBalance')) $('currentCashBalance').textContent=money(b.cuentas['account-cash']||0,'CUP');
     if ($('currentCardBalance')) $('currentCardBalance').textContent=money(b.cuentas['account-card']||0,'CUP');
     if ($('currentEurBalance')) $('currentEurBalance').textContent=money(b.cuentas['account-eur']||0,'EUR');
