@@ -22,6 +22,8 @@ function movement(fields) {
     descripcion: 'Prueba',
     estado: 'vigente',
     ...(fields.tipo === 'gasto' ? { naturaleza: 'discrecional' } : {}),
+    ...(fields.tipo === 'ingreso' ? { subtipo: 'habitual' } : {}),
+    ...(fields.tipo === 'adelanto' ? { persona: 'Prueba' } : {}),
     ...fields
   };
 }
@@ -213,4 +215,17 @@ test('los pagos de deudas condicionadas no se vinculan como deuda exigible', () 
     tipo: 'pago_deuda', cuenta_id: 'account-cash', deuda_id: 'debt-conditional',
     importe_minor: 1000, moneda: 'CUP'
   }), /obligación confirmada/);
+});
+
+test('los movimientos nuevos exigen los datos mínimos de su tipo', () => {
+  const state=fixture();
+  assert.throws(()=>engine.appendMovement(state,movement({
+    tipo:'gasto',cuenta_id:'account-cash',importe_minor:100,moneda:'CUP',naturaleza:'esencial'
+  })),/categoría/);
+  assert.throws(()=>engine.appendMovement(state,movement({
+    tipo:'ingreso',cuenta_id:'account-cash',importe_minor:100,moneda:'CUP',subtipo:''
+  })),/subtipo válido/);
+  assert.throws(()=>engine.appendMovement(state,movement({
+    tipo:'adelanto',cuenta_id:'account-cash',importe_minor:100,moneda:'CUP',persona:''
+  })),/indicar a quién/);
 });
