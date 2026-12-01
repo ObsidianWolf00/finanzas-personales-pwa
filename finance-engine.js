@@ -59,6 +59,18 @@
       return account;
     };
 
+    if (m.tipo === 'gasto') {
+      if (!['esencial', 'importante', 'discrecional', 'extraordinario'].includes(m.naturaleza)) {
+        throw new Error('El gasto necesita una naturaleza válida.');
+      }
+      if (m.categoria_id && !(state.categorias || []).some(x => x.id === m.categoria_id && x.estado === 'activa')) {
+        throw new Error('La categoría del gasto no existe o está archivada.');
+      }
+    }
+    if (m.tipo === 'ingreso' && !['habitual', 'extraordinario'].includes(m.subtipo || 'habitual')) {
+      throw new Error('El ingreso necesita un subtipo válido.');
+    }
+
     switch (m.tipo) {
       case 'gasto':
       case 'ingreso':
@@ -89,6 +101,9 @@
       case 'retirada': {
         const allocation = allocationById(state, m.asignacion_id);
         if (allocation.moneda !== m.moneda) throw new Error('La moneda del movimiento no coincide con la asignación.');
+        if (m.tipo === 'retirada' && m.importe_minor > (calculateBalances(state).asignaciones[allocation.id] || 0)) {
+          throw new Error('La retirada supera el saldo disponible de la asignación.');
+        }
         break;
       }
       case 'reversion': {
@@ -111,7 +126,7 @@
 
     if (m.tipo === 'pago_deuda') {
       const debt = (state.deudas || []).find(d => d.id === m.deuda_id);
-      if (!debt || debt.moneda !== m.moneda) throw new Error('La deuda no existe o su moneda no coincide.');
+      if (!debt || !['deuda_real', 'obligacion_confirmada'].includes(debt.tipo) || debt.moneda !== m.moneda) throw new Error('La deuda no existe, no es una obligación confirmada o su moneda no coincide.');
       const outstanding = debtOutstanding(state, debt.id, options.excludeId);
       if (m.importe_minor > outstanding) throw new Error('El pago supera el saldo pendiente de la deuda.');
     }
@@ -294,6 +309,10 @@
     if (!target || target.estado === 'anulado') throw new Error('No se puede editar un movimiento inexistente o anulado.');
     if ((state.movimientos || []).some(m => m.tipo === 'reversion' && m.estado !== 'anulado' && m.reversa_de === id)) {
       throw new Error('No se puede editar un movimiento que ya tiene una reversión vigente.');
+    }
+    if (target.tipo === 'adelanto' && changes.importe_por_cobrar_minor != null &&
+        changes.importe_por_cobrar_minor < (target.importe_por_cobrar_minor ?? target.importe_minor) - advanceOutstanding(state, id, id)) {
+      throw new Error('El importe por cobrar no puede quedar por debajo de las recuperaciones ya registradas.');
     }
     if (changes.tipo && changes.tipo !== target.tipo) throw new Error('No se puede cambiar el tipo: anula el movimiento y registra otro.');
     if (changes.moneda && changes.moneda !== target.moneda) throw new Error('No se puede cambiar la moneda: anula el movimiento y registra otro.');
