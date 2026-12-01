@@ -106,3 +106,16 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Esta vista no crea movimientos, no modifica saldos y todavía no calcula importes de gastos. Su utilidad funcional completa se integra en la etapa D, cuando las ocurrencias de los gastos recurrentes con frecuencia laboral se calculen usando `isWorkingDay`, según las secciones 7.2 y 7.5 de la especificación v2.0.
 - Se agregan pruebas del calendario mensual, conteo de jornadas y aplicación de excepciones.
 - Se prepara `0.2.0-alpha.6`, Android `versionCode 13`, y se invalida la caché offline con `finanzas-pwa-v9`.
+
+
+## 2026-12-01 — Etapa D1: gastos recurrentes
+
+- Se implementa el motor de gastos recurrentes y el cálculo puro de ocurrencias derivadas, sin persistirlas ni convertirlas automáticamente en movimientos.
+- Se admiten frecuencias diaria, laboral, semanal, mensual, anual y cada N días; variabilidad porcentual y estados previsto, activo, pausado y finalizado.
+- Las ocurrencias laborales consultan los días habituales y las excepciones del calendario laboral de la etapa C.
+- Las ocurrencias activas calculan su compromiso con la variabilidad. Las vencidas se muestran como advertencia trasladadas a hoy, sin crear gastos.
+- La vista permite crear, editar, pausar, reactivar, finalizar y consultar recurrentes; permite registrar pagos reales vinculados y omitir una ocurrencia vencida sin movimiento.
+- Los recurrentes EUR/USD se mantienen separados del cálculo CUP. Se incluye la mensualización para cálculos posteriores del fondo de emergencia y evaluación de gastos.
+- Al anular un pago vinculado, el motor restaura la próxima fecha previa del recurrente.
+- Se agregan pruebas de calendario laboral, excepciones, variabilidad, frecuencias, mensualización, vencidos, pagos y omisiones.
+- Se prepara alpha.7 con Android versionCode 14 y caché offline v10. La gestión de deudas queda como subetapa D2.
