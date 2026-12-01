@@ -146,3 +146,12 @@ test('el adaptador heredado no degrada movimientos ni asignaciones v2 al guardar
   assert.equal(persisted.asignaciones.find(a=>a.id==='goal-v2').prioridad,'alta');
   assert.equal(persisted.asignaciones.find(a=>a.id==='goal-v2').notas,'Prioridad alta');
 });
+
+test('migra y conserva el saldo inicial de USD sin exigirlo en copias antiguas', () => {
+  const oldCopy=storage.migrateLegacy(legacy,{today:'2026-12-01'});
+  assert.equal(oldCopy.cuentas.find(a=>a.id==='account-usd').saldo_inicial_minor,0);
+  const updated={...legacy,opening:{...legacy.opening,usd:125.50}};
+  const newCopy=storage.migrateLegacy(updated,{today:'2026-12-01'});
+  assert.equal(newCopy.cuentas.find(a=>a.id==='account-usd').saldo_inicial_minor,12550);
+  assert.equal(storage.legacyView(newCopy).opening.usd,125.5);
+});
