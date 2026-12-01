@@ -296,6 +296,9 @@
   }
   function writeAtomic(data) {
     const serialized = JSON.stringify(data);
+    if (serialized.length >= 3 * 1024 * 1024 && typeof root.alert === 'function') {
+      root.alert('Tus datos se acercan a 3 MB. Exporta una copia de seguridad y evita acumular archivos o imágenes dentro de la aplicación.');
+    }
     root.localStorage.setItem(KEYS.temporary, serialized);
     const check = parseJson(root.localStorage.getItem(KEYS.temporary), 'La escritura temporal');
     if (JSON.stringify(check) !== serialized) throw new Error('No se pudo verificar la escritura. Los datos anteriores siguen intactos.');
@@ -350,7 +353,8 @@
     if (!backup || typeof backup !== 'object' || Array.isArray(backup)) throw new Error('El archivo no contiene una copia válida.');
     if ((backup.schema_version == null || backup.schema_version === 1) && backup.version === 1) {
       assertLegacy(backup);
-      return { data: migrateLegacy(backup), summary: summarizeLegacy(backup), migrated: true };
+      const data = migrateLegacy(backup);
+      return { data, summary: { ...summarizeLegacy(backup), copia_creada_en: backup.createdAt || null }, migrated: true };
     }
     if (backup.schema_version !== SCHEMA_VERSION || !backup.datos || typeof backup.datos !== 'object') {
       throw new Error('La versión de la copia no es compatible. Los datos actuales se conservaron.');
@@ -362,7 +366,7 @@
     if (data.schema_version !== SCHEMA_VERSION || !Array.isArray(data.cuentas) || !Array.isArray(data.movimientos) || !Array.isArray(data.asignaciones)) {
       throw new Error('La estructura de datos de la copia no es válida.');
     }
-    return { data, summary: summarizeV2(data), migrated: false };
+    return { data, summary: { ...summarizeV2(data), copia_creada_en: backup.creado_en || null }, migrated: false };
   }
   function summarizeV2(data) {
     const dates = (data.movimientos || []).map(m => m.fecha).filter(Boolean).sort();
