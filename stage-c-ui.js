@@ -1,7 +1,7 @@
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
- let data=null;
+ let data=null,calendarMonth=today().slice(0,7),calendarSelected=today();
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=n=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' CUP';
  const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -9,6 +9,31 @@
  function toast(message){if(window.showToast)window.showToast(message);else alert(message)}
  function persist(){window.FinanzasStorageV2.saveState(data);if(window.refreshLegacyView)window.refreshLegacyView();if(window.refreshStageB)window.refreshStageB();render()}
  function current(){return window.FinanzasStageCEngine.currentPeriod(data)}
+ function shiftMonth(value,delta){const [y,m]=value.split('-').map(Number);const d=new Date(y,m-1+delta,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+ function renderWorkCalendar(config){
+  const e=window.FinanzasStageCEngine,cal=e.getWorkCalendar(config,calendarMonth);
+  if(!calendarSelected.startsWith(calendarMonth))calendarSelected=calendarMonth+'-01';
+  const selected=cal.days.find(d=>d.fecha===calendarSelected);
+  const monthTitle=new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric'}).format(new Date(Number(calendarMonth.slice(0,4)),Number(calendarMonth.slice(5,7))-1,1));
+  const weekdayHeads=['L','M','X','J','V','S','D'].map(x=>'<span class="calendar-weekday">'+x+'</span>').join('');
+  const cells=cal.days.map(day=>{
+   if(!day.inMonth)return '<span class="calendar-empty"></span>';
+   const kind=day.exception?(day.exception.tipo==='trabajado'?'exception-worked':'exception-off'):(day.working?'workday':'offday');
+   const title=day.exception?(day.exception.tipo==='trabajado'?'Trabajado':'No trabajado')+(day.exception.motivo?' · '+day.exception.motivo:''):(day.working?'Día laboral habitual':'Día no laboral habitual');
+   return '<button type="button" class="calendar-day '+kind+(day.fecha===calendarSelected?' selected':'')+'" data-calendar-day="'+day.fecha+'" title="'+esc(title)+'" aria-label="'+esc(day.fecha+' · '+title)+'"><span>'+day.dia+'</span>'+(day.exception?'<i></i>':'')+'</button>';
+  }).join('');
+  let detail='Día laboral habitual';
+  if(selected?.exception)detail=(selected.exception.tipo==='trabajado'?'Excepción: trabajado':'Excepción: no trabajado')+(selected.exception.motivo?' · '+esc(selected.exception.motivo):'');
+  else if(selected&&!selected.working)detail='Día no laboral habitual';
+  const dateLabel=new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date(Number(calendarSelected.slice(0,4)),Number(calendarSelected.slice(5,7))-1,Number(calendarSelected.slice(8,10))));
+  return '<div class="panel"><h3>Calendario laboral</h3><p class="muted">Vista mensual de tus jornadas según los días habituales y las excepciones registradas. Toca un día para ver cómo se interpreta.</p>'+
+   '<div class="calendar-toolbar"><button type="button" class="button button-outline" id="calendarPrev" aria-label="Mes anterior">‹</button><strong>'+esc(monthTitle)+'</strong><button type="button" class="button button-outline" id="calendarNext" aria-label="Mes siguiente">›</button></div>'+
+   '<div class="calendar-grid">'+weekdayHeads+cells+'</div>'+
+   '<div class="calendar-legend"><span><i class="legend-work"></i> Laboral</span><span><i class="legend-off"></i> No laboral</span><span><i class="legend-exception"></i> Excepción</span></div>'+
+   '<div class="calendar-summary"><div><strong>'+cal.dias_laborales+'</strong><small>Días trabajados previstos</small></div><div><strong>'+cal.dias_no_laborales+'</strong><small>Días no laborales</small></div></div>'+
+   '<div class="calendar-detail"><strong>'+esc(dateLabel)+'</strong><span>'+detail+'</span></div></div>';
+ }
+
  function render(){
   const host=$('stageCApp');if(!host||!data)return;
   const e=window.FinanzasStageCEngine,c=data.config,period=current(),now=today();
@@ -29,12 +54,12 @@
     (wi.modo==='prudente'?'<p class="error">La fecha máxima pasó sin registrar el cobro. Se aplica el margen prudente y la prórroga móvil; no se recomiendan aportaciones.</p>':'<p class="muted">El próximo cobro se espera entre los días '+c.dias_cobro.min+' y '+c.dias_cobro.max+' del mes siguiente. El dinero no se suma hasta registrarlo.</p>')+
     '<h3 style="margin-top:18px">Registrar nuevo cobro principal</h3>'+
     '<form id="stageCIncomeForm"><label>Importe neto recibido (CUP)<input name="amount" type="number" min="0.01" step="0.01" required></label>'+
-    '<div class="form-grid"><label>Fecha en que lo recibiste<input name="date" type="date" value="'+now+'" required></label><label>Mes al que corresponde<input name="month" type="month" value="'+window.FinanzasStageCEngine.suggestPayMonth(now)+'" required></label></div>'+
+    '<div class="form-grid"><label>Fecha en que lo recibiste<input name="date" type="date" value="'+now+'" required></label><label>Mes en que recibiste el cobro<input name="month" type="month" value="'+window.FinanzasStageCEngine.suggestPayMonth(now)+'" required></label></div>'+
     '<label>Cuenta donde entró<select name="account" required>'+accountOptions+'</select></label><label>Descripción<input name="description" maxlength="100" value="Cobro principal"></label>'+
     '<p class="muted">Solo registra dinero que ya recibiste. Al guardar, se cerrará el período anterior y se abrirá el nuevo.</p><button class="button button-primary" type="submit">Registrar cobro y abrir período</button></form>';
   }else{
    periodBlock='<p class="muted">Todavía no hay un período financiero configurado. Confirma la fecha de tu último cobro principal ya registrado. Esta operación solo establece el inicio del período: no crea ingresos ni modifica saldos.</p>'+
-    '<form id="stageCInitForm"><div class="form-grid"><label>Fecha del último cobro<input name="date" type="date" value="'+esc(suggestedDate)+'" required></label><label>Mes al que correspondió<input name="month" type="month" value="'+esc(suggestedMonth)+'" required></label></div>'+
+    '<form id="stageCInitForm"><div class="form-grid"><label>Fecha del último cobro<input name="date" type="date" value="'+esc(suggestedDate)+'" required></label><label>Mes en que recibiste el último cobro<input name="month" type="month" value="'+esc(suggestedMonth)+'" required></label></div>'+
     '<button class="button button-primary" type="submit">Confirmar período inicial</button></form>';
   }
   const periods=(data.periodos||[]).slice().sort((a,b)=>b.inicio.localeCompare(a.inicio)).map(p=>'<div class="movement"><div class="movement-main"><strong>'+esc(p.inicio)+' · '+esc(p.mes_cobro)+'</strong><small>'+(p.cierre?'Cerrado el '+esc(p.cierre):'Período actual abierto')+(p.resumen?' · Gastos '+money(p.resumen.gastos_consumo_minor):'')+'</small></div></div>').join('');
@@ -44,6 +69,7 @@
    '<div class="form-grid"><label>Día máximo conservador<input name="max" type="number" min="1" max="31" value="'+c.dias_cobro.max+'" required></label><label>Prórroga prudente (días)<input name="extension" type="number" min="1" max="31" value="'+c.dias_prorroga+'" required></label></div>'+
    '<div class="form-grid"><label>Margen normal (%)<input name="margin" type="number" min="0" max="100" value="'+c.margen_pct+'" required></label><label>Margen prudente (%)<input name="prudent" type="number" min="0" max="100" value="'+c.margen_prudente_pct+'" required></label></div>'+
    '<h3>Días laborales habituales</h3><div class="form-grid">'+days+'</div><button class="button button-primary" type="submit">Guardar configuración</button></form></div>'+
+   renderWorkCalendar(c)+
    '<div class="panel"><h3>Excepciones del calendario</h3><p class="muted">Úsalas para vacaciones, ausencias, feriados o jornadas extraordinarias. Una excepción puede cubrir un solo día o un rango.</p>'+
    '<form id="stageCExceptionForm"><div class="form-grid"><label>Desde<input name="start" type="date" value="'+now+'" required></label><label>Hasta<input name="end" type="date" value="'+now+'" required></label></div>'+
    '<label>Tipo<select name="type"><option value="no_trabajado">No trabajado</option><option value="trabajado">Trabajado</option></select></label><label>Motivo (opcional)<input name="reason" maxlength="100" placeholder="Ej. Vacaciones, feriado..."></label>'+
@@ -52,6 +78,11 @@
   bind();
  }
  function bind(){
+  const prev=$('calendarPrev'),next=$('calendarNext');
+  if(prev)prev.onclick=()=>{calendarMonth=shiftMonth(calendarMonth,-1);calendarSelected=calendarMonth+'-01';render()};
+  if(next)next.onclick=()=>{calendarMonth=shiftMonth(calendarMonth,1);calendarSelected=calendarMonth+'-01';render()};
+  $('stageCApp').querySelectorAll('[data-calendar-day]').forEach(button=>button.onclick=()=>{calendarSelected=button.dataset.calendarDay;render()});
+
   const init=$('stageCInitForm');
   if(init){const date=init.querySelector('input[name="date"]'),month=init.querySelector('input[name="month"]');date.onchange=()=>{try{month.value=window.FinanzasStageCEngine.suggestPayMonth(date.value)}catch(err){}};}
   const incomeForm=$('stageCIncomeForm');
