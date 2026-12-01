@@ -54,7 +54,7 @@
     return (config.dias_laborales||[1,2,3,4,5]).includes(weekday(value));
   }
   function getWorkCalendar(config,month){
-    if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(String(month||'')))throw new Error('El mes del calendario no es válido.');
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month||'')))throw new Error('El mes del calendario no es válido.');
     validateConfig(config);
     const [year,monthNumber]=month.split('-').map(Number);
     const first=new Date(year,monthNumber-1,1);
