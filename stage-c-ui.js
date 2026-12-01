@@ -29,7 +29,7 @@
     (wi.modo==='prudente'?'<p class="error">La fecha máxima pasó sin registrar el cobro. Se aplica el margen prudente y la prórroga móvil; no se recomiendan aportaciones.</p>':'<p class="muted">El próximo cobro se espera entre los días '+c.dias_cobro.min+' y '+c.dias_cobro.max+' del mes siguiente. El dinero no se suma hasta registrarlo.</p>')+
     '<h3 style="margin-top:18px">Registrar nuevo cobro principal</h3>'+
     '<form id="stageCIncomeForm"><label>Importe neto recibido (CUP)<input name="amount" type="number" min="0.01" step="0.01" required></label>'+
-    '<div class="form-grid"><label>Fecha en que lo recibiste<input name="date" type="date" value="'+now+'" required></label><label>Mes al que corresponde<input name="month" type="month" value="'+monthOf(now)+'" required></label></div>'+
+    '<div class="form-grid"><label>Fecha en que lo recibiste<input name="date" type="date" value="'+now+'" required></label><label>Mes al que corresponde<input name="month" type="month" value="'+window.FinanzasStageCEngine.suggestPayMonth(now)+'" required></label></div>'+
     '<label>Cuenta donde entró<select name="account" required>'+accountOptions+'</select></label><label>Descripción<input name="description" maxlength="100" value="Cobro principal"></label>'+
     '<p class="muted">Solo registra dinero que ya recibiste. Al guardar, se cerrará el período anterior y se abrirá el nuevo.</p><button class="button button-primary" type="submit">Registrar cobro y abrir período</button></form>';
   }else{
