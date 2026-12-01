@@ -157,3 +157,28 @@ test('las reversiones restauran correctamente saldos pendientes de deudas y adel
   state = engine.reverseMovement(state, 'recovery-reverse', { id: 'recovery-reversal' });
   assert.equal(engine.advanceOutstanding(state, 'advance-reverse'), 8000);
 });
+
+test('impide anular o revertir un adelanto mientras tenga recuperaciones vigentes', () => {
+  let state = fixture();
+  state = add(state, {
+    id: 'advance-linked', tipo: 'adelanto', cuenta_id: 'account-cash',
+    importe_minor: 8000, importe_por_cobrar_minor: 8000, moneda: 'CUP'
+  });
+  state = add(state, {
+    id: 'recovery-linked', tipo: 'recuperacion_adelanto', cuenta_id: 'account-card',
+    adelanto_id: 'advance-linked', importe_minor: 1000, moneda: 'CUP'
+  });
+  assert.throws(() => engine.cancelMovement(state, 'advance-linked'), /recuperaciones vinculadas/);
+  assert.throws(() => engine.reverseMovement(state, 'advance-linked'), /recuperaciones vinculadas/);
+});
+
+test('rechaza transferencias entre monedas y movimientos con importes no enteros', () => {
+  const state = fixture();
+  assert.throws(() => add(state, {
+    tipo: 'transferencia', cuenta_origen_id: 'account-cash', cuenta_destino_id: 'account-eur',
+    importe_minor: 1000, moneda: 'CUP'
+  }), /moneda/);
+  assert.throws(() => add(state, {
+    tipo: 'gasto', cuenta_id: 'account-cash', importe_minor: 10.5, moneda: 'CUP'
+  }), /entero no negativo/);
+});
