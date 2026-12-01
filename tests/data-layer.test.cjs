@@ -107,3 +107,21 @@ test('exporta una copia con checksum y detecta modificaciones', async () => {
   await assert.rejects(() => storage.validateBackup(JSON.stringify(altered)), /checksum SHA-256/);
   delete global.localStorage;
 });
+
+test('guarda estados v2 completos mediante la capa atómica', () => {
+  installMemoryStorage();
+  const state = storage.baseState('2026-12-01');
+  storage.saveState(state);
+  const persisted = storage.readCurrent();
+  assert.equal(persisted.schema_version, 2);
+  assert.equal(persisted.cuentas.length, 4);
+  assert.equal(persisted.asignaciones.length, 3);
+});
+
+test('rechaza un estado v2 incompleto sin alterar el último estado válido', () => {
+  installMemoryStorage();
+  const state = storage.baseState('2026-12-01');
+  storage.saveState(state);
+  assert.throws(() => storage.saveState({ schema_version: 2, cuentas: [] }), /estructura v2 válida/);
+  assert.equal(storage.readCurrent().cuentas.length, 4);
+});
