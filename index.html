@@ -76,7 +76,7 @@
         <button class="more-link" data-goto="deudas"><span class="more-icon">↗</span><strong>Deudas</strong><small>Obligaciones y pagos</small></button>
         <button class="more-link" data-goto="recurrentes"><span class="more-icon">⟳</span><strong>Recurrentes</strong><small>Gastos periódicos</small></button>
         <button class="more-link" data-goto="objetivos"><span class="more-icon">◎</span><strong>Objetivos</strong><small>Ahorro y metas</small></button>
-        <button class="more-link" data-goto="calendario"><span class="more-icon">▦</span><strong>Calendario laboral</strong><small>Días laborables y festivos</small></button>
+        <button class="more-link" data-goto="calendario"><span class="more-icon">▦</span><strong>Cobro y calendario</strong><small>Períodos, cobros y días laborales</small></button>
         <button class="more-link" data-goto="informes"><span class="more-icon">▥</span><strong>Informes</strong><small>Períodos y patrimonio</small></button>
         <button class="more-link" data-goto="ajustes"><span class="more-icon">⚙</span><strong>Datos y copias</strong><small>Configuración y seguridad</small></button>
       </div>
@@ -96,9 +96,8 @@
     </section>
 
     <section id="view-calendario" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">ORGANIZACIÓN DEL PERÍODO</div><h2>Calendario laboral</h2></div></div>
-      <div class="note-card"><strong>Sección en desarrollo</strong><p>Permitirá configurar días laborables y excepciones para calcular correctamente los gastos y horizontes del período financiero.</p></div>
-      <button class="button button-outline" data-goto="mas">Volver a Más</button>
+      <div class="section-head"><div><div class="eyebrow">COBRO Y ORGANIZACIÓN</div><h2>Cobro y calendario</h2></div><button class="button button-outline" data-goto="mas">Volver a Más</button></div>
+      <div id="stageCApp"></div>
     </section>
 
     <section id="view-informes" class="view hidden">
@@ -155,6 +154,8 @@
   <script src="data-layer.js"></script>
   <script src="finance-engine.js"></script>
   <script src="stage-b-ui.js"></script>
+  <script src="stage-c-engine.js"></script>
+  <script src="stage-c-ui.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
