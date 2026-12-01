@@ -47,7 +47,7 @@
     }
     return true;
   }
-  function weekday(value){const {dt}=parseDate(value);return (dt.getDay()+6)%7;}
+  function weekday(value){const {dt}=parseDate(value);return dt.getDay()||7;}
   function isWorkingDay(config,value){
     parseDate(value);const matches=(config.excepciones_laborales||[]).filter(ex=>value>=ex.fecha_inicio&&value<=ex.fecha_fin);
     if(matches.length)return matches[matches.length-1].tipo==='trabajado';
@@ -64,7 +64,7 @@
     const fechaMax=monthDate(target,maxDay);
     const prudent=today>fechaMax;
     const horizon=prudent?addDays(today,config.dias_prorroga-1):fechaMax;
-    return {modo:prudent?'prudente':'normal',mes_objetivo:target,fecha_max:fechaMax,horizonte,dias_restantes:daysBetweenInclusive(today,horizon),margen_pct:prudent?config.margen_prudente_pct:config.margen_pct,fecha_max_superada:prudent};
+    return {modo:prudent?'prudente':'normal',mes_objetivo:target,fecha_max:fechaMax,horizonte:horizon,dias_restantes:daysBetweenInclusive(today,horizon),margen_pct:prudent?config.margen_prudente_pct:config.margen_pct,fecha_max_superada:prudent};
   }
   function currentPeriod(state){
     return [...(state.periodos||[])].filter(p=>!p.cierre).sort((a,b)=>b.inicio.localeCompare(a.inicio))[0]||null;
@@ -93,9 +93,9 @@
     if(!account||account.moneda!=='CUP')throw new Error('El cobro principal debe registrarse en una cuenta activa en CUP.');
     const month=details.mes_cobro;
     if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month||'')))throw new Error('Confirma el mes al que corresponde este cobro.');
+    if((state.movimientos||[]).some(m=>m.tipo==='ingreso'&&m.es_cobro_principal&&m.estado!=='anulado'&&m.fecha===date))throw new Error('Ya existe un cobro principal vigente en esa fecha.');
     const current=currentPeriod(state);
     if(current&&date<=current.inicio)throw new Error('La fecha del nuevo cobro debe ser posterior al inicio del período actual.');
-    if((state.movimientos||[]).some(m=>m.tipo==='ingreso'&&m.es_cobro_principal&&m.estado!=='anulado'&&m.fecha===date))throw new Error('Ya existe un cobro principal vigente en esa fecha.');
     let next={...state,periodos:[...(state.periodos||[])]};
     if(current){
       const closed={...current,cierre:date,resumen:summarizePeriod(state,current.inicio,date),actualizado_en:new Date().toISOString()};
