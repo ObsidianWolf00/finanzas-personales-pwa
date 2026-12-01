@@ -68,12 +68,12 @@
       if (!['esencial', 'importante', 'discrecional', 'extraordinario'].includes(m.naturaleza)) {
         throw new Error('El gasto necesita una naturaleza válida.');
       }
-      if (!m.categoria_id && !m.legacy_type) throw new Error('El gasto necesita una categoría.');
+      if (!m.categoria_id && !m.legacy_type && !m.legacy_origin_type) throw new Error('El gasto necesita una categoría.');
       if (m.categoria_id && !(state.categorias || []).some(x => x.id === m.categoria_id && x.estado === 'activa')) {
         throw new Error('La categoría del gasto no existe o está archivada.');
       }
     }
-    if (m.tipo === 'ingreso' && !['habitual', 'extraordinario'].includes(m.subtipo || (m.legacy_type ? 'habitual' : ''))) {
+    if (m.tipo === 'ingreso' && !['habitual', 'extraordinario'].includes(m.subtipo || ((m.legacy_type || m.legacy_origin_type) ? 'habitual' : ''))) {
       throw new Error('El ingreso necesita un subtipo válido.');
     }
 
@@ -89,7 +89,7 @@
         throw new Error('El descuento no coincide con la diferencia entre precio original e importe pagado.');
       }
     }
-    if (m.tipo === 'adelanto' && !String(m.persona || '').trim() && !m.legacy_type) {
+    if (m.tipo === 'adelanto' && !String(m.persona || '').trim() && !m.legacy_type && !m.legacy_origin_type) {
       throw new Error('El adelanto necesita indicar a quién se entregó.');
     }
 
