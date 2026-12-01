@@ -363,8 +363,27 @@
     const checksum = await sha256(serialized);
     if (checksum !== backup.checksum_sha256) throw new Error('La copia está dañada: el checksum SHA-256 no coincide.');
     const data = backup.datos;
-    if (data.schema_version !== SCHEMA_VERSION || !Array.isArray(data.cuentas) || !Array.isArray(data.movimientos) || !Array.isArray(data.asignaciones)) {
+    if (data.schema_version !== SCHEMA_VERSION ||
+        !data.config || typeof data.config !== 'object' ||
+        !Array.isArray(data.cuentas) || !Array.isArray(data.asignaciones) ||
+        !Array.isArray(data.movimientos) || !Array.isArray(data.categorias) ||
+        !Array.isArray(data.deudas) || !Array.isArray(data.recurrentes) ||
+        !Array.isArray(data.periodos) || !Array.isArray(data.planes) ||
+        !data.metadatos || typeof data.metadatos !== 'object') {
       throw new Error('La estructura de datos de la copia no es válida.');
+    }
+    for (const account of data.cuentas) {
+      if (!account || !CURRENCIES.includes(account.moneda) ||
+          !Number.isSafeInteger(account.saldo_inicial_minor) || account.saldo_inicial_minor < 0) {
+        throw new Error('La copia contiene una cuenta o saldo inicial no válido.');
+      }
+    }
+    for (const movement of data.movimientos) {
+      if (!movement || typeof movement.id !== 'string' ||
+          !Number.isSafeInteger(movement.importe_minor) || movement.importe_minor < 0 ||
+          !CURRENCIES.includes(movement.moneda)) {
+        throw new Error('La copia contiene un movimiento no válido.');
+      }
     }
     return { data, summary: { ...summarizeV2(data), copia_creada_en: backup.creado_en || null }, migrated: false };
   }
