@@ -21,7 +21,7 @@ function movement(fields) {
     fecha: '2026-12-01',
     descripcion: 'Prueba',
     estado: 'vigente',
-    ...(fields.tipo === 'gasto' ? { naturaleza: 'discrecional' } : {}),
+    ...(fields.tipo === 'gasto' ? { naturaleza: 'discrecional', categoria_id: storage.baseState().categorias[0].id } : {}),
     ...fields
   };
 }
