@@ -10,6 +10,8 @@ const files = [
   'stage-b-ui.js',
   'stage-c-engine.js',
   'stage-c-ui.js',
+  'stage-d-engine.js',
+  'stage-d-ui.js',
   'sw.js',
   'manifest.webmanifest',
   'icon.svg',
