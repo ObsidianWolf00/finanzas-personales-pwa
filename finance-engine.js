@@ -1,0 +1,338 @@
+/* Motor financiero puro v2.0: efectos de movimientos y saldos derivados.
+ * No accede al DOM ni al almacenamiento. Los importes se expresan en unidades menores.
+ */
+(function (root) {
+  'use strict';
+
+  const CURRENCIES = ['CUP', 'EUR', 'USD'];
+  const ACCOUNT_TYPES = new Set([
+    'gasto', 'ingreso', 'transferencia', 'cambio_divisa',
+    'aportacion', 'retirada', 'pago_deuda', 'adelanto',
+    'recuperacion_adelanto', 'ajuste_conciliacion', 'reversion',
+    'ajuste_legacy'
+  ]);
+
+  function assertMinor(value, label = 'importe') {
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new Error(label + ' debe ser un entero no negativo en unidades menores.');
+    }
+  }
+
+  function activeMovement(m) {
+    return m.estado !== 'anulado';
+  }
+
+  function accountById(state, id) {
+    const account = (state.cuentas || []).find(a => a.id === id);
+    if (!account || account.estado === 'archivada') throw new Error('La cuenta indicada no existe o está archivada.');
+    return account;
+  }
+
+  function allocationById(state, id) {
+    const allocation = (state.asignaciones || []).find(a => a.id === id);
+    if (!allocation || ['cancelada', 'archivada'].includes(allocation.estado)) {
+      throw new Error('La asignación indicada no existe o no admite movimientos.');
+    }
+    return allocation;
+  }
+
+  function validateMovement(state, m, options = {}) {
+    if (!m || typeof m !== 'object' || !ACCOUNT_TYPES.has(m.tipo)) throw new Error('Tipo de movimiento no reconocido.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(m.fecha || '')) throw new Error('La fecha debe tener formato AAAA-MM-DD.');
+    if (!CURRENCIES.includes(m.moneda)) throw new Error('Moneda no admitida.');
+    if (typeof m.descripcion !== 'string' || !m.descripcion.trim()) throw new Error('El movimiento necesita una descripción.');
+    if (!['vigente', 'anulado'].includes(m.estado || 'vigente')) throw new Error('Estado de movimiento no válido.');
+
+    const amountFields = ['importe_minor'];
+    if (m.tipo === 'cambio_divisa') amountFields.push('importe_entregado_minor', 'importe_recibido_minor');
+    for (const field of amountFields) {
+      if (m[field] == null && field === 'importe_minor' && m.tipo === 'cambio_divisa') continue;
+      assertMinor(m[field], field);
+    }
+    if (m.tipo !== 'ajuste_legacy' && m.tipo !== 'reversion' && m.importe_minor === 0) {
+      throw new Error('El importe debe ser mayor que cero.');
+    }
+
+    const sameCurrencyAccount = id => {
+      const account = accountById(state, id);
+      if (account.moneda !== m.moneda) throw new Error('La moneda del movimiento no coincide con la cuenta.');
+      return account;
+    };
+
+    switch (m.tipo) {
+      case 'gasto':
+      case 'ingreso':
+      case 'adelanto':
+      case 'recuperacion_adelanto':
+      case 'pago_deuda':
+      case 'ajuste_conciliacion':
+        sameCurrencyAccount(m.cuenta_id);
+        break;
+      case 'transferencia': {
+        const from = sameCurrencyAccount(m.cuenta_origen_id);
+        const to = sameCurrencyAccount(m.cuenta_destino_id);
+        if (from.id === to.id) throw new Error('El origen y el destino deben ser cuentas diferentes.');
+        if (from.moneda !== to.moneda) throw new Error('Una transferencia normal debe conservar la moneda.');
+        break;
+      }
+      case 'cambio_divisa': {
+        const from = accountById(state, m.cuenta_origen_id);
+        const to = accountById(state, m.cuenta_destino_id);
+        if (from.id === to.id || from.moneda === to.moneda) throw new Error('El cambio de divisa requiere dos cuentas distintas y monedas diferentes.');
+        if (from.moneda !== m.moneda || !CURRENCIES.includes(to.moneda)) throw new Error('Las monedas del cambio no coinciden con las cuentas.');
+        if (m.importe_entregado_minor <= 0 || m.importe_recibido_minor <= 0) throw new Error('Los importes entregado y recibido deben ser mayores que cero.');
+        if (m.comision_minor != null) assertMinor(m.comision_minor, 'comisión');
+        if ((m.comision_minor || 0) > m.importe_entregado_minor) throw new Error('La comisión no puede superar el importe entregado.');
+        break;
+      }
+      case 'aportacion':
+      case 'retirada': {
+        const allocation = allocationById(state, m.asignacion_id);
+        if (allocation.moneda !== m.moneda) throw new Error('La moneda del movimiento no coincide con la asignación.');
+        break;
+      }
+      case 'reversion': {
+        const original = (state.movimientos || []).find(x => x.id === m.reversa_de);
+        if (!original || original.tipo === 'reversion' || original.estado === 'anulado') throw new Error('Solo se puede revertir un movimiento vigente original.');
+        if ((state.movimientos || []).some(x => x.tipo === 'reversion' && x.estado !== 'anulado' && x.reversa_de === original.id && x.id !== options.excludeId)) {
+          throw new Error('Este movimiento ya fue revertido.');
+        }
+        break;
+      }
+      case 'ajuste_legacy':
+        sameCurrencyAccount(m.cuenta_id);
+        if (![-1, 1].includes(m.efecto_legacy)) throw new Error('El ajuste migrado no tiene un efecto válido.');
+        break;
+    }
+
+    if (m.tipo === 'pago_deuda') {
+      const debt = (state.deudas || []).find(d => d.id === m.deuda_id);
+      if (!debt || debt.moneda !== m.moneda) throw new Error('La deuda no existe o su moneda no coincide.');
+      const outstanding = debtOutstanding(state, debt.id, options.excludeId);
+      if (m.importe_minor > outstanding) throw new Error('El pago supera el saldo pendiente de la deuda.');
+    }
+    if (m.tipo === 'recuperacion_adelanto') {
+      const advance = (state.movimientos || []).find(x => x.id === m.adelanto_id && x.tipo === 'adelanto' && x.estado !== 'anulado');
+      if (!advance || advance.moneda !== m.moneda) throw new Error('El adelanto original no existe o su moneda no coincide.');
+      if (m.importe_minor > advanceOutstanding(state, advance.id, options.excludeId)) throw new Error('La recuperación supera el importe pendiente del adelanto.');
+    }
+    return true;
+  }
+
+  function movementEffects(state, m) {
+    const accounts = {};
+    const allocations = {};
+    const receivables = {};
+    const debts = {};
+    const add = (map, key, amount) => { map[key] = (map[key] || 0) + amount; };
+    const amount = m.importe_minor || 0;
+    switch (m.tipo) {
+      case 'ingreso': add(accounts, m.cuenta_id, amount); break;
+      case 'gasto': add(accounts, m.cuenta_id, -amount); break;
+      case 'transferencia':
+        add(accounts, m.cuenta_origen_id, -amount);
+        add(accounts, m.cuenta_destino_id, amount);
+        break;
+      case 'cambio_divisa':
+        add(accounts, m.cuenta_origen_id, -m.importe_entregado_minor);
+        add(accounts, m.cuenta_destino_id, m.importe_recibido_minor);
+        break;
+      case 'aportacion': add(allocations, m.asignacion_id, amount); break;
+      case 'retirada': add(allocations, m.asignacion_id, -amount); break;
+      case 'pago_deuda': add(accounts, m.cuenta_id, -amount); add(debts, m.deuda_id, -amount); break;
+      case 'adelanto':
+        add(accounts, m.cuenta_id, -amount);
+        add(receivables, m.id, m.importe_por_cobrar_minor ?? amount);
+        break;
+      case 'recuperacion_adelanto':
+        add(accounts, m.cuenta_id, amount);
+        add(receivables, m.adelanto_id, -amount);
+        break;
+      case 'ajuste_conciliacion': add(accounts, m.cuenta_id, m.diferencia_minor || 0); break;
+      case 'ajuste_legacy': add(accounts, m.cuenta_id, amount * m.efecto_legacy); break;
+      case 'reversion': {
+        const original = (state.movimientos || []).find(x => x.id === m.reversa_de);
+        const effects = movementEffects(state, original);
+        for (const [id, value] of Object.entries(effects.accounts)) add(accounts, id, -value);
+        for (const [id, value] of Object.entries(effects.allocations)) add(allocations, id, -value);
+        for (const [id, value] of Object.entries(effects.receivables)) add(receivables, id, -value);
+        for (const [id, value] of Object.entries(effects.debts)) add(debts, id, -value);
+        break;
+      }
+    }
+    return { accounts, allocations, receivables, debts };
+  }
+
+  function calculateBalances(state) {
+    const accounts = {};
+    const allocations = {};
+    const receivables = {};
+    const debtPayments = {};
+    for (const a of state.cuentas || []) accounts[a.id] = a.saldo_inicial_minor || 0;
+    for (const a of state.asignaciones || []) allocations[a.id] = 0;
+
+    for (const m of state.movimientos || []) {
+      if (!activeMovement(m)) continue;
+      const effects = movementEffects(state, m);
+      for (const [id, value] of Object.entries(effects.accounts)) accounts[id] = (accounts[id] || 0) + value;
+      for (const [id, value] of Object.entries(effects.allocations)) allocations[id] = (allocations[id] || 0) + value;
+      for (const [id, value] of Object.entries(effects.receivables)) receivables[id] = (receivables[id] || 0) + value;
+      for (const [id, value] of Object.entries(effects.debts)) debtPayments[id] = (debtPayments[id] || 0) - value;
+    }
+
+    const accountTotals = { CUP: 0, EUR: 0, USD: 0 };
+    const operationalCUP = [];
+    for (const a of state.cuentas || []) {
+      if (a.estado === 'archivada') continue;
+      accountTotals[a.moneda] += accounts[a.id] || 0;
+      if (a.moneda === 'CUP' && a.operativa) operationalCUP.push(a.id);
+    }
+    const allocationTotals = { CUP: 0, EUR: 0, USD: 0 };
+    for (const a of state.asignaciones || []) {
+      if (a.estado === 'cancelada' || a.estado === 'archivada') continue;
+      allocationTotals[a.moneda] += allocations[a.id] || 0;
+    }
+    const receivableByCurrency = { CUP: 0, EUR: 0, USD: 0 };
+    for (const [advanceId, amount] of Object.entries(receivables)) {
+      const advance = (state.movimientos || []).find(m => m.id === advanceId);
+      if (advance && amount > 0) receivableByCurrency[advance.moneda] += amount;
+    }
+    const debtByCurrency = { CUP: 0, EUR: 0, USD: 0 };
+    for (const debt of state.deudas || []) {
+      if (!['deuda_real', 'obligacion_confirmada'].includes(debt.tipo) || ['saldada', 'cancelada'].includes(debt.estado)) continue;
+      const paid = debtPayments[debt.id] || 0;
+      debtByCurrency[debt.moneda] += Math.max(0, (debt.importe_original_minor || 0) - paid);
+    }
+    const operationalTotal = operationalCUP.reduce((sum, id) => sum + (accounts[id] || 0), 0);
+    const netWorth = {};
+    for (const currency of CURRENCIES) {
+      netWorth[currency] = accountTotals[currency] + receivableByCurrency[currency] - debtByCurrency[currency];
+    }
+    return {
+      cuentas: accounts,
+      asignaciones: allocations,
+      por_cuenta_y_moneda: accountTotals,
+      asignado_por_moneda: allocationTotals,
+      reservado_por_moneda: {
+        CUP: allocationTotals.CUP,
+        EUR: accountTotals.EUR,
+        USD: accountTotals.USD
+      },
+      dinero_operativo_CUP: operationalTotal - allocationTotals.CUP,
+      por_cobrar: receivableByCurrency,
+      deudas_pendientes: debtByCurrency,
+      patrimonio_neto: netWorth
+    };
+  }
+
+  function debtOutstanding(state, debtId, excludeId) {
+    const debt = (state.deudas || []).find(d => d.id === debtId);
+    if (!debt) return 0;
+    const paid = (state.movimientos || []).filter(m => m.tipo === 'pago_deuda' && m.deuda_id === debtId &&
+      m.estado !== 'anulado' && m.id !== excludeId).reduce((sum, m) => sum + m.importe_minor, 0);
+    return Math.max(0, (debt.importe_original_minor || 0) - paid);
+  }
+
+  function advanceOutstanding(state, advanceId, excludeId) {
+    const advance = (state.movimientos || []).find(m => m.id === advanceId);
+    if (!advance) return 0;
+    const recovered = (state.movimientos || []).filter(m => m.tipo === 'recuperacion_adelanto' &&
+      m.adelanto_id === advanceId && m.estado !== 'anulado' && m.id !== excludeId)
+      .reduce((sum, m) => sum + m.importe_minor, 0);
+    return Math.max(0, (advance.importe_por_cobrar_minor ?? advance.importe_minor) - recovered);
+  }
+
+  function appendMovement(state, movement) {
+    const candidate = { ...movement, estado: movement.estado || 'vigente' };
+    if ((state.movimientos || []).some(m => m.id === candidate.id)) throw new Error('Ya existe un movimiento con ese identificador.');
+    validateMovement(state, candidate);
+    return { ...state, movimientos: [...(state.movimientos || []), candidate] };
+  }
+
+  function cancelMovement(state, id, reason = '') {
+    const target = (state.movimientos || []).find(m => m.id === id);
+    if (!target || target.estado === 'anulado') throw new Error('El movimiento no existe o ya está anulado.');
+    if ((state.movimientos || []).some(m => m.tipo === 'reversion' && m.estado !== 'anulado' && m.reversa_de === id)) {
+      throw new Error('No se puede anular un movimiento que ya tiene una reversión vigente.');
+    }
+    const updated = { ...target, estado: 'anulado', anulado_en: new Date().toISOString(), motivo_anulacion: String(reason || '').trim() };
+    return { ...state, movimientos: state.movimientos.map(m => m.id === id ? updated : m) };
+  }
+
+  function reverseMovement(state, id, details = {}) {
+    const original = (state.movimientos || []).find(m => m.id === id);
+    if (!original) throw new Error('El movimiento original no existe.');
+    const reversal = {
+      id: details.id || (root.crypto?.randomUUID ? root.crypto.randomUUID() : 'rev-' + Date.now()),
+      tipo: 'reversion',
+      fecha: details.fecha || original.fecha,
+      importe_minor: original.importe_minor || 0,
+      moneda: original.moneda,
+      descripcion: details.descripcion || ('Reversión: ' + original.descripcion),
+      estado: 'vigente',
+      reversa_de: id
+    };
+    validateMovement(state, reversal);
+    return { ...state, movimientos: [...state.movimientos, reversal] };
+  }
+
+  function editMovement(state, id, changes) {
+    const target = (state.movimientos || []).find(m => m.id === id);
+    if (!target || target.estado === 'anulado') throw new Error('No se puede editar un movimiento inexistente o anulado.');
+    if (changes.tipo && changes.tipo !== target.tipo) throw new Error('No se puede cambiar el tipo: anula el movimiento y registra otro.');
+    if (changes.moneda && changes.moneda !== target.moneda) throw new Error('No se puede cambiar la moneda: anula el movimiento y registra otro.');
+    const next = { ...target, ...changes, id: target.id, tipo: target.tipo, moneda: target.moneda };
+    const history = [...(target.historial_cambios || [])];
+    for (const [field, newValue] of Object.entries(changes)) {
+      if (['tipo', 'moneda', 'id', 'historial_cambios'].includes(field) || target[field] === newValue) continue;
+      history.push({ fecha: new Date().toISOString(), campo: field, valor_anterior: target[field] ?? null, valor_nuevo: newValue ?? null });
+    }
+    next.historial_cambios = history;
+    const withoutOld = { ...state, movimientos: state.movimientos.filter(m => m.id !== id) };
+    validateMovement(withoutOld, next, { excludeId: id });
+    return { ...state, movimientos: state.movimientos.map(m => m.id === id ? next : m) };
+  }
+
+  function reconciliationPreview(state, accountId, actualMinor) {
+    assertMinor(actualMinor, 'saldo real');
+    const account = accountById(state, accountId);
+    const balances = calculateBalances(state);
+    const registered = balances.cuentas[accountId] || 0;
+    return {
+      cuenta_id: accountId,
+      saldo_registrado_minor: registered,
+      saldo_real_minor: actualMinor,
+      diferencia_minor: actualMinor - registered,
+      moneda: account.moneda,
+      requiere_confirmacion: actualMinor !== registered
+    };
+  }
+
+  function createReconciliation(state, preview, details = {}) {
+    if (!preview || !preview.requiere_confirmacion) return state;
+    const movement = {
+      id: details.id || (root.crypto?.randomUUID ? root.crypto.randomUUID() : 'adj-' + Date.now()),
+      tipo: 'ajuste_conciliacion',
+      fecha: details.fecha || new Date().toISOString().slice(0, 10),
+      importe_minor: Math.abs(preview.diferencia_minor),
+      diferencia_minor: preview.diferencia_minor,
+      saldo_registrado_minor: preview.saldo_registrado_minor,
+      saldo_real_minor: preview.saldo_real_minor,
+      moneda: preview.moneda,
+      descripcion: details.descripcion || 'Ajuste por conciliación',
+      motivo: details.motivo || '',
+      cuenta_id: preview.cuenta_id,
+      estado: 'vigente'
+    };
+    validateMovement(state, movement);
+    return { ...state, movimientos: [...state.movimientos, movement] };
+  }
+
+  const api = {
+    validateMovement, movementEffects, calculateBalances, debtOutstanding,
+    advanceOutstanding, appendMovement, cancelMovement, reverseMovement,
+    editMovement, reconciliationPreview, createReconciliation
+  };
+  root.FinanzasEngineV2 = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
