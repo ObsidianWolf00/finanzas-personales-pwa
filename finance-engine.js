@@ -68,12 +68,29 @@
       if (!['esencial', 'importante', 'discrecional', 'extraordinario'].includes(m.naturaleza)) {
         throw new Error('El gasto necesita una naturaleza válida.');
       }
+      if (!m.categoria_id && !m.legacy_type) throw new Error('El gasto necesita una categoría.');
       if (m.categoria_id && !(state.categorias || []).some(x => x.id === m.categoria_id && x.estado === 'activa')) {
         throw new Error('La categoría del gasto no existe o está archivada.');
       }
     }
-    if (m.tipo === 'ingreso' && !['habitual', 'extraordinario'].includes(m.subtipo || 'habitual')) {
+    if (m.tipo === 'ingreso' && !['habitual', 'extraordinario'].includes(m.subtipo || (m.legacy_type ? 'habitual' : ''))) {
       throw new Error('El ingreso necesita un subtipo válido.');
+    }
+
+    if (m.tipo === 'gasto') {
+      for (const field of ['precio_original_minor', 'descuento_minor']) {
+        if (m[field] != null) assertMinor(m[field], field);
+      }
+      if (m.precio_original_minor != null && m.precio_original_minor < m.importe_minor) {
+        throw new Error('El precio original no puede ser menor que el importe realmente pagado.');
+      }
+      if (m.descuento_minor != null && m.precio_original_minor != null &&
+          m.descuento_minor > m.precio_original_minor - m.importe_minor) {
+        throw new Error('El descuento no coincide con la diferencia entre precio original e importe pagado.');
+      }
+    }
+    if (m.tipo === 'adelanto' && !String(m.persona || '').trim() && !m.legacy_type) {
+      throw new Error('El adelanto necesita indicar a quién se entregó.');
     }
 
     switch (m.tipo) {
