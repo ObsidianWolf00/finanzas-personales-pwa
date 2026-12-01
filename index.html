@@ -27,18 +27,21 @@
 
     <section id="view-inicio" class="view">
       <div class="hero-card">
-        <div class="eyebrow">SALDO EN CUENTAS OPERATIVAS · CUP</div>
+        <div class="eyebrow">DINERO OPERATIVO · CUP</div>
         <div id="availableTotal" class="hero-value">—</div>
-        <div class="hero-sub">Suma de efectivo y tarjeta. Todavía no descuenta asignaciones ni reservas.</div>
+        <div class="hero-sub">Saldo de las cuentas operativas menos el dinero asignado a reservas.</div>
         <div class="account-grid">
           <div><span>Efectivo</span><strong id="cashBalance">—</strong></div>
           <div><span>Tarjeta</span><strong id="cardBalance">—</strong></div>
           <div><span>Euros</span><strong id="eurBalance">—</strong></div>
+          <div><span>Dólares</span><strong id="usdBalance">—</strong></div>
         </div>
       </div>
       <div class="stat-grid">
-        <article class="stat"><span>Activos registrados · CUP</span><strong id="netWorth">—</strong><small>No descuenta deudas; otras monedas se muestran aparte</small></article>
-        <article class="stat"><span>Por cobrar</span><strong id="receivables">—</strong><small>No disponible para gastar</small></article>
+        <article class="stat"><span>Reservado · CUP</span><strong id="reservedCUP">—</strong><small>Asignaciones protegidas</small></article>
+        <article class="stat"><span>Saldo total · CUP</span><strong id="totalCUP">—</strong><small>Dinero en efectivo y tarjeta</small></article>
+        <article class="stat"><span>Patrimonio neto · CUP</span><strong id="netWorth">—</strong><small>Resta deudas y obligaciones confirmadas</small></article>
+        <article class="stat"><span>Por cobrar · CUP</span><strong id="receivables">—</strong><small>No disponible para gastar</small></article>
       </div>
       <div class="section-head"><div><div class="eyebrow">ACTIVIDAD</div><h2>Últimos movimientos</h2></div><button class="text-button" data-goto="movimientos">Ver todos</button></div>
       <div id="recentList" class="list-card"></div>
