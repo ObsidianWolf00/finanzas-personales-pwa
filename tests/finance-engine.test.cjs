@@ -138,3 +138,22 @@ test('patrimonio y reservas permanecen separados por moneda', () => {
   assert.equal(b.reservado_por_moneda.EUR, 10000);
   assert.equal(b.reservado_por_moneda.USD, 20000);
 });
+
+test('las reversiones restauran correctamente saldos pendientes de deudas y adelantos', () => {
+  let state = fixture();
+  state.deudas.push({ id: 'debt-reverse', tipo: 'deuda_real', moneda: 'CUP', importe_original_minor: 10000, estado: 'pendiente' });
+  state = add(state, { id: 'debt-payment', tipo: 'pago_deuda', cuenta_id: 'account-cash', deuda_id: 'debt-reverse', importe_minor: 5000, moneda: 'CUP' });
+  state = engine.reverseMovement(state, 'debt-payment', { id: 'debt-payment-reversal' });
+  assert.equal(engine.debtOutstanding(state, 'debt-reverse'), 10000);
+
+  state = add(state, {
+    id: 'advance-reverse', tipo: 'adelanto', cuenta_id: 'account-cash',
+    importe_minor: 8000, importe_por_cobrar_minor: 8000, moneda: 'CUP'
+  });
+  state = add(state, {
+    id: 'recovery-reverse', tipo: 'recuperacion_adelanto', cuenta_id: 'account-card',
+    adelanto_id: 'advance-reverse', importe_minor: 3000, moneda: 'CUP'
+  });
+  state = engine.reverseMovement(state, 'recovery-reverse', { id: 'recovery-reversal' });
+  assert.equal(engine.advanceOutstanding(state, 'advance-reverse'), 8000);
+});
