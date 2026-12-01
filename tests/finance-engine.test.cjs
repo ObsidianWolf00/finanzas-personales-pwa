@@ -21,6 +21,7 @@ function movement(fields) {
     fecha: '2026-12-01',
     descripcion: 'Prueba',
     estado: 'vigente',
+    ...(fields.tipo === 'gasto' ? { naturaleza: 'discrecional' } : {}),
     ...fields
   };
 }
@@ -181,4 +182,33 @@ test('rechaza transferencias entre monedas y movimientos con importes no enteros
   assert.throws(() => add(state, {
     tipo: 'gasto', cuenta_id: 'account-cash', importe_minor: 10.5, moneda: 'CUP'
   }), /entero no negativo/);
+});
+
+test('una retirada no puede dejar una asignación en saldo negativo', () => {
+  let state = fixture();
+  state = add(state, { tipo: 'aportacion', asignacion_id: 'allocation-emergency', importe_minor: 5000, moneda: 'CUP' });
+  assert.throws(() => add(state, {
+    tipo: 'retirada', asignacion_id: 'allocation-emergency', importe_minor: 5001, moneda: 'CUP'
+  }), /supera el saldo disponible/);
+});
+
+test('los gastos exigen naturaleza y rechazan fechas imposibles', () => {
+  const state = fixture();
+  assert.throws(() => add(state, {
+    tipo: 'gasto', cuenta_id: 'account-cash', importe_minor: 100, moneda: 'CUP',
+    naturaleza: 'opcional'
+  }), /naturaleza válida/);
+  assert.throws(() => engine.appendMovement(state, movement({
+    tipo: 'ingreso', cuenta_id: 'account-cash', importe_minor: 100, moneda: 'CUP',
+    fecha: '2026-02-30'
+  })), /no existe en el calendario/);
+});
+
+test('los pagos de deudas condicionadas no se vinculan como deuda exigible', () => {
+  const state = fixture();
+  state.deudas.push({ id: 'debt-conditional', tipo: 'compromiso_condicionado', moneda: 'CUP', importe_original_minor: 10000, estado: 'pendiente' });
+  assert.throws(() => add(state, {
+    tipo: 'pago_deuda', cuenta_id: 'account-cash', deuda_id: 'debt-conditional',
+    importe_minor: 1000, moneda: 'CUP'
+  }), /obligación confirmada/);
 });
