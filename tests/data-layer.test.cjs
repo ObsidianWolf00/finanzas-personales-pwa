@@ -125,3 +125,24 @@ test('rechaza un estado v2 incompleto sin alterar el último estado válido', ()
   assert.throws(() => storage.saveState({ schema_version: 2, cuentas: [] }), /estructura v2 válida/);
   assert.equal(storage.readCurrent().cuentas.length, 4);
 });
+
+test('el adaptador heredado no degrada movimientos ni asignaciones v2 al guardar', () => {
+  installMemoryStorage();
+  const state = storage.baseState('2026-12-01');
+  state.cuentas.find(a=>a.id==='account-cash').saldo_inicial_minor = 100000;
+  state.asignaciones.push({
+    id:'goal-v2',nombre:'Viaje',moneda:'EUR',tipo:'objetivo',estado:'activa',
+    meta_minor:50000,prioridad:'alta',notas:'Prioridad alta'
+  });
+  state.movimientos.push({
+    id:'contribution-v2',tipo:'aportacion',fecha:'2026-12-01',importe_minor:2500,
+    moneda:'CUP',descripcion:'Aporte al fondo',estado:'vigente',asignacion_id:'allocation-emergency'
+  });
+  storage.saveState(state);
+  const legacy = storage.legacyView(state);
+  storage.saveLegacyState(legacy);
+  const persisted = storage.readCurrent();
+  assert.equal(persisted.movimientos.find(m=>m.id==='contribution-v2').tipo,'aportacion');
+  assert.equal(persisted.asignaciones.find(a=>a.id==='goal-v2').prioridad,'alta');
+  assert.equal(persisted.asignaciones.find(a=>a.id==='goal-v2').notas,'Prioridad alta');
+});
