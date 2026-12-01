@@ -102,7 +102,7 @@
       periodos: [],
       planes: [],
       metadatos: {
-        app_version: '0.2.0-alpha.1',
+        app_version: '0.2.0-alpha.2',
         creado_en: nowIso(),
         migrado_desde: null,
         migration_pending: [],
@@ -363,7 +363,7 @@
     const checksum = await sha256(payload);
     const backup = {
       schema_version: SCHEMA_VERSION,
-      app_version: '0.2.0-alpha.1',
+      app_version: '0.2.0-alpha.2',
       creado_en: nowIso(),
       checksum_sha256: checksum,
       datos: data
