@@ -280,7 +280,9 @@
   function createAllocation() {
     const name=prompt('Nombre del objetivo o asignación:');
     if (!name || !name.trim()) return;
-    const currency=(prompt('Moneda: CUP, EUR o USD','CUP')||'CUP').toUpperCase();
+    const currencyInput=prompt('Moneda: CUP, EUR o USD','CUP');
+    if (currencyInput===null) return;
+    const currency=currencyInput.toUpperCase();
     if (!['CUP','EUR','USD'].includes(currency)) { alert('Moneda no válida.'); return; }
     const target=prompt('Meta (opcional, en '+currency+'). Deja vacío si no tiene meta:','');
     let meta=0;
