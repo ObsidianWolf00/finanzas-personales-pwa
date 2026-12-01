@@ -289,7 +289,9 @@
       if (!Number.isFinite(n)||n<0) { alert('Meta no válida.'); return; }
       meta=Math.round(n*100);
     }
-    data.asignaciones.push({id:uuid(),nombre:name.trim(),moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:meta,fecha_objetivo:null,prioridad:'media',notas:'',creado_en:new Date().toISOString(),actualizado_en:new Date().toISOString()});
+    const priority=(prompt('Prioridad del objetivo: alta, media o baja','media')||'media').toLowerCase();
+    if (!['alta','media','baja'].includes(priority)) { alert('Prioridad no válida.'); return; }
+    data.asignaciones.push({id:uuid(),nombre:name.trim(),moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:meta,fecha_objetivo:null,prioridad:priority,notas:'',creado_en:new Date().toISOString(),actualizado_en:new Date().toISOString()});
     persist();
   }
   function confirmMigratedSaved(id) {
