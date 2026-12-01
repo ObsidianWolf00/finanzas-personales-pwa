@@ -56,7 +56,8 @@ async function applyBackup(content){
   const candidate=await window.FinanzasStorageV2.validateBackup(content);
   const summary=candidate.summary||{};
   const range=summary.desde&&summary.hasta?summary.desde+' a '+summary.hasta:'sin fechas de movimientos';
-  const message='La copia contiene '+(summary.movimientos||0)+' movimientos ('+range+').\n¿Quieres reemplazar todos los datos actuales? Se creará primero un snapshot interno.';
+  const backupDate=summary.copia_creada_en?new Date(summary.copia_creada_en).toLocaleString('es-ES'):'fecha no disponible';
+  const message='La copia contiene '+(summary.movimientos||0)+' movimientos ('+range+').\\nFecha de la copia: '+backupDate+'.\\n¿Quieres reemplazar todos los datos actuales? Se creará primero un snapshot interno.';
   if(!confirm(message))return;
   const imported=await window.FinanzasStorageV2.importBackup(content);
   state=imported.legacy;
