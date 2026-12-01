@@ -98,10 +98,11 @@
     const editing = Boolean($('v2EditId').value);
     let html = '';
     if (type === 'gasto') {
-      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
+      html += '<label>Importe realmente pagado<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
       html += '<label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label>';
       html += '<label>Cuenta<select id="v2Account">'+accountOptions()+'</select></label>';
-      html += '<label>Categoría<select id="v2Category">'+options(data.categorias.filter(c=>c.estado==='activa'),c=>c.id,c=>c.nombre)+'</select></label>';
+      html += '<label>Categoría<select id="v2Category" required>'+options(data.categorias.filter(c=>c.estado==='activa'),c=>c.id,c=>c.nombre)+'</select></label>';
+      html += '<div class="form-grid"><label>Precio original (opcional)<input id="v2OriginalPrice" type="number" min="0" step="0.01"></label><label>Descuento (opcional)<input id="v2Discount" type="number" min="0" step="0.01"></label></div>';
       html += '<label>Naturaleza<select id="v2Nature"><option value="esencial">Esencial</option><option value="importante">Importante</option><option value="discrecional" selected>Discrecional</option><option value="extraordinario">Extraordinario</option></select></label>';
     } else if (type === 'ingreso') {
       html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta<select id="v2Account">'+accountOptions()+'</select></label><label>Tipo de ingreso<select id="v2Subtype"><option value="habitual">Habitual</option><option value="extraordinario">Extraordinario</option></select></label><label class="checkline"><input id="v2Principal" type="checkbox"> Es cobro principal</label><label>Mes al que corresponde<input id="v2PayMonth" type="month"></label>';
@@ -212,7 +213,10 @@
         if (type === 'gasto') {
           const account=data.cuentas.find(a=>a.id===$('v2Account').value);
           if (!account.operativa && !confirm('Esta cuenta no es operativa: registrar el gasto utilizará dinero de una reserva. ¿Confirmas que realmente pagaste desde esa reserva?')) return;
-          Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_id:account.id,categoria_id:$('v2Category').value,naturaleza:$('v2Nature').value});
+          const amount=minor('v2Amount');
+          const original=$('v2OriginalPrice').value===''?null:minor('v2OriginalPrice');
+          const discount=$('v2Discount').value===''?null:minor('v2Discount');
+          Object.assign(m,{moneda:$('v2Currency').value,importe_minor:amount,cuenta_id:account.id,categoria_id:$('v2Category').value,naturaleza:$('v2Nature').value,precio_original_minor:original,descuento_minor:discount});
         }
         if (type === 'ingreso') Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_id:$('v2Account').value,subtipo:$('v2Subtype').value,es_cobro_principal:$('v2Principal').checked,mes_cobro:$('v2PayMonth').value || $('v2Date').value.slice(0,7)});
         if (type === 'transferencia') Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_origen_id:$('v2From').value,cuenta_destino_id:$('v2To').value});
@@ -236,7 +240,8 @@
         }
         if (type === 'adelanto') {
           const account=data.cuentas.find(a=>a.id===$('v2Account').value);
-          Object.assign(m,{moneda:account.moneda,importe_minor:minor('v2Amount'),importe_por_cobrar_minor:minor('v2Receivable'),cuenta_id:account.id,persona:$('v2Person').value.trim()});
+          const amount=minor('v2Amount');
+          Object.assign(m,{moneda:account.moneda,importe_minor:amount,importe_por_cobrar_minor:amount,cuenta_id:account.id,persona:$('v2Person').value.trim()});
         }
         if (type === 'recuperacion_adelanto') {
           const advance=data.movimientos.find(x=>x.id===$('v2Advance').value);
