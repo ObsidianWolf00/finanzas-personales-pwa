@@ -1,0 +1,245 @@
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  let data = null;
+  let dialog = null;
+  const currencyNames = { CUP: 'CUP', EUR: 'EUR', USD: 'USD' };
+  const typeNames = {
+    gasto: 'Gasto', ingreso: 'Ingreso', transferencia: 'Transferencia',
+    cambio_divisa: 'Cambio de divisa', aportacion: 'Aportación a reserva',
+    retirada: 'Retirada de reserva', pago_deuda: 'Pago de deuda',
+    adelanto: 'Adelanto', recuperacion_adelanto: 'Recuperación de adelanto',
+    ajuste_conciliacion: 'Ajuste de conciliación', reversion: 'Reversión',
+    ajuste_legacy: 'Registro heredado'
+  };
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money = (minor, currency) => new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((minor || 0)/100) + ' ' + currency;
+  const uuid = () => crypto.randomUUID ? crypto.randomUUID() : 'v2-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+  const accountName = id => data.cuentas.find(x => x.id === id)?.nombre || 'Cuenta';
+  const allocationName = id => data.asignaciones.find(x => x.id === id)?.nombre || 'Reserva';
+  const activeAccounts = () => data.cuentas.filter(x => x.estado === 'activa');
+  const activeAllocations = () => data.asignaciones.filter(x => !['cancelada','archivada'].includes(x.estado));
+  const formatDate = value => {
+    const [y,m,d] = value.split('-').map(Number);
+    return new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'}).format(new Date(y,m-1,d));
+  };
+  function persist() {
+    window.FinanzasStorageV2.saveState(data);
+    render();
+    if (window.refreshLegacyView) window.refreshLegacyView();
+  }
+  function render() {
+    if (!data) return;
+    const b = window.FinanzasEngineV2.calculateBalances(data);
+    $('v2BalanceSummary').innerHTML = [
+      ['Dinero operativo CUP', money(b.dinero_operativo_CUP,'CUP')],
+      ['Reservado CUP', money(b.reservado_por_moneda.CUP,'CUP')],
+      ['Patrimonio neto CUP', money(b.patrimonio_neto.CUP,'CUP')],
+      ['Patrimonio neto EUR', money(b.patrimonio_neto.EUR,'EUR')],
+      ['Patrimonio neto USD', money(b.patrimonio_neto.USD,'USD')]
+    ].map(([label,value]) => '<article class="stat"><span>'+label+'</span><strong>'+value+'</strong></article>').join('');
+    $('v2AccountList').innerHTML = activeAccounts().map(a =>
+      '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · '+(a.operativa?'Operativa':'No operativa')+'</small></div><div class="amount">'+money(b.cuentas[a.id] || 0,a.moneda)+'</div></div>'
+    ).join('') || '<div class="empty">No hay cuentas activas.</div>';
+    $('v2AllocationList').innerHTML = activeAllocations().map(a => {
+      const balance = b.asignaciones[a.id] || 0;
+      const goal = a.meta_minor ? ' · Meta '+money(a.meta_minor,a.moneda) : '';
+      return '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(a.tipo.replaceAll('_',' '))+' · '+a.moneda+goal+'</small></div><div class="amount">'+money(balance,a.moneda)+'</div></div>';
+    }).join('') || '<div class="empty">No hay asignaciones.</div>';
+    const movements = [...data.movimientos].sort((a,z)=>z.fecha.localeCompare(a.fecha));
+    $('v2MovementList').innerHTML = movements.length ? movements.map(m => {
+      const effect = m.estado === 'anulado' ? 'Anulado' : typeNames[m.tipo] || m.tipo;
+      const target = m.cuenta_id ? accountName(m.cuenta_id) : m.asignacion_id ? allocationName(m.asignacion_id) : m.cuenta_origen_id ? accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id) : '';
+      const actions = m.estado === 'anulado' ? '' : '<div class="v2-actions"><button class="text-button" data-v2-edit="'+esc(m.id)+'">Editar</button><button class="text-button" data-v2-cancel="'+esc(m.id)+'">Anular</button><button class="text-button" data-v2-reverse="'+esc(m.id)+'">Revertir</button></div>';
+      return '<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+'</small>'+actions+'</div><div class="amount">'+(m.tipo==='aportacion'||m.tipo==='retirada'?money(m.importe_minor,m.moneda):money(m.tipo==='cambio_divisa'?m.importe_entregado_minor:m.importe_minor,m.moneda))+'</div></div>';
+    }).join('') : '<div class="empty">Todavía no hay movimientos v2.0.</div>';
+  }
+  function options(items, value, label) {
+    return items.map(x => '<option value="'+esc(value(x))+'">'+esc(label(x))+'</option>').join('');
+  }
+  function accountOptions(currency) {
+    return options(activeAccounts().filter(a=>!currency || a.moneda===currency),a=>a.id,a=>a.nombre+' ('+a.moneda+')');
+  }
+  function allocationOptions() {
+    return options(activeAllocations(),a=>a.id,a=>a.nombre+' ('+a.moneda+')');
+  }
+  function debtOptions() {
+    return options(data.deudas.filter(d=>['deuda_real','obligacion_confirmada'].includes(d.tipo)&&!['saldada','cancelada'].includes(d.estado)),d=>d.id,d=>d.acreedor+' ('+d.moneda+')');
+  }
+  function advanceOptions() {
+    return options(data.movimientos.filter(m=>m.tipo==='adelanto'&&m.estado!=='anulado'&&window.FinanzasEngineV2.advanceOutstanding(data,m.id)>0),m=>m.id,m=>m.persona+' · pendiente '+money(window.FinanzasEngineV2.advanceOutstanding(data,m.id),m.moneda));
+  }
+  function field(label, control, id) {
+    return '<label>'+label+'<'+(control||'input')+' id="'+id+'"></'+(control||'input')+'</label>';
+  }
+  function createDialog() {
+    if (dialog) return;
+    dialog = document.createElement('dialog');
+    dialog.id = 'v2MovementDialog';
+    dialog.className = 'dialog';
+    dialog.innerHTML = '<form id="v2MovementForm"><div class="dialog-head"><h2 id="v2DialogTitle">Nuevo movimiento</h2><button type="button" class="close" id="v2Close">×</button></div><input id="v2EditId" type="hidden"><label>Tipo<select id="v2Type">'+options(Object.keys(typeNames).filter(x=>x!=='reversion'&&x!=='ajuste_legacy'),x=>x,x=>typeNames[x])+'</select></label><div id="v2DynamicFields"></div><label>Fecha<input id="v2Date" type="date" required></label><label>Descripción<input id="v2Description" maxlength="160" required></label><p id="v2Error" class="error"></p><div class="dialog-actions"><button type="button" class="button button-outline" id="v2Cancel">Cancelar</button><button type="submit" class="button button-primary">Guardar movimiento</button></div></form>';
+    document.body.appendChild(dialog);
+    $('v2Close').onclick = $('v2Cancel').onclick = () => dialog.close();
+    $('v2Type').onchange = renderFields;
+    $('v2MovementForm').onsubmit = submitMovement;
+  }
+  function renderFields(existing) {
+    const type = $('v2Type').value;
+    const editing = Boolean($('v2EditId').value);
+    let html = '';
+    if (type === 'gasto') {
+      html += '<label>Importe (CUP)<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
+      html += '<label>Cuenta<select id="v2Account">'+accountOptions('CUP')+'</select></label>';
+      html += '<label>Categoría<select id="v2Category">'+options(data.categorias.filter(c=>c.estado==='activa'),c=>c.id,c=>c.nombre)+'</select></label>';
+      html += '<label>Naturaleza<select id="v2Nature"><option value="esencial">Esencial</option><option value="importante">Importante</option><option value="discrecional" selected>Discrecional</option><option value="extraordinario">Extraordinario</option></select></label>';
+    } else if (type === 'ingreso') {
+      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta<select id="v2Account">'+accountOptions()+'</select></label><label>Tipo de ingreso<select id="v2Subtype"><option value="habitual">Habitual</option><option value="extraordinario">Extraordinario</option></select></label><label class="checkline"><input id="v2Principal" type="checkbox"> Es cobro principal</label><label>Mes al que corresponde<input id="v2PayMonth" type="month"></label>';
+    } else if (type === 'transferencia') {
+      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label>';
+    } else if (type === 'cambio_divisa') {
+      html += '<label>Importe entregado<input id="v2Given" type="number" min="0.01" step="0.01" required></label><label>Comisión incluida<input id="v2Fee" type="number" min="0" step="0.01" value="0"></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Importe recibido<input id="v2Received" type="number" min="0.01" step="0.01" required></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label>';
+    } else if (type === 'aportacion' || type === 'retirada') {
+      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Asignación<select id="v2Allocation">'+allocationOptions()+'</select></label>';
+    } else if (type === 'pago_deuda') {
+      html += '<label>Deuda<select id="v2Debt">'+debtOptions()+'</select></label><label>Cuenta de pago<select id="v2Account">'+accountOptions()+'</select></label><label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
+    } else if (type === 'adelanto') {
+      html += '<label>Importe entregado<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Importe por recuperar<input id="v2Receivable" type="number" min="0.01" step="0.01" required></label><label>Cuenta<select id="v2Account">'+accountOptions('CUP')+'</select></label><label>Persona<input id="v2Person" required maxlength="80"></label>';
+    } else if (type === 'recuperacion_adelanto') {
+      html += '<label>Adelanto<select id="v2Advance">'+advanceOptions()+'</select></label><label>Cuenta donde recibes el dinero<select id="v2Account">'+accountOptions()+'</select></label><label>Importe recuperado<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
+    } else if (type === 'ajuste_conciliacion') {
+      html += '<label>Cuenta a conciliar<select id="v2Account">'+accountOptions()+'</select></label><label>Saldo real que tienes<input id="v2Actual" type="number" min="0" step="0.01" required></label><label>Motivo<input id="v2Reason" maxlength="160"></label><p class="muted">Se calculará la diferencia con el saldo registrado y se pedirá confirmación antes de crear el ajuste.</p>';
+    }
+    $('v2DynamicFields').innerHTML = html;
+    if (existing) {
+      const minor = existing.importe_minor ?? 0;
+      if ($('v2Amount')) $('v2Amount').value = minor / 100;
+      if ($('v2Date')) $('v2Date').value = existing.fecha;
+      if ($('v2Description')) $('v2Description').value = existing.descripcion;
+      if ($('v2Currency')) $('v2Currency').value = existing.moneda;
+      if ($('v2Account')) $('v2Account').value = existing.cuenta_id || '';
+      if ($('v2Category')) $('v2Category').value = existing.categoria_id || '';
+      if ($('v2Nature')) $('v2Nature').value = existing.naturaleza || 'discrecional';
+    }
+  }
+  function openMovement(existing) {
+    createDialog();
+    $('v2EditId').value = existing?.id || '';
+    $('v2DialogTitle').textContent = existing ? 'Editar movimiento' : 'Nuevo movimiento';
+    $('v2Type').disabled = Boolean(existing);
+    $('v2Type').value = existing?.tipo || 'gasto';
+    $('v2Date').value = existing?.fecha || new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0');
+    $('v2Description').value = existing?.descripcion || '';
+    $('v2Error').textContent = '';
+    renderFields(existing);
+    dialog.showModal();
+  }
+  function minor(id) {
+    const value = Number($(id)?.value);
+    if (!Number.isFinite(value) || value < 0) throw new Error('Introduce un importe válido.');
+    return Math.round((value + Number.EPSILON) * 100);
+  }
+  function submitMovement(event) {
+    event.preventDefault();
+    const type = $('v2Type').value;
+    const id = $('v2EditId').value;
+    try {
+      if (id) {
+        const original = data.movimientos.find(m=>m.id===id);
+        const changes = { fecha:$('v2Date').value, descripcion:$('v2Description').value.trim() };
+        if ($('v2Amount')) changes.importe_minor = minor('v2Amount');
+        data = window.FinanzasEngineV2.editMovement(data,id,changes);
+      } else {
+        const m = { id:uuid(), tipo:type, fecha:$('v2Date').value, descripcion:$('v2Description').value.trim(), estado:'vigente' };
+        if (type === 'gasto') Object.assign(m,{moneda:'CUP',importe_minor:minor('v2Amount'),cuenta_id:$('v2Account').value,categoria_id:$('v2Category').value,naturaleza:$('v2Nature').value});
+        if (type === 'ingreso') Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_id:$('v2Account').value,subtipo:$('v2Subtype').value,es_cobro_principal:$('v2Principal').checked,mes_cobro:$('v2PayMonth').value || $('v2Date').value.slice(0,7)});
+        if (type === 'transferencia') Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_origen_id:$('v2From').value,cuenta_destino_id:$('v2To').value});
+        if (type === 'cambio_divisa') {
+          const from = data.cuentas.find(a=>a.id===$('v2From').value);
+          Object.assign(m,{moneda:from.moneda,importe_minor:minor('v2Given'),importe_entregado_minor:minor('v2Given'),importe_recibido_minor:minor('v2Received'),comision_minor:minor('v2Fee'),cuenta_origen_id:from.id,cuenta_destino_id:$('v2To').value});
+        }
+        if (type === 'aportacion' || type === 'retirada') {
+          const allocation=data.asignaciones.find(a=>a.id===$('v2Allocation').value);
+          Object.assign(m,{moneda:allocation.moneda,importe_minor:minor('v2Amount'),asignacion_id:allocation.id});
+        }
+        if (type === 'pago_deuda') {
+          const debt=data.deudas.find(d=>d.id===$('v2Debt').value);
+          Object.assign(m,{moneda:debt.moneda,importe_minor:minor('v2Amount'),deuda_id:debt.id,cuenta_id:$('v2Account').value});
+        }
+        if (type === 'adelanto') Object.assign(m,{moneda:'CUP',importe_minor:minor('v2Amount'),importe_por_cobrar_minor:minor('v2Receivable'),cuenta_id:$('v2Account').value,persona:$('v2Person').value.trim()});
+        if (type === 'recuperacion_adelanto') {
+          const advance=data.movimientos.find(x=>x.id===$('v2Advance').value);
+          Object.assign(m,{moneda:advance.moneda,importe_minor:minor('v2Amount'),adelanto_id:advance.id,cuenta_id:$('v2Account').value});
+        }
+        if (type === 'ajuste_conciliacion') {
+          const preview=window.FinanzasEngineV2.reconciliationPreview(data,$('v2Account').value,minor('v2Actual'));
+          if (!preview.requiere_confirmacion) { dialog.close(); return; }
+          if (!confirm('Saldo registrado: '+money(preview.saldo_registrado_minor,preview.moneda)+'\nSaldo real: '+money(preview.saldo_real_minor,preview.moneda)+'\nDiferencia: '+money(Math.abs(preview.diferencia_minor),preview.moneda)+' ('+(preview.diferencia_minor>0?'a favor':'en contra')+')\n\n¿Crear el ajuste?')) return;
+          data=window.FinanzasEngineV2.createReconciliation(data,preview,{id:m.id,fecha:m.fecha,descripcion:m.descripcion,motivo:$('v2Reason').value});
+        } else {
+          data=window.FinanzasEngineV2.appendMovement(data,m);
+        }
+      }
+      persist();
+      dialog.close();
+      if (window.showToast) window.showToast('Movimiento guardado');
+    } catch (error) {
+      $('v2Error').textContent = error.message || 'No se pudo guardar el movimiento.';
+    }
+  }
+  function createAllocation() {
+    const name=prompt('Nombre del objetivo o asignación:');
+    if (!name || !name.trim()) return;
+    const currency=(prompt('Moneda: CUP, EUR o USD','CUP')||'CUP').toUpperCase();
+    if (!['CUP','EUR','USD'].includes(currency)) { alert('Moneda no válida.'); return; }
+    const target=prompt('Meta (opcional, en '+currency+'). Deja vacío si no tiene meta:','');
+    let meta=0;
+    if (target !== null && target.trim() !== '') {
+      const n=Number(target);
+      if (!Number.isFinite(n)||n<0) { alert('Meta no válida.'); return; }
+      meta=Math.round(n*100);
+    }
+    data.asignaciones.push({id:uuid(),nombre:name.trim(),moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:meta,fecha_objetivo:null,prioridad:'media',notas:'',creado_en:new Date().toISOString(),actualizado_en:new Date().toISOString()});
+    persist();
+  }
+  function bindActions() {
+    $('v2NewMovement').onclick=()=>openMovement();
+    $('v2NewAllocation').onclick=createAllocation;
+    $('v2MovementList').addEventListener('click',event=>{
+      const edit=event.target.closest('[data-v2-edit]');
+      const cancel=event.target.closest('[data-v2-cancel]');
+      const reverse=event.target.closest('[data-v2-reverse]');
+      if (edit) {
+        const m=data.movimientos.find(x=>x.id===edit.dataset.v2Edit);
+        if (m) openMovement(m);
+      } else if (cancel) {
+        const m=data.movimientos.find(x=>x.id===cancel.dataset.v2Cancel);
+        if (m && confirm('¿Anular «'+m.descripcion+'»? El movimiento se conservará en el historial y dejará de afectar los saldos.')) {
+          const reason=prompt('Motivo de anulación (opcional):','')||'';
+          try { data=window.FinanzasEngineV2.cancelMovement(data,m.id,reason); persist(); }
+          catch(error) { alert(error.message); }
+        }
+      } else if (reverse) {
+        const m=data.movimientos.find(x=>x.id===reverse.dataset.v2Reverse);
+        if (m && confirm('¿Registrar una reversión de «'+m.descripcion+'»? Se añadirá un contramovimiento, sin borrar el original.')) {
+          try { data=window.FinanzasEngineV2.reverseMovement(data,m.id,{id:uuid(),fecha:new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0')}); persist(); }
+          catch(error) { alert(error.message); }
+        }
+      }
+    });
+  }
+  window.initStageB = function () {
+    try {
+      data=window.FinanzasStorageV2.readCurrent();
+      if (!data) return;
+      bindActions();
+      render();
+    } catch(error) {
+      console.error('No se pudo cargar la vista financiera v2.0',error);
+      if (window.showToast) window.showToast('No se pudo cargar Cuentas y reservas: '+error.message);
+    }
+  };
+  window.refreshStageB = function () {
+    try { data=window.FinanzasStorageV2.readCurrent(); render(); }
+    catch(error) { console.error(error); }
+  };
+})();
