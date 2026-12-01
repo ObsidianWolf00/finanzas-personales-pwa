@@ -1,0 +1,64 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const stage=require('../stage-c-engine');
+const storage=require('../data-layer');
+const movement=require('../finance-engine');
+function config(){return {dias_cobro:{min:4,habitual:8,max:10},margen_pct:10,margen_prudente_pct:20,dias_prorroga:7,dias_laborales:[1,2,3,4,5],excepciones_laborales:[]};}
+function state(){return storage.baseState('2026-12-01');}
+test('la ventana de cobro usa el máximo del mes siguiente y cuenta ambos extremos',()=>{
+ const p={inicio:'2026-11-08',mes_cobro:'2026-11',cierre:null};
+ const result=stage.calculatePayWindow(p,'2026-12-01',config());
+ assert.equal(result.fecha_max,'2026-12-10');assert.equal(result.horizonte,'2026-12-10');assert.equal(result.dias_restantes,10);assert.equal(result.modo,'normal');
+});
+test('el modo prudente se activa después de la fecha máxima y mueve la prórroga día a día',()=>{
+ const p={inicio:'2026-11-08',mes_cobro:'2026-11',cierre:null};
+ const result=stage.calculatePayWindow(p,'2026-12-11',config());
+ assert.equal(result.modo,'prudente');assert.equal(result.horizonte,'2026-12-17');assert.equal(result.dias_restantes,7);assert.equal(result.margen_pct,20);
+});
+test('los días de cobro se validan y se ajustan al último día de febrero',()=>{
+ const c=config();c.dias_cobro={min:4,habitual:8,max:31};
+ assert.equal(stage.calculatePayWindow({mes_cobro:'2026-01'},'2026-02-01',c).fecha_max,'2026-02-28');
+ c.dias_cobro={min:10,habitual:8,max:20};assert.throws(()=>stage.validateConfig(c),/mínimo ≤ habitual/);
+});
+test('el mes sugerido pasa al siguiente desde el día 20, incluso al cambiar de año',()=>{
+ assert.equal(stage.suggestPayMonth('2026-12-20'),'2027-01');
+ assert.equal(stage.suggestPayMonth('2026-12-19'),'2026-12');
+});
+test('el calendario laboral aplica excepciones por rango y permite trabajar un sábado excepcional',()=>{
+ const c=config();
+ c.excepciones_laborales=[{fecha_inicio:'2026-12-21',fecha_fin:'2026-12-23',tipo:'no_trabajado'},{fecha_inicio:'2026-12-26',fecha_fin:'2026-12-26',tipo:'trabajado'}];
+ assert.equal(stage.isWorkingDay(c,'2026-12-22'),false);
+ assert.equal(stage.isWorkingDay(c,'2026-12-26'),true);
+ assert.equal(stage.isWorkingDay(c,'2026-12-28'),true);
+ assert.equal(stage.isWorkingDay(c,'2026-12-27'),false);
+});
+test('un cobro principal crea movimiento real y abre período sin inventar previsiones',()=>{
+ const s=state(),cash=s.cuentas.find(a=>a.id==='account-cash');
+ const result=stage.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',importe_minor:386000,cuenta_id:cash.id},movement);
+ assert.equal(result.state.movimientos.length,1);
+ assert.equal(result.state.movimientos[0].tipo,'ingreso');
+ assert.equal(result.state.movimientos[0].es_cobro_principal,true);
+ assert.equal(result.state.movimientos[0].importe_minor,386000);
+ assert.equal(result.state.periodos.length,1);
+ assert.equal(stage.currentPeriod(result.state).inicio,'2026-12-08');
+});
+test('un nuevo cobro cierra el período anterior con resumen y abre el siguiente',()=>{
+ let s=state();const cash=s.cuentas.find(a=>a.id==='account-cash');
+ s.periodos=[{id:'p1',inicio:'2026-11-08',mes_cobro:'2026-11',cierre:null}];
+ s.movimientos=[{id:'g1',tipo:'gasto',estado:'vigente',fecha:'2026-11-10',importe_minor:2500,categoria_id:s.categorias[0].id,naturaleza:'esencial'}];
+ const result=stage.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',importe_minor:400000,cuenta_id:cash.id},movement);
+ const closed=result.state.periodos.find(p=>p.id==='p1');
+ assert.equal(closed.cierre,'2026-12-08');assert.equal(closed.resumen.gastos_consumo_minor,2500);
+ assert.equal(result.state.periodos.length,2);assert.equal(stage.currentPeriod(result.state).mes_cobro,'2026-12');
+});
+test('no permite cobro duplicado en fecha, fecha no posterior o cuenta de otra moneda',()=>{
+ const s=state(),cash=s.cuentas.find(a=>a.id==='account-cash');
+ const once=stage.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',importe_minor:10000,cuenta_id:cash.id},movement).state;
+ assert.throws(()=>stage.registerPrimaryIncome(once,{fecha:'2026-12-08',mes_cobro:'2026-12',importe_minor:10000,cuenta_id:cash.id},movement),/Ya existe/);
+ once.periodos[0].inicio='2026-12-08';
+ assert.throws(()=>stage.registerPrimaryIncome(once,{fecha:'2026-12-08',mes_cobro:'2026-12',importe_minor:10000,cuenta_id:cash.id},movement),/posterior/);
+ assert.throws(()=>stage.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',importe_minor:10000,cuenta_id:'account-eur'},movement),/cuenta activa en CUP/);
+});
+test('una excepción laboral inválida no se guarda',()=>{
+ const c=config();assert.throws(()=>stage.addWorkException(c,{fecha_inicio:'2026-12-12',fecha_fin:'2026-12-10',tipo:'no_trabajado'}),/fin.*anterior/);
+});
