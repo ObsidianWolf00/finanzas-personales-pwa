@@ -331,6 +331,19 @@
     writeAtomic(migrated);
     return legacyView(migrated);
   }
+  function saveState(data) {
+    const current = readCurrent();
+    if (!data || data.schema_version !== SCHEMA_VERSION ||
+        !Array.isArray(data.cuentas) || !Array.isArray(data.asignaciones) ||
+        !Array.isArray(data.movimientos) || !Array.isArray(data.categorias) ||
+        !Array.isArray(data.deudas) || !Array.isArray(data.recurrentes) ||
+        !Array.isArray(data.periodos) || !Array.isArray(data.planes)) {
+      throw new Error('El estado financiero no tiene una estructura v2 válida. No se guardó ningún cambio.');
+    }
+    if (current && data === current) throw new Error('El estado no contiene cambios que guardar.');
+    writeAtomic(data);
+    return data;
+  }
   function saveLegacyState(legacy) {
     const current = readCurrent();
     const next = replaceFromLegacy(current, legacy);
@@ -412,7 +425,7 @@
   }
   const api = {
     SCHEMA_VERSION, KEYS, toMinor, fromMinor, baseState, migrateLegacy,
-    legacyView, loadLegacyState, saveLegacyState, createSnapshot,
+    legacyView, loadLegacyState, saveLegacyState, saveState, createSnapshot,
     exportBackup, validateBackup, importBackup, readCurrent, summarizeV2
   };
   root.FinanzasStorageV2 = api;
