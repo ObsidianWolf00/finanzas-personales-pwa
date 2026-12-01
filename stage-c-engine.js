@@ -53,6 +53,28 @@
     if(matches.length)return matches[matches.length-1].tipo==='trabajado';
     return (config.dias_laborales||[1,2,3,4,5]).includes(weekday(value));
   }
+  function getWorkCalendar(config,month){
+    if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(String(month||'')))throw new Error('El mes del calendario no es válido.');
+    validateConfig(config);
+    const [year,monthNumber]=month.split('-').map(Number);
+    const first=new Date(year,monthNumber-1,1);
+    const offset=(first.getDay()||7)-1;
+    const daysInMonth=new Date(year,monthNumber,0).getDate();
+    const cells=[];
+    let workingDays=0,workingExceptions=0,nonWorkingExceptions=0;
+    for(let index=0;index<42;index++){
+      const date=new Date(year,monthNumber-1,1-offset+index);
+      const value=dateString(date),inMonth=date.getMonth()===monthNumber-1;
+      const matches=(config.excepciones_laborales||[]).filter(ex=>value>=ex.fecha_inicio&&value<=ex.fecha_fin);
+      const exception=matches.length?matches[matches.length-1]:null;
+      const working=isWorkingDay(config,value);
+      if(inMonth&&working)workingDays++;
+      if(inMonth&&exception&&exception.tipo==='trabajado')workingExceptions++;
+      if(inMonth&&exception&&exception.tipo==='no_trabajado')nonWorkingExceptions++;
+      cells.push({fecha:value,dia:date.getDate(),inMonth,working,exception:exception?{tipo:exception.tipo,motivo:exception.motivo||''}:null});
+    }
+    return {mes:month,dias_laborales:workingDays,dias_no_laborales:daysInMonth-workingDays,excepciones_trabajadas:workingExceptions,excepciones_no_trabajadas:nonWorkingExceptions,days:cells};
+  }
   function suggestPayMonth(date){
     const {y,m,d}=parseDate(date);const ym=y+'-'+pad(m);
     return d>=20?monthAdd(ym,1):ym;
@@ -131,6 +153,6 @@
     const list=[...(config.excepciones_laborales||[])];if(!Number.isInteger(index)||index<0||index>=list.length)throw new Error('La excepción seleccionada ya no existe.');
     list.splice(index,1);return {...config,excepciones_laborales:list};
   }
-  root.FinanzasStageCEngine={parseDate,addDays,daysBetweenInclusive,monthAdd,monthDate,validateConfig,weekday,isWorkingDay,suggestPayMonth,calculatePayWindow,currentPeriod,summarizePeriod,registerPrimaryIncome,initializePeriod,addWorkException,removeWorkException,DAYS};
+  root.FinanzasStageCEngine={parseDate,addDays,daysBetweenInclusive,monthAdd,monthDate,validateConfig,weekday,isWorkingDay,suggestPayMonth,calculatePayWindow,currentPeriod,summarizePeriod,registerPrimaryIncome,initializePeriod,addWorkException,removeWorkException,getWorkCalendar,DAYS};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.FinanzasStageCEngine;
 })(typeof window!=='undefined'?window:globalThis);
