@@ -116,7 +116,7 @@
     if(currentPeriod(state))throw new Error('Ya existe un período financiero abierto.');
     const inicio=details.inicio;parseDate(inicio);
     const month=details.mes_cobro;
-    if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(String(month||'')))throw new Error('Confirma el mes al que corresponde el último cobro.');
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month||'')))throw new Error('Confirma el mes al que corresponde el último cobro.');
     const id=details.id||(root.crypto?.randomUUID?root.crypto.randomUUID():'period-'+Date.now());
     const period={id,inicio,mes_cobro:month,cierre:null,resumen:null,origen:'inicio_confirmado',creado_en:new Date().toISOString(),actualizado_en:new Date().toISOString()};
     return {...state,periodos:[...(state.periodos||[]),period],metadatos:{...(state.metadatos||{}),periodo_inicial_pendiente:null}};
