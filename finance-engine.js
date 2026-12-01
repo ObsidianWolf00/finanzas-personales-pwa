@@ -39,6 +39,11 @@
   function validateMovement(state, m, options = {}) {
     if (!m || typeof m !== 'object' || !ACCOUNT_TYPES.has(m.tipo)) throw new Error('Tipo de movimiento no reconocido.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(m.fecha || '')) throw new Error('La fecha debe tener formato AAAA-MM-DD.');
+    const [year, month, day] = m.fecha.split('-').map(Number);
+    const dateCheck = new Date(year, month - 1, day);
+    if (dateCheck.getFullYear() !== year || dateCheck.getMonth() !== month - 1 || dateCheck.getDate() !== day) {
+      throw new Error('La fecha del movimiento no existe en el calendario.');
+    }
     if (!CURRENCIES.includes(m.moneda)) throw new Error('Moneda no admitida.');
     if (typeof m.descripcion !== 'string' || !m.descripcion.trim()) throw new Error('El movimiento necesita una descripción.');
     if (!['vigente', 'anulado'].includes(m.estado || 'vigente')) throw new Error('Estado de movimiento no válido.');
