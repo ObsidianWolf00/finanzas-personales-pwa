@@ -44,3 +44,9 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - El historial nuevo permite editar campos admitidos con registro de cambios, anular movimientos sin borrarlos y crear reversiones vinculadas.
 - Se incorpora una función de persistencia v2 que escribe el estado completo mediante el mecanismo atómico existente. La interfaz heredada se refresca después de las operaciones v2 y conserva sus datos mediante el adaptador de compatibilidad.
 - La interfaz actual de la etapa B es una integración inicial: no se considera terminada hasta probar en dispositivo todos los tipos de movimiento, los flujos de edición/anulación/reversión y los casos de conciliación, cambio de moneda y reservas.
+
+- El adaptador de compatibilidad se ajustó para que, al guardar desde pantallas antiguas, restaure los movimientos y asignaciones v2 originales en lugar de conservar sus representaciones heredadas genéricas. Se añadió una prueba de regresión.
+- Los movimientos nuevos validan fecha de calendario, categoría y naturaleza del gasto, subtipo de ingreso, persona del adelanto, monedas y límites de asignaciones. Los pagos de deuda solo pueden vincularse a deudas reales u obligaciones confirmadas.
+- Los gastos pueden registrar precio original y descuento sin alterar el importe realmente pagado. El adelanto nuevo genera una cuenta por cobrar igual al importe entregado; las recuperaciones se vinculan al adelanto original.
+- La pantalla Inicio ahora deriva dinero operativo, reservado, saldo total y patrimonio neto desde el motor v2, y muestra por separado CUP, EUR y USD.
+- La versión de prueba para instalación sobre v0.2.0-alpha.1 se prepara como v0.2.0-alpha.2, con versionCode Android 9. No instalar hasta que la compilación más reciente termine correctamente.
