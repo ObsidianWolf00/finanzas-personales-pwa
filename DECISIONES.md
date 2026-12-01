@@ -95,3 +95,14 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Se prepara la versión instalable `0.2.0-alpha.5` con Android `versionCode 12`. La instalación de prueba debe realizarse encima de alpha.4, sin desinstalar ni borrar datos.
 
 - El módulo de cobro/calendario y el service worker se incluyen explícitamente en `www/` durante `prepare-web.mjs`; de lo contrario, el HTML podría referenciar archivos ausentes en el APK. La caché offline se invalida con `finanzas-pwa-v8`.
+
+
+## 2026-12-01 — Calendario laboral mensual (continuación de la etapa C)
+
+- Se incorpora una vista mensual navegable, de lunes a domingo, que distingue jornadas habituales, días no laborales y excepciones trabajadas/no trabajadas.
+- Al seleccionar una fecha se muestra si se considera laborable y, cuando corresponda, el motivo de la excepción efectiva. Si varias excepciones cubren una fecha, se mantiene la regla ya definida: prevalece la última registrada.
+- El resumen mensual cuenta las jornadas laborables resultantes de combinar los días habituales y las excepciones; no presupone que todos los días de lunes a viernes se trabajen.
+- Se aclaran las etiquetas del campo `mes_cobro`: indican el mes natural en que se recibió el cobro, no el mes de trabajo al que corresponde el salario.
+- Esta vista no crea movimientos, no modifica saldos y todavía no calcula importes de gastos. Su utilidad funcional completa se integra en la etapa D, cuando las ocurrencias de los gastos recurrentes con frecuencia laboral se calculen usando `isWorkingDay`, según las secciones 7.2 y 7.5 de la especificación v2.0.
+- Se agregan pruebas del calendario mensual, conteo de jornadas y aplicación de excepciones.
+- Se prepara `0.2.0-alpha.6`, Android `versionCode 13`, y se invalida la caché offline con `finanzas-pwa-v9`.
