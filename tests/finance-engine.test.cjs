@@ -235,3 +235,28 @@ test('rechaza un tipo de movimiento desconocido en el cálculo de saldos', () =>
   state.movimientos.push({id:'unknown',tipo:'tipo_inventado',estado:'vigente'});
   assert.throws(()=>engine.calculateBalances(state),/tipo de movimiento no reconocido/);
 });
+
+test('anular y editar movimientos migrados conserva el nuevo estado y el historial al guardar desde la interfaz antigua', () => {
+  const local = new Map();
+  global.localStorage = {
+    getItem(key) { return local.has(key) ? local.get(key) : null; },
+    setItem(key,value) { local.set(key,String(value)); },
+    removeItem(key) { local.delete(key); }
+  };
+  const legacy = {
+    version:1, opening:{cash:100,card:0,eur:0},
+    transactions:[
+      {id:'legacy-expense',type:'expense',date:'2026-11-01',concept:'Gasto antiguo',amount:10,currency:'CUP',account:'cash',category:'Alimentación'},
+      {id:'legacy-income',type:'income',date:'2026-11-02',concept:'Ingreso antiguo',amount:50,currency:'CUP',account:'cash'}
+    ],goals:[],planInputs:{income:'',obligations:0}
+  };
+  const state=storage.migrateLegacy(legacy,{today:'2026-12-01'});
+  let changed=engine.cancelMovement(state,'legacy-expense','Duplicado');
+  changed=engine.editMovement(changed,'legacy-income',{descripcion:'Ingreso corregido'});
+  storage.saveState(changed);
+  storage.saveLegacyState(storage.legacyView(changed));
+  const persisted=storage.readCurrent();
+  assert.equal(persisted.movimientos.find(m=>m.id==='legacy-expense').estado,'anulado');
+  assert.equal(persisted.movimientos.find(m=>m.id==='legacy-income').descripcion,'Ingreso corregido');
+  assert.equal(persisted.movimientos.find(m=>m.id==='legacy-income').historial_cambios.length,1);
+});
