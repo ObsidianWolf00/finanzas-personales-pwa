@@ -91,7 +91,7 @@
 
     <section id="view-recurrentes" class="view hidden">
       <div class="section-head"><div><div class="eyebrow">CALENDARIO DE GASTOS</div><h2>Gastos recurrentes</h2></div></div>
-      <div class="note-card"><strong>Sección en desarrollo</strong><p>Aquí se administrarán gastos periódicos, sus ocurrencias, estados y comparación entre importes previstos y reales. La aplicación no generará gastos automáticamente.</p></div>
+      <div id="stageDRecurringApp"></div>
       <button class="button button-outline" data-goto="mas">Volver a Más</button>
     </section>
 
@@ -118,7 +118,7 @@
       <div class="panel"><h3>Copia de seguridad</h3><p class="muted">Exporta todos tus movimientos, cuentas y objetivos en un archivo JSON. Guárdalo en un lugar seguro.</p><div class="button-row"><button id="exportBtn" class="button button-primary">Exportar copia</button><label class="button button-outline file-button">Importar copia<input id="importFile" type="file" accept="application/json"></label></div></div>
       <div class="panel"><h3>Restablecer datos</h3><p class="muted">Puedes volver a los datos iniciales importados. Esta acción elimina los cambios hechos en este dispositivo.</p><button id="resetBtn" class="button button-danger">Restaurar datos iniciales</button></div>
       <p class="privacy">Los datos se guardan localmente en este dispositivo. Esta versión no envía tus movimientos a ningún servidor.</p>
-      <p class="app-version">Finanzas personales · v0.2.0-alpha.5</p>
+      <p class="app-version">Finanzas personales · v0.2.0-alpha.7</p>
     </section>
   </main>
 
@@ -156,6 +156,8 @@
   <script src="stage-b-ui.js"></script>
   <script src="stage-c-engine.js"></script>
   <script src="stage-c-ui.js"></script>
+  <script src="stage-d-engine.js"></script>
+  <script src="stage-d-ui.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
