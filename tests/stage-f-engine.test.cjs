@@ -72,3 +72,20 @@ test('archivar un objetivo cancelado sin saldo conserva el historial',()=>{
  assert.equal(archived.asignaciones.find(x=>x.id==='goal-trip').estado,'archivada');
  assert.equal(archived.movimientos.length,s.movimientos.length+1);
 });
+
+test('sincroniza como cumplido un objetivo cuyo saldo alcanza la meta',()=>{
+ const s=fixture();
+ const next=stageF.syncGoalCompletion(s);
+ assert.equal(next.asignaciones.find(x=>x.id==='goal-trip').estado,'cumplida');
+ assert.equal(next.movimientos.length,s.movimientos.length);
+});
+test('no modifica objetivos que no alcanzan su meta ni crea escrituras innecesarias',()=>{
+ const s=fixture();
+ s.asignaciones=s.asignaciones.map(x=>x.id==='goal-trip'?{...x,meta_minor:50000}:x);
+ assert.equal(stageF.syncGoalCompletion(s),s);
+});
+test('rechaza reasignar a un objetivo de otra moneda',()=>{
+ const s=fixture();
+ s.asignaciones.push({id:'goal-eur',nombre:'Viaje EUR',tipo:'objetivo',moneda:'EUR',estado:'activa',meta_minor:10000});
+ assert.throws(()=>stageF.cancelGoal(s,'goal-trip','objetivo',{target_id:'goal-eur'}),/monedas distintas/);
+});
