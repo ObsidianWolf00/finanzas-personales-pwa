@@ -1,6 +1,6 @@
 // D2 — motor de deudas y obligaciones
 const test=require('node:test');const assert=require('node:assert/strict');
-const storage=require('../data-layer.js');require('../finance-engine.js');const debtEngine=require('../stage-d-debt-engine.js');
+const storage=require('../data-layer.js');const finance=require('../finance-engine.js');const debtEngine=require('../stage-d-debt-engine.js');
 function fixture(){const s=storage.baseState('2026-12-01');s.cuentas[0].saldo_inicial_minor=100000;return s}
 function debt(fields={}){return {id:'debt-1',acreedor:'Acreedor de prueba',tipo:'deuda_real',moneda:'CUP',importe_original_minor:10000,fecha_registro:'2026-12-01',fecha_limite:'2026-12-20',prioridad:'media',cuota_minor:2000,cuota_frecuencia:'mensual',cuota_proxima_fecha:'2026-12-10',notas:'',...fields}}
 function addDebt(s,fields={}){return debtEngine.saveDebt(s,debt(fields))}
@@ -37,7 +37,7 @@ test('bloquea pagos superiores al saldo pendiente y pagos en otra moneda',()=>{
 });
 test('compromete el saldo completo si es urgente y solo cuotas si no lo es',()=>{
  let s=addDebt(fixture(),{fecha_limite:'2026-12-20',cuota_proxima_fecha:'2026-12-05'});
- assert.equal(debtEngine.commitments(s,'2026-12-02','2026-12-10').total_minor,4000);
+ assert.equal(debtEngine.commitments(s,'2026-12-02','2026-12-10').total_minor,2000);
  s.deudas[0]={...s.deudas[0],fecha_limite:'2026-12-10'};
  assert.equal(debtEngine.commitments(s,'2026-12-02','2026-12-10').total_minor,10000);
 });
