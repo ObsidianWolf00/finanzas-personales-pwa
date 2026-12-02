@@ -20,13 +20,13 @@ test('una cuota parcial pide confirmación y solo avanza si el usuario la acepta
  assert.equal(pending.requires_installment_confirmation,true);
  s=debtEngine.registerPayment(s,'debt-1',{id:'p1',fecha:'2026-12-02',importe_minor:1000,cuenta_id:'account-cash',cuenta_como_cuota:false});
  assert.equal(s.deudas[0].cuota_proxima_fecha,'2026-12-10');
- s=debtEngine.registerPayment(s,'debt-1',{id:'p2',fecha:'2026-12-03',importe_minor:1000,cuenta_id:'account-cash',cuenta_como_cuota:true});
+ s=debtEngine.registerPayment(s,'debt-1',{id:'p2',fecha:'2026-12-03',hoy:'2026-12-03',importe_minor:1000,cuenta_id:'account-cash',cuenta_como_cuota:true});
  assert.equal(s.deudas[0].cuota_proxima_fecha,'2027-01-10');
  s=finance.cancelMovement(s,'p2','Prueba');
  assert.equal(s.deudas[0].cuota_proxima_fecha,'2026-12-10');
 });
 test('un pago igual o superior a la cuota avanza automáticamente',()=>{
- let s=addDebt(fixture());s=debtEngine.registerPayment(s,'debt-1',{id:'p1',fecha:'2026-12-10',importe_minor:2500,cuenta_id:'account-cash'});
+ let s=addDebt(fixture());s=debtEngine.registerPayment(s,'debt-1',{id:'p1',fecha:'2026-12-10',hoy:'2026-12-10',importe_minor:2500,cuenta_id:'account-cash'});
  assert.equal(s.deudas[0].cuota_proxima_fecha,'2027-01-10');
 });
 test('bloquea pagos superiores al saldo pendiente y pagos en otra moneda',()=>{
@@ -69,7 +69,12 @@ test('edición no permite reducir el importe por debajo de lo ya pagado',()=>{
 });
 
 test('protege la programación de cuotas ante edición o reversión del pago',()=>{
- let s=addDebt(fixture());s=debtEngine.registerPayment(s,'debt-1',{id:'p1',fecha:'2026-12-10',importe_minor:2000,cuenta_id:'account-cash'});
+ let s=addDebt(fixture());s=debtEngine.registerPayment(s,'debt-1',{id:'p1',fecha:'2026-12-10',hoy:'2026-12-10',importe_minor:2000,cuenta_id:'account-cash'});
  assert.throws(()=>finance.reverseMovement(s,'p1',{id:'rev1'}),/Anula el pago/);
  assert.throws(()=>finance.editMovement(s,'p1',{importe_minor:1500}),/Anula el pago/);
+});
+
+test('no permite registrar pagos de deuda con fecha futura',()=>{
+ let s=addDebt(fixture());
+ assert.throws(()=>debtEngine.registerPayment(s,'debt-1',{id:'future',fecha:'2026-12-03',hoy:'2026-12-02',importe_minor:1000,cuenta_id:'account-cash'}),/todavía no has realizado/);
 });
