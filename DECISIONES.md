@@ -127,3 +127,12 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Se corrige el orden de inicialización en `stage-c-ui.js`: la función de fecha local se declara antes de calcular el mes y día seleccionados al cargar el módulo. El orden anterior provocaba un `ReferenceError` durante la evaluación del script y dejaba vacía la pantalla completa.
 - Se incrementa la versión a `0.2.0-alpha.8`, Android `versionCode 15`, y se invalida la caché offline con `finanzas-pwa-v11` para asegurar que la APK use los recursos corregidos.
 - El cambio no modifica el esquema, movimientos, períodos, cuentas, saldos ni copias existentes.
+
+
+## 2026-12-02 — Auditoría y correcciones de recurrentes (D1)
+
+- La revisión de la implementación D1 encontró que el formulario guardaba y validaba `dia_semana`, pero el cálculo semanal avanzaba únicamente siete días desde `proxima_fecha`. Ahora las ocurrencias semanales se alinean con el día configurado, a partir de la fecha inicial; los pagos avanzan desde la ocurrencia calculada.
+- Se incorpora la operación `linkExistingPayment` para vincular a un recurrente un gasto vigente ya registrado, sin duplicar el movimiento. Se exige que sea un gasto no anulado, no vinculado previamente y de la misma moneda. En frecuencias no diarias se conserva la fecha previa y la ocurrencia cubierta para que la anulación restaure la programación.
+- La pantalla de recurrentes incorpora filtros por estado y una sección explícita «Vencidos sin confirmar», con las acciones registrar pago, vincular gasto existente, omitir esta vez y pausar. Las ocurrencias siguen siendo derivadas y no crean gastos automáticamente.
+- La navegación inferior adopta las etiquetas «Inicio», «Movimientos», «Plan», «Dinero» y «Más», de acuerdo con el diseño de interfaz v1.0. Los identificadores internos de vistas se conservan para no alterar rutas ni datos.
+- Se agregan pruebas para la alineación semanal, el avance de fecha y la vinculación/anulación de gastos existentes. La auditoría de D1 continúa pendiente de ejecutar la suite completa y probar los flujos en Android antes de declarar terminada esta subetapa.
