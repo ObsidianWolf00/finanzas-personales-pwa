@@ -1,9 +1,15 @@
+# D2 — motor de deudas y obligaciones
 const test=require('node:test');const assert=require('node:assert/strict');
-const storage=require('../data-layer.js');const finance=require('../finance-engine.js');const debtEngine=require('../stage-d-debt-engine.js');
+const storage=require('../data-layer.js');require('../finance-engine.js');const debtEngine=require('../stage-d-debt-engine.js');
 function fixture(){const s=storage.baseState('2026-12-01');s.cuentas[0].saldo_inicial_minor=100000;return s}
 function debt(fields={}){return {id:'debt-1',acreedor:'Acreedor de prueba',tipo:'deuda_real',moneda:'CUP',importe_original_minor:10000,fecha_registro:'2026-12-01',fecha_limite:'2026-12-20',prioridad:'media',cuota_minor:2000,cuota_frecuencia:'mensual',cuota_proxima_fecha:'2026-12-10',notas:'',...fields}}
 function addDebt(s,fields={}){return debtEngine.saveDebt(s,debt(fields))}
-test('calcula saldo y estado derivados sin guardar saldada como estado persistente',()=>{
+test('valida datos obligatorios y cuota',()=>{
+ const s=fixture();assert.throws(()=>debtEngine.saveDebt(s,debt({acreedor:''})),/acreedor/);
+ assert.throws(()=>debtEngine.saveDebt(s,debt({moneda:'GBP'})),/moneda/);
+ assert.throws(()=>debtEngine.saveDebt(s,debt({cuota_frecuencia:'cada_n_dias',cuota_n_dias:0})),/intervalo/);
+});
+test('calcula saldo y estado derivados a partir de pagos reales',()=>{
  let s=addDebt(fixture());s=debtEngine.registerPayment(s,'debt-1',{id:'p1',fecha:'2026-12-02',importe_minor:3000,cuenta_id:'account-cash'});
  const d=debtEngine.deriveDebt(s,s.deudas[0],'2026-12-02','2026-12-10');
  assert.equal(d.saldo_pendiente_minor,7000);assert.equal(d.total_pagado_minor,3000);assert.equal(d.estado_derivado,'parcial');
@@ -50,10 +56,10 @@ test('la cuota mensual conserva el día ancla al pasar por febrero',()=>{
 test('condonar exige motivo y excluye el saldo restante del patrimonio',()=>{
  let s=addDebt(fixture());
  assert.throws(()=>debtEngine.cancelDebt(s,'debt-1',''),/motivo/);
- const before=finance.calculateBalances(s).patrimonio_neto.CUP;
+ const before=require('../finance-engine.js').calculateBalances(s).patrimonio_neto.CUP;
  s=debtEngine.cancelDebt(s,'debt-1','Condonación acordada');
  assert.equal(s.deudas[0].estado,'cancelada');
- assert.equal(finance.calculateBalances(s).patrimonio_neto.CUP,before+10000);
+ assert.equal(require('../finance-engine.js').calculateBalances(s).patrimonio_neto.CUP,before+10000);
 });
 test('edición no permite reducir el importe por debajo de lo ya pagado',()=>{
  let s=addDebt(fixture());s=debtEngine.registerPayment(s,'debt-1',{id:'p1',fecha:'2026-12-02',importe_minor:4000,cuenta_id:'account-cash'});
