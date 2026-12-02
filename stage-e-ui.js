@@ -126,8 +126,9 @@ function renderDistribution(el,tabs){
  if(hasDecision&&!proposal){
   const saved=data.planes.filter(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id).at(-1);
   const debts=(saved.lineas||[]).filter(x=>x.destino==='pago_deuda').map(x=>{const d=data.deudas.find(y=>y.id===x.referencia_id);if(!d)return '';const outstanding=root.FinanzasEngineV2.debtOutstanding(data,d.id);const paid=saved.pagos_deuda_minor?.[d.id]||0;const amount=Math.min(outstanding,Math.max(0,x.importe_minor-paid));return amount>0?'<div class="e-due-row"><strong>'+esc(d.acreedor)+'</strong><span>Pago sugerido</span><b>'+money(amount)+'</b><button class="button button-outline" data-e-pay-debt="'+d.id+'" data-e-pay-amount="'+amount+'" data-e-plan-id="'+saved.id+'">Registrar pago</button></div>':''}).join('');
-  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Decisión registrada</h3><p>Ya registraste la decisión «'+esc(saved.decision)+'» para este período. No repetiremos la propuesta automáticamente.</p>'+(debts?'<h4>Pagos de deuda pendientes de confirmar</h4><p class="muted">No se ha pagado ninguna deuda automáticamente. Registra solo los pagos que decidas realizar.</p>'+debts:'')+'</article>';
+  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Decisión registrada</h3><p>Ya registraste la decisión «'+esc(saved.decision)+'» para este período. No repetiremos la propuesta automáticamente, pero puedes solicitar otra a demanda.</p>'+(debts?'<h4>Pagos de deuda pendientes de confirmar</h4><p class="muted">No se ha pagado ninguna deuda automáticamente. Registra solo los pagos que decidas realizar.</p>'+debts:'')+'<button class="button button-outline" id="eReplan">Preparar otra propuesta</button></article>';
   el.querySelectorAll('[data-e-pay-debt]').forEach(b=>b.onclick=()=>paySuggestedDebt(b.dataset.ePayDebt,Number(b.dataset.ePayAmount),b.dataset.ePlanId));
+  $('eReplan').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderPlan()}catch(e){root.alert(e.message)}};
   return;
  }
  if(!proposal){
