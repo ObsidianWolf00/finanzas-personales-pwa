@@ -55,10 +55,8 @@ function renderPlan(){
  const el=$('stageEPlan'),rec=$('stageDRecurringApp');if(!el||!plan)return;
  const tabs='<div class="e-tabs">'+[['presupuesto','Presupuesto'],['recurrentes','Recurrentes'],['reparto','Reparto']].map(([v,l])=>'<button class="e-tab '+(tab===v?'active':'')+'" data-e-tab="'+v+'">'+l+'</button>').join('')+'</div>';
  if(tab==='recurrentes'){
-  el.classList.add('hidden');if(rec)rec.classList.remove('hidden');
-  root.refreshStageD?.();
-  el.parentElement.querySelectorAll('[data-e-tab]').forEach(b=>b.classList.toggle('active',b.dataset.eTab===tab));
-  return;
+  el.classList.remove('hidden');el.innerHTML=tabs;if(rec)rec.classList.remove('hidden');
+  bindTabs(el);root.refreshStageD?.();return;
  }
  if(rec)rec.classList.add('hidden');el.classList.remove('hidden');
  if(!plan.configurado){
@@ -99,7 +97,10 @@ function renderDistribution(el,tabs){
  }
  if(hasDecision&&!proposal){
   const saved=data.planes.filter(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id).at(-1);
-  el.innerHTML=tabs+'<article class="e-card"><h3>Decisión registrada</h3><p>Ya registraste la decisión «'+esc(saved.decision)+'» para este período. No repetiremos la propuesta automáticamente.</p></article>';return;
+  const debts=(saved.lineas||[]).filter(x=>x.destino==='pago_deuda').map(x=>{const d=data.deudas.find(y=>y.id===x.referencia_id);if(!d)return '';const outstanding=root.FinanzasEngineV2.debtOutstanding(data,d.id);const amount=Math.min(outstanding,x.importe_minor);return amount>0?'<div class="e-due-row"><strong>'+esc(d.acreedor)+'</strong><span>Pago sugerido</span><b>'+money(amount)+'</b><button class="button button-outline" data-e-pay-debt="'+d.id+'" data-e-pay-amount="'+amount+'">Registrar pago</button></div>':''}).join('');
+  el.innerHTML=tabs+'<article class="e-card"><h3>Decisión registrada</h3><p>Ya registraste la decisión «'+esc(saved.decision)+'» para este período. No repetiremos la propuesta automáticamente.</p>'+(debts?'<h4>Pagos de deuda pendientes de confirmar</h4><p class="muted">No se ha pagado ninguna deuda automáticamente. Registra solo los pagos que decidas realizar.</p>'+debts:'')+'</article>';
+  el.querySelectorAll('[data-e-pay-debt]').forEach(b=>b.onclick=()=>paySuggestedDebt(b.dataset.ePayDebt,Number(b.dataset.ePayAmount)));
+  return;
  }
  if(!proposal){
   el.innerHTML=tabs+'<article class="e-card"><h3>Planificar reparto</h3><p>El dinero flexible después de compromisos y margen es '+money(plan.dinero_flexible_minor)+'. Puedes generar una propuesta de aportaciones voluntarias y pagos de deuda. Nada se ejecuta sin tu confirmación.</p><button class="button button-primary" id="eCreateProposal">Preparar propuesta</button></article>';
