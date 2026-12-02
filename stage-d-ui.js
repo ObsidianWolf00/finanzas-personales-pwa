@@ -21,6 +21,8 @@ function evaluateForm(){
   const monthly=money(result.importe_mensualizado_minor,'CUP');
   let details='<p><strong>Coste mensualizado:</strong> '+monthly+'</p>';
   if(!cap.datos_insuficientes)details+='<p><strong>Ingreso conservador:</strong> '+money(cap.ingreso_conservador_minor,'CUP')+' · <strong>Compromisos y margen:</strong> '+money(cap.comprometido_mensual_minor+cap.margen_minor,'CUP')+' · <strong>Holgura tras este gasto:</strong> '+money(result.holgura_minor,'CUP')+'</p>';
+  if(result.dinero_flexible_actual_minor!==null)details+='<p><strong>Dinero flexible actual:</strong> '+money(result.dinero_flexible_actual_minor,'CUP')+' · <strong>Primer pago:</strong> '+money(result.primer_pago_minor||candidate.importe_minor,'CUP')+'</p>';
+  details+='<p><strong>Fondo de emergencia:</strong> '+money(result.fondo_emergencia.saldo_minor,'CUP')+' · <strong>Hito de un mes:</strong> '+money(result.fondo_emergencia.gasto_esencial_mensual_minor,'CUP')+'</p>';
   if(result.simulacion_retraso?.plan)details+='<p><strong>Simulación de retraso:</strong> hasta '+esc(result.simulacion_retraso.horizonte)+', dinero flexible '+money(result.simulacion_retraso.plan.dinero_flexible_minor,'CUP')+' y límite diario '+money(result.simulacion_retraso.plan.limite_diario_minor,'CUP')+'.</p>';
   else if(result.simulacion_retraso?.error)details+='<p>'+esc(result.simulacion_retraso.error)+'</p>';
   details+='<p class="muted">La evaluación no activa el gasto ni modifica tus datos. Comprueba también el primer pago y el fondo de emergencia antes de decidir.</p>';
