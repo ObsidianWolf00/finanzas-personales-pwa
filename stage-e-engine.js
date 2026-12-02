@@ -91,14 +91,14 @@ function evaluateRecurringCandidate(state,candidate,today,existingPlan){
  assertState(state);parse(today);
  if(!candidate||candidate.moneda!=='CUP')throw new Error('La evaluación de nuevos gastos recurrentes solo admite CUP.');
  const capacity=monthlyCapacity(state),plan=existingPlan||calculatePlan(state,today),monthly=root.FinanzasStageDEngine.monthlyEstimate(candidate,state.config||{}),fund=plan.fondo_emergencia||emergencyFund(state,plan.balances||root.FinanzasEngineV2.calculateBalances(state));
- if(capacity.datos_insuficientes)return {estado:'datos_insuficientes',capacidad:capacity,importe_mensualizado_minor:monthly,holgura_minor:null,fondo_emergencia:fund,simulacion_retraso:null};
+ if(capacity.datos_insuficientes)return {estado:'datos_insuficientes',capacidad:capacity,importe_mensualizado_minor:monthly,holgura_minor:null,fondo_emergencia:fund,dinero_flexible_actual_minor:plan.configurado?plan.dinero_flexible_minor:null,simulacion_retraso:null};
  const holgura=capacity.capacidad_mensual_minor-monthly;
  let status='con_cautela';
  if(holgura<0)status='no';
  else if(holgura>=Math.ceil(capacity.ingreso_conservador_minor*0.10)&&plan.configurado&&plan.dinero_flexible_minor>=candidate.importe_minor&&(candidate.naturaleza==='esencial'||(fund.gasto_esencial_mensual_minor>0&&fund.saldo_minor>=fund.gasto_esencial_mensual_minor)))status='si';
  let simulation=null;
  if(plan.configurado){try{simulation=simulateDelay(state,today,state.config?.dias_prorroga??7)}catch(error){simulation={error:error.message}}}
- return {estado:status,capacidad:capacity,importe_mensualizado_minor:monthly,primer_pago_minor:candidate.importe_minor,holgura_minor:holgura,fondo_emergencia:fund,simulacion_retraso:simulation};
+ return {estado:status,capacidad:capacity,importe_mensualizado_minor:monthly,primer_pago_minor:candidate.importe_minor,holgura_minor:holgura,fondo_emergencia:fund,dinero_flexible_actual_minor:plan.configurado?plan.dinero_flexible_minor:null,simulacion_retraso:simulation};
 }
 function calculatePlan(state,today,options={}){
  assertState(state);parse(today);
