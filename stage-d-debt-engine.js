@@ -14,7 +14,7 @@ function parseDate(s){
 }
 function formatDate(d){return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
 function addDays(s,n){const d=parseDate(s);d.setUTCDate(d.getUTCDate()+n);return formatDate(d)}
-function addMonths(s,n){const d=parseDate(s),day=d.getUTCDate(),first=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n,1)),last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();return formatDate(new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),Math.min(day,last))))}
+function addMonths(s,n,anchorDay){const d=parseDate(s),day=anchorDay||d.getUTCDate(),first=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n,1)),last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();return formatDate(new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),Math.min(day,last))))}
 function validateDebt(state,debt){
  if(!debt||typeof debt!=='object')throw new Error('Los datos de la deuda no son válidos.');
  if(!String(debt.acreedor||'').trim())throw new Error('Indica el acreedor.');
@@ -29,12 +29,14 @@ function validateDebt(state,debt){
   if(!FREQUENCIES.has(debt.cuota_frecuencia))throw new Error('Selecciona la frecuencia de la cuota.');
   parseDate(debt.cuota_proxima_fecha);
   if(debt.cuota_frecuencia==='cada_n_dias'&&(!Number.isInteger(debt.cuota_n_dias)||debt.cuota_n_dias<1||debt.cuota_n_dias>365))throw new Error('El intervalo de la cuota debe estar entre 1 y 365 días.');
+  if(debt.cuota_frecuencia==='mensual'&&debt.cuota_dia_mes!=null&&(!Number.isInteger(debt.cuota_dia_mes)||debt.cuota_dia_mes<1||debt.cuota_dia_mes>31))throw new Error('El día mensual de la cuota no es válido.');
  }else if(debt.cuota_frecuencia||debt.cuota_proxima_fecha||debt.cuota_n_dias)throw new Error('Completa el importe de la cuota o elimina sus datos de frecuencia.');
  return true;
 }
 function saveDebt(state,debt){
  validateDebt(state,debt);
  const list=state.deudas||[],index=list.findIndex(x=>x.id===debt.id);
+ if(debt.cuota_minor&&debt.cuota_frecuencia==='mensual'&&!debt.cuota_dia_mes)debt={...debt,cuota_dia_mes:parseDate(debt.cuota_proxima_fecha).getUTCDate()};
  if(index>=0){
   const old=list[index];
   if(old.estado==='cancelada')throw new Error('Una deuda cancelada no se puede editar.');
@@ -53,20 +55,20 @@ function deriveDebt(state,debt,today,horizon){
  const informational=debt.tipo==='compromiso_condicionado';
  const overdue=!informational&&outstanding>0&&Boolean(debt.fecha_limite)&&debt.fecha_limite<today;
  const urgent=!informational&&outstanding>0&&Boolean(debt.fecha_limite)&&debt.fecha_limite<=horizon;
- const nextInstallments=debt.cuota_minor&&!informational&&!['cancelada','saldada'].includes(status)?installmentDates(debt,today,horizon):[];
+ const nextInstallments=debt.cuota_minor&&!informational&&!['cancelada','saldada'].includes(status)?installmentDates(debt,today,horizon,outstanding):[];
  return {...debt,saldo_pendiente_minor:outstanding,total_pagado_minor:paid,estado_derivado:status,vencida:overdue,urgente:urgent,informativo:informational,proximas_cuotas:nextInstallments};
 }
-function installmentDates(debt,today,horizon){
+function installmentDates(debt,today,horizon,outstanding){
  if(!debt.cuota_minor||!debt.cuota_proxima_fecha)return [];
  const out=[];let date=debt.cuota_proxima_fecha,guard=0;
  while(date<=horizon&&guard++<500){
-  if(date>=today)out.push({fecha:date,importe_minor:Math.min(debt.cuota_minor,root.FinanzasEngineV2.debtOutstanding({deudas:[debt],movimientos:[]},debt.id))});
-  date=debt.cuota_frecuencia==='mensual'?addMonths(date,1):addDays(date,debt.cuota_n_dias);
+  if(date>=today)out.push({fecha:date,importe_minor:Math.min(debt.cuota_minor,outstanding)});
+  date=debt.cuota_frecuencia==='mensual'?addMonths(date,1,debt.cuota_dia_mes):addDays(date,debt.cuota_n_dias);
  }
  return out;
 }
 function nextInstallmentDate(debt,date){
- return debt.cuota_frecuencia==='mensual'?addMonths(date,1):addDays(date,debt.cuota_n_dias);
+ return debt.cuota_frecuencia==='mensual'?addMonths(date,1,debt.cuota_dia_mes):addDays(date,debt.cuota_n_dias);
 }
 function cancelDebt(state,id,reason){
  const debt=(state.deudas||[]).find(x=>x.id===id);
