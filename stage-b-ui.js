@@ -75,9 +75,9 @@
       const reached=a.meta_minor>0&&balance>=a.meta_minor;
       const status=reached&&a.estado==='activa'?'Meta alcanzada':({activa:'Activo',pausada:'Pausado',cumplida:'Cumplido',cancelada:'Cancelado'}[a.estado]||a.estado);
       const pct=a.meta_minor?Math.min(100,100*balance/a.meta_minor):0;
-      const actions=a.estado==='cancelada'
-        ? (balance===0?'<button class="text-button" data-goal-action="archive" data-goal-id="'+esc(a.id)+'">Archivar</button>':'')
-        : '<div class="v2-actions">'+(a.estado==='activa'?'<button class="text-button" data-goal-action="pause" data-goal-id="'+esc(a.id)+'">Pausar</button>':'')+(a.estado==='pausada'?'<button class="text-button" data-goal-action="resume" data-goal-id="'+esc(a.id)+'">Reanudar</button>':'')+(['activa','pausada'].includes(a.estado)?'<button class="text-button" data-goal-action="edit" data-goal-id="'+esc(a.id)+'">Editar</button><button class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+((reached||a.estado==='cumplida')?'<button class="text-button" data-goal-action="use" data-goal-id="'+esc(a.id)+'">Usar para el fin</button>':'')+'</div>';
+      const actions=(a.estado==='cancelada'||a.estado==='cumplida'&&balance===0)
+        ? '<div class="v2-actions"><button class="text-button" data-goal-action="archive" data-goal-id="'+esc(a.id)+'">Archivar</button></div>'
+        : '<div class="v2-actions">'+(a.estado==='activa'?'<button class="text-button" data-goal-action="pause" data-goal-id="'+esc(a.id)+'">Pausar</button>':'')+(a.estado==='pausada'?'<button class="text-button" data-goal-action="resume" data-goal-id="'+esc(a.id)+'">Reanudar</button>':'')+(['activa','pausada'].includes(a.estado)?'<button class="text-button" data-goal-action="edit" data-goal-id="'+esc(a.id)+'">Editar</button><button class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+((reached||a.estado==='cumplida')&&balance>0?'<button class="text-button" data-goal-action="use" data-goal-id="'+esc(a.id)+'">Usar para el fin</button>':'')+'</div>';
       return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+status+'</span></div>'+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' reservados</span>'+(a.meta_minor?'<span>Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+actions+'</article>';
     }).join(''):'<div class="empty">Aún no has creado objetivos personales.</div>';
     const movements = [...data.movimientos].sort((a,z)=>z.fecha.localeCompare(a.fecha));
@@ -399,6 +399,10 @@
           const result=window.FinanzasStageFEngine.cancelGoal(data,id,destination,{target_id:targetId});
           data=result.state;persist();return;
         }
+        if(action==='archive'){
+          if(!confirm('Archivar este objetivo? Se conservarán sus movimientos e historial.'))return;
+          data=window.FinanzasStageFEngine.archiveGoal(data,id);persist();return;
+        }
         if(action==='use'){
           if(goal.meta_minor>0&&balance<goal.meta_minor&&goal.estado!=='cumplida'){alert('Aún no has alcanzado la meta.');return;}
           const value=prompt('Importe que vas a utilizar (máximo '+money(balance,goal.moneda)+'):',String(balance/100));
@@ -441,6 +445,8 @@
     try {
       data=window.FinanzasStorageV2.readCurrent();
       if (!data) return;
+      const synchronized=window.FinanzasStageFEngine?.syncGoalCompletion(data);
+      if(synchronized&&synchronized!==data){window.FinanzasStorageV2.saveState(synchronized);data=synchronized;}
       bindActions();
       render();
       window.refreshStageE?.();
@@ -450,7 +456,11 @@
     }
   };
   window.refreshStageB = function () {
-    try { data=window.FinanzasStorageV2.readCurrent(); render(); window.refreshStageE?.(); }
-    catch(error) { console.error(error); }
+    try {
+      data=window.FinanzasStorageV2.readCurrent();
+      const synchronized=window.FinanzasStageFEngine?.syncGoalCompletion(data);
+      if(synchronized&&synchronized!==data){window.FinanzasStorageV2.saveState(synchronized);data=synchronized;}
+      render(); window.refreshStageE?.();
+    } catch(error) { console.error(error); }
   };
 })();
