@@ -9,10 +9,16 @@ function parseDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||'')))throw new Er
 function fmt(d){return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
 function addDays(s,n){const d=parseDate(s);d.setUTCDate(d.getUTCDate()+n);return fmt(d)}
 function addMonthsDay(s,months,day){const d=parseDate(s),first=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+months,1)),last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();return fmt(new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),Math.min(day,last))))}
+function weeklyDateOnOrAfter(r,from){
+ const target=Number(r.dia_semana),current=parseDate(from).getUTCDay()||7;
+ if(!Number.isInteger(target)||target<1||target>7)throw new Error('El día semanal debe estar entre lunes y domingo.');
+ return addDays(from,(target-current+7)%7);
+}
+function occurrenceDueDate(r){return r.frecuencia==='semanal'?weeklyDateOnOrAfter(r,r.proxima_fecha):r.proxima_fecha}
 function nextDate(r,from){
  if(r.frecuencia==='diaria')return addDays(from,1);
  if(r.frecuencia==='laboral'){let d=from;do{d=addDays(d,1)}while(!isWorkDay({config:root.__stageDConfig||{dias_laborales:[1,2,3,4,5]}},d));return d}
- if(r.frecuencia==='semanal')return addDays(from,7);
+ if(r.frecuencia==='semanal')return addDays(weeklyDateOnOrAfter(r,from),7);
  if(r.frecuencia==='mensual')return addMonthsDay(from,1,Number(r.dia_mes||parseDate(from).getUTCDate()));
  if(r.frecuencia==='anual'){const d=parseDate(from),y=d.getUTCFullYear()+1,m=d.getUTCMonth()+1,day=Number(r.dia_mes||d.getUTCDate()),last=new Date(Date.UTC(y,m,0)).getUTCDate();return fmt(new Date(Date.UTC(y,m-1,Math.min(day,last))))}
  if(r.frecuencia==='cada_n_dias')return addDays(from,Number(r.n_dias));
@@ -44,14 +50,45 @@ function calculateOccurrences(state,today,horizon){
  parseDate(today);parseDate(horizon);if(horizon<today)throw new Error('El horizonte no puede ser anterior a hoy.');const out=[];
  for(const r of state.recurrentes||[]){if(r.estado!=='activo')continue;
   if(r.frecuencia==='diaria'||r.frecuencia==='laboral'){for(let d=today;d<=horizon;d=addDays(d,1)){if(r.frecuencia==='laboral'&&!isWorkDay(state,d))continue;if(!hasPayment(state,r,d))out.push(occurrence(r,d,false))}}
-  else{let due=r.proxima_fecha,guard=0;if(due<today){out.push(occurrence(r,today,true));continue}while(due<=horizon&&guard++<500){out.push(occurrence(r,due,false));due=nextDate(r,due)}}
+  else{let due=occurrenceDueDate(r),guard=0;if(due<today){out.push(occurrence(r,today,true));continue}while(due<=horizon&&guard++<500){out.push(occurrence(r,due,false));due=nextDate(r,due)}}
  }
  return out.sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.nombre.localeCompare(b.nombre));
 }
 function monthlyEstimate(r,config){const weeks=(config.dias_laborales||[1,2,3,4,5]).length,base=r.importe_minor*(1+Number(r.variabilidad_pct||0)/100),factors={diaria:30,laboral:weeks*52/12,semanal:52/12,mensual:1,anual:1/12,cada_n_dias:30/Number(r.n_dias)};return Math.round(base*factors[r.frecuencia])}
 function skipOccurrence(state,id,today){const r=(state.recurrentes||[]).find(x=>x.id===id);if(!r||r.estado!=='activo')throw new Error('El recurrente no está activo.');if(['diaria','laboral'].includes(r.frecuencia))throw new Error('Las ocurrencias diarias o laborales no necesitan avance manual.');if(r.proxima_fecha>=today)throw new Error('Solo puedes omitir una ocurrencia vencida.');return {...state,recurrentes:state.recurrentes.map(x=>x.id===id?{...x,proxima_fecha:nextDate(x,x.proxima_fecha),actualizado_en:new Date().toISOString()}:x)}}
-function applyPayment(state,id,details){const r=(state.recurrentes||[]).find(x=>x.id===id);if(!r||r.estado!=='activo')throw new Error('El recurrente no está activo.');const a=state.cuentas.find(x=>x.id===details.cuenta_id&&x.estado==='activa');if(!a||a.moneda!==r.moneda)throw new Error('La cuenta debe estar activa y usar la moneda del recurrente.');if(!Number.isSafeInteger(details.importe_minor)||details.importe_minor<=0)throw new Error('El importe pagado debe ser positivo.');parseDate(details.fecha);const m={id:details.id,tipo:'gasto',fecha:details.fecha,importe_minor:details.importe_minor,moneda:r.moneda,descripcion:details.descripcion||r.nombre,cuenta_id:a.id,categoria_id:r.categoria_id,naturaleza:r.naturaleza,estado:'vigente',recurrente_id:r.id};if(!['diaria','laboral'].includes(r.frecuencia))m.proxima_fecha_previa=r.proxima_fecha;let next=root.FinanzasEngineV2.appendMovement(state,m);if(m.proxima_fecha_previa)next={...next,recurrentes:next.recurrentes.map(x=>x.id===id?{...x,proxima_fecha:nextDate(x,x.proxima_fecha),actualizado_en:new Date().toISOString()}:x)};return next}
-const api={validateRecurring,saveRecurring,setState,calculateOccurrences,monthlyEstimate,skipOccurrence,applyPayment,addDays,nextDate,isWorkDay,FREQUENCIES,STATES};
+function applyPayment(state,id,details){
+ const r=(state.recurrentes||[]).find(x=>x.id===id);
+ if(!r||r.estado!=='activo')throw new Error('El recurrente no está activo.');
+ const a=(state.cuentas||[]).find(x=>x.id===details.cuenta_id&&x.estado==='activa');
+ if(!a||a.moneda!==r.moneda)throw new Error('La cuenta debe estar activa y usar la moneda del recurrente.');
+ if(!Number.isSafeInteger(details.importe_minor)||details.importe_minor<=0)throw new Error('El importe pagado debe ser positivo.');
+ parseDate(details.fecha);
+ const m={id:details.id,tipo:'gasto',fecha:details.fecha,importe_minor:details.importe_minor,moneda:r.moneda,descripcion:details.descripcion||r.nombre,cuenta_id:a.id,categoria_id:r.categoria_id,naturaleza:r.naturaleza,estado:'vigente',recurrente_id:r.id};
+ if(!['diaria','laboral'].includes(r.frecuencia)){
+  const due=occurrenceDueDate(r);m.proxima_fecha_previa=r.proxima_fecha;
+  m.proxima_fecha_cubierta=due;
+ }
+ let next=root.FinanzasEngineV2.appendMovement(state,m);
+ if(m.proxima_fecha_previa)next={...next,recurrentes:next.recurrentes.map(x=>x.id===id?{...x,proxima_fecha:nextDate(x,m.proxima_fecha_cubierta),actualizado_en:new Date().toISOString()}:x)};
+ return next;
+}
+function linkExistingPayment(state,id,movementId){
+ const r=(state.recurrentes||[]).find(x=>x.id===id);
+ if(!r||r.estado!=='activo')throw new Error('El recurrente no está activo.');
+ const m=(state.movimientos||[]).find(x=>x.id===movementId);
+ if(!m||m.estado==='anulado'||m.tipo!=='gasto')throw new Error('Selecciona un gasto vigente.');
+ if(m.recurrente_id)throw new Error('Este gasto ya está vinculado a un recurrente.');
+ if(m.moneda!==r.moneda)throw new Error('La moneda del gasto no coincide con la del recurrente.');
+ let updated={...m,recurrente_id:r.id};
+ let next={...state,movimientos:state.movimientos.map(x=>x.id===m.id?updated:x)};
+ if(!['diaria','laboral'].includes(r.frecuencia)){
+  const due=occurrenceDueDate(r);
+  updated={...updated,proxima_fecha_previa:r.proxima_fecha,proxima_fecha_cubierta:due};
+  next={...next,movimientos:next.movimientos.map(x=>x.id===m.id?updated:x),recurrentes:next.recurrentes.map(x=>x.id===r.id?{...x,proxima_fecha:nextDate(x,due),actualizado_en:new Date().toISOString()}:x)};
+ }
+ return next;
+}
+const api={validateRecurring,saveRecurring,setState,calculateOccurrences,monthlyEstimate,skipOccurrence,applyPayment,linkExistingPayment,addDays,nextDate,weeklyDateOnOrAfter,isWorkDay,FREQUENCIES,STATES};
 root.FinanzasStageDEngine=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
