@@ -101,7 +101,7 @@ function calculatePlan(state,today,options={}){
  const availableToday=Math.max(0,dailyLimit-todayExpenses);
  const budget7=dailyLimit*Math.min(7,days);
  const deficit=Math.max(0,-flexible);
- const overdueRecurring=(state.recurrentes||[]).filter(r=>r.estado==='activo'&&r.moneda==='CUP'&&!['diaria','laboral'].includes(r.frecuencia)&&r.proxima_fecha<today&&!((state.movimientos||[]).some(m=>active(m)&&m.tipo==='gasto'&&m.recurrente_id===r.id&&m.fecha>=r.proxima_fecha)));
+ const overdueRecurring=(state.recurrentes||[]).filter(r=>{if(r.estado!=='activo'||r.moneda!=='CUP'||['diaria','laboral'].includes(r.frecuencia))return false;const due=r.frecuencia==='semanal'?root.FinanzasStageDEngine.weeklyDateOnOrAfter(r,r.proxima_fecha):r.proxima_fecha;return due<today&&!((state.movimientos||[]).some(m=>active(m)&&m.tipo==='gasto'&&m.recurrente_id===r.id&&m.fecha>=due));});
  const overdueDebts=(state.deudas||[]).filter(d=>d.moneda==='CUP'&&d.tipo!=='compromiso_condicionado'&&!['cancelada','saldada'].includes(d.estado)&&d.fecha_limite&&d.fecha_limite<today&&root.FinanzasStageDDebtEngine.deriveDebt(state,d,today,horizon).saldo_pendiente_minor>0);
  const cuttable=[...recurring.items.filter(x=>x.naturaleza==='discrecional').map(x=>({...x,tipo:'recurrente',recortable:true})),...recurring.items.filter(x=>x.naturaleza==='importante').map(x=>({...x,tipo:'recurrente',recortable:true}))].sort((a,b)=>(a.naturaleza==='discrecional'?0:1)-(b.naturaleza==='discrecional'?0:1)||a.fecha.localeCompare(b.fecha));
  const currencies=currencyObligations(state,today,horizon,balances);
