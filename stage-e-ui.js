@@ -19,6 +19,32 @@ function moneyProgress(used,total){
  const pct=total>0?Math.min(100,100*used/total):0;
  return '<div class="e-progress"><span style="width:'+pct+'%"></span></div>';
 }
+function manualSettingsMarkup(){
+ const cfg=data.config||{},essential=cfg.gasto_esencial_mensual_manual_minor,income=cfg.ingreso_conservador_manual_minor;
+ return '<article class="e-card"><h3>Datos manuales opcionales</h3><p class="muted">Puedes indicar tu gasto esencial mensual y un ingreso conservador si aún no hay historial suficiente. Si dejas un campo vacío, se usará el cálculo disponible.</p><form id="eManualForm"><div class="form-grid"><label>Gasto esencial mensual (CUP)<input name="essential" type="number" min="0" step="0.01" value="'+(essential==null?'':(essential/100).toFixed(2))+'" placeholder="Calcular desde recurrentes"></label><label>Ingreso conservador (CUP)<input name="income" type="number" min="0" step="0.01" value="'+(income==null?'':(income/100).toFixed(2))+'" placeholder="Calcular desde cobros"></label></div><button class="button button-outline" type="submit">Guardar valores</button></form></article>';
+}
+function bindManualSettings(el){
+ const form=el.querySelector('#eManualForm');if(!form)return;
+ form.onsubmit=ev=>{ev.preventDefault();try{
+  const parseValue=v=>{if(String(v).trim()==='')return null;const n=Number(v);if(!Number.isFinite(n)||n<0)throw new Error('Los valores manuales deben ser importes CUP válidos.');return Math.round(n*100)};
+  const config={...data.config,gasto_esencial_mensual_manual_minor:parseValue(form.elements.essential.value),ingreso_conservador_manual_minor:parseValue(form.elements.income.value)};
+  persist({...data,config});
+ }catch(error){root.alert(error.message)}};
+}
+function weightsMarkup(){
+ const cfg=data.config||{},w=cfg.pesos_reparto||{flexible:50,fondo:20,deudas:10,objetivos:10,largo_plazo:10,libre:0};
+ const fields=[['flexible','Flexible'],['fondo','Fondo de emergencia'],['deudas','Deudas'],['objetivos','Objetivos'],['largo_plazo','Ahorro a largo plazo'],['libre','Ahorro libre']];
+ return '<article class="e-card"><h3>Preferencias de reparto</h3><p class="muted">Los pesos expresan preferencias, no obligaciones. Se normalizan automáticamente y nunca pueden reducir el dinero necesario para compromisos.</p><form id="eWeightsForm"><div class="form-grid">'+fields.map(([key,label])=>'<label>'+label+' · peso<input name="'+key+'" type="number" min="0" max="100" step="1" value="'+Number(w[key]??0)+'"></label>').join('')+'<label>Flexible mínimo (%)<input name="flexible_minimo_pct" type="number" min="0" max="100" step="1" value="'+Number(cfg.flexible_minimo_pct??40)+'"></label></div><button class="button button-outline" type="submit">Guardar preferencias</button></form></article>';
+}
+function bindWeightsForm(el){
+ const form=el.querySelector('#eWeightsForm');if(!form)return;
+ form.onsubmit=ev=>{ev.preventDefault();try{
+  const keys=['flexible','fondo','deudas','objetivos','largo_plazo','libre'],weights={};
+  for(const key of keys){const n=Number(form.elements[key].value);if(!Number.isSafeInteger(n)||n<0||n>100)throw new Error('Cada peso debe estar entre 0 y 100.');weights[key]=n;}
+  const minimum=Number(form.elements.flexible_minimo_pct.value);if(!Number.isSafeInteger(minimum)||minimum<0||minimum>100)throw new Error('El mínimo flexible debe estar entre 0 y 100.');
+  persist({...data,config:{...data.config,pesos_reparto:weights,flexible_minimo_pct:minimum}});
+ }catch(error){root.alert(error.message)}};
+}
 function renderHome(){
  const el=$('stageEHome');if(!el||!plan)return;
  if(!plan.configurado){
