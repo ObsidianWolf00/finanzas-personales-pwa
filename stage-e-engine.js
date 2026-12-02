@@ -74,6 +74,32 @@ function currencyObligations(state,today,horizon,balances){
  }
  return rows;
 }
+function monthlyCapacity(state){
+ const incomes=(state.movimientos||[]).filter(m=>active(m)&&m.tipo==='ingreso'&&m.subtipo==='habitual'&&m.es_cobro_principal&&m.moneda==='CUP'&&Number.isSafeInteger(m.importe_minor)&&m.importe_minor>0).sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,3);
+ const manual=state.config?.ingreso_conservador_manual_minor;
+ const conservative=incomes.length?Math.min(...incomes.map(x=>x.importe_minor)):(Number.isSafeInteger(manual)&&manual>0?manual:null);
+ const recurring=sum((state.recurrentes||[]).filter(r=>r.estado==='activo'&&r.moneda==='CUP'),r=>root.FinanzasStageDEngine.monthlyEstimate(r,state.config||{}));
+ const debt=sum((state.deudas||[]).filter(d=>d.moneda==='CUP'&&d.tipo!=='compromiso_condicionado'&&['pendiente','parcial'].includes(root.FinanzasStageDDebtEngine.deriveDebt(state,d,'2000-01-01','2099-12-31').estado_derivado)&&d.cuota_minor>0),d=>{
+  if(d.cuota_frecuencia==='mensual')return d.cuota_minor;
+  if(d.cuota_frecuencia==='cada_n_dias'&&d.cuota_n_dias>0)return Math.round(d.cuota_minor*30/d.cuota_n_dias);
+  return 0;
+ });
+ const committed=recurring+debt,margin=floorDiv(committed*(state.config?.margen_pct??10),100);
+ return {ingreso_conservador_minor:conservative,ingresos_considerados:incomes.map(x=>({fecha:x.fecha,importe_minor:x.importe_minor})),comprometido_mensual_minor:committed,margen_minor:margin,capacidad_mensual_minor:conservative===null?null:conservative-committed-margin,datos_insuficientes:conservative===null};
+}
+function evaluateRecurringCandidate(state,candidate,today,existingPlan){
+ assertState(state);parse(today);
+ if(!candidate||candidate.moneda!=='CUP')throw new Error('La evaluación de nuevos gastos recurrentes solo admite CUP.');
+ const capacity=monthlyCapacity(state),plan=existingPlan||calculatePlan(state,today),monthly=root.FinanzasStageDEngine.monthlyEstimate(candidate,state.config||{}),fund=plan.fondo_emergencia||emergencyFund(state,plan.balances||root.FinanzasEngineV2.calculateBalances(state));
+ if(capacity.datos_insuficientes)return {estado:'datos_insuficientes',capacidad:capacity,importe_mensualizado_minor:monthly,holgura_minor:null,fondo_emergencia:fund,simulacion_retraso:null};
+ const holgura=capacity.capacidad_mensual_minor-monthly;
+ let status='con_cautela';
+ if(holgura<0)status='no';
+ else if(holgura>=Math.ceil(capacity.ingreso_conservador_minor*0.10)&&plan.configurado&&plan.dinero_flexible_minor>=candidate.importe_minor&&(fund.gasto_esencial_mensual_minor>0&&(fund.saldo_minor>=fund.gasto_esencial_mensual_minor||candidate.naturaleza==='esencial')))status='si';
+ let simulation=null;
+ if(plan.configurado){try{simulation=simulateDelay(state,today,state.config?.dias_prorroga??7)}catch(error){simulation={error:error.message}}}
+ return {estado:status,capacidad:capacity,importe_mensualizado_minor:monthly,primer_pago_minor:candidate.importe_minor,holgura_minor:holgura,fondo_emergencia:fund,simulacion_retraso:simulation};
+}
 function calculatePlan(state,today,options={}){
  assertState(state);parse(today);
  const balances=root.FinanzasEngineV2.calculateBalances(state);
@@ -114,7 +140,7 @@ function calculatePlan(state,today,options={}){
  for(const r of overdueRecurring)alerts.push({codigo:'recurrente_vencido',nivel:'advertencia',recurrente_id:r.id,mensaje:'Confirma si ya pagaste el gasto recurrente '+r.nombre+'.'});
  for(const d of debts.items.filter(x=>!x.vencida&&x.urgente))alerts.push({codigo:'deuda_proxima',nivel:'advertencia',deuda_id:d.deuda_id,mensaje:'Una deuda vence dentro del horizonte: '+d.acreedor+'.'});
  for(const row of currencies)if(!row.alcanza)alerts.push({codigo:'obligacion_otra_moneda',nivel:'advertencia',moneda:row.moneda,mensaje:'El saldo en '+row.moneda+' no cubre las obligaciones previstas.'});
- if(fund.datos_insuficientes)alerts.push({codigo:'gasto_esencial_sin_definir',nivel:'informativa',mensaje:'Define el gasto esencial mensual para calcular los hitos del fondo de emergencia.'});
+ if(monthly.datos_insuficientes)alerts.push({codigo:'datos_insuficientes',nivel:'informativa',mensaje:'Define un ingreso conservador habitual para evaluar la sostenibilidad mensual.'});\n else if(monthly.capacidad_mensual_minor<0)alerts.push({codigo:'capacidad_mensual_negativa',nivel:'advertencia',mensaje:'Los compromisos mensuales superan el ingreso conservador.'});\n if(fund.datos_insuficientes)alerts.push({codigo:'gasto_esencial_sin_definir',nivel:'informativa',mensaje:'Define el gasto esencial mensual para calcular los hitos del fondo de emergencia.'});
  else if(fund.hito_vigente_minor&&fund.saldo_minor<floorDiv(fund.hito_vigente_minor,2))alerts.push({codigo:'fondo_bajo',nivel:'informativa',mensaje:'El fondo de emergencia está por debajo del 50 % del hito vigente.'});
  const explanations=[
   {concepto:'Dinero operativo',importe_minor:operational,signo:'+',detalle:'Saldo CUP de cuentas operativas menos asignaciones protegidas.'},
@@ -123,7 +149,7 @@ function calculatePlan(state,today,options={}){
   {concepto:'Dinero flexible',importe_minor:flexible,signo:'=',detalle:'Dinero restante para gastos no modelados y decisiones voluntarias.'},
   {concepto:'Límite diario',importe_minor:dailyLimit,signo:'÷',detalle:'Dinero flexible más gastos de hoy, dividido entre '+days+' días.'}
  ];
- return {estado:deficit>0?'deficit':prudent?'prudente':'normal',configurado:true,fecha_hoy:today,periodo_id:period.id,periodo_inicio:period.inicio,mes_cobro:period.mes_cobro,modo:prudent?'prudente':'normal',horizonte:horizon,fecha_max:window.fecha_max,dias_restantes:days,margen_pct:marginPct,dinero_operativo_minor:operational,recurrentes:recurring,deudas:debts,comprometido_minor:committed,margen_minor:margin,dinero_flexible_minor:flexible,deficit_minor:deficit,gastos_hoy_minor:todayExpenses,limite_diario_minor:dailyLimit,disponible_hoy_minor:availableToday,presupuesto_7_dias_minor:budget7,partidas_recortables:cuttable,otras_monedas:currencies,fondo_emergencia:fund,alertas:alerts,explicacion:explanations,permite_reparto:flexible>=1000&&!prudent,balances};
+ return {estado:deficit>0?'deficit':prudent?'prudente':'normal',configurado:true,fecha_hoy:today,periodo_id:period.id,periodo_inicio:period.inicio,mes_cobro:period.mes_cobro,modo:prudent?'prudente':'normal',horizonte:horizon,fecha_max:window.fecha_max,dias_restantes:days,margen_pct:marginPct,dinero_operativo_minor:operational,recurrentes:recurring,deudas:debts,comprometido_minor:committed,margen_minor:margin,dinero_flexible_minor:flexible,deficit_minor:deficit,gastos_hoy_minor:todayExpenses,limite_diario_minor:dailyLimit,disponible_hoy_minor:availableToday,presupuesto_7_dias_minor:budget7,partidas_recortables:cuttable,otras_monedas:currencies,fondo_emergencia:fund,capacidad_mensual:monthly,alertas:alerts,explicacion:explanations,permite_reparto:flexible>=1000&&!prudent,balances};
 }
 function allocationOrder(a,b){
  const pa=PRIORITY[a.prioridad]??1,pb=PRIORITY[b.prioridad]??1;
@@ -201,7 +227,7 @@ function simulateDelay(state,today,days){
  const actual=calculatePlan(state,today,{horizonte:horizon});
  return {dias_retraso:days,horizonte:horizon,plan:actual,solo_simulacion:true};
 }
-const api={emergencyFund,recurringCommitments,debtCommitments,currencyObligations,calculatePlan,buildDistributionPlan,simulateDelay};
+const api={emergencyFund,recurringCommitments,debtCommitments,currencyObligations,monthlyCapacity,evaluateRecurringCandidate,calculatePlan,buildDistributionPlan,simulateDelay};
 root.FinanzasStageEEngine=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
