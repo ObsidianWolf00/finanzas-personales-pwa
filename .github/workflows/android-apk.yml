@@ -1,5 +1,5 @@
 name: Build Android APK
-# Etapas D y E: planificador, capacidad mensual, evaluación de gastos y configuración manual se validan en cada APK.
+# Etapa E incluye reparto a demanda, capacidad mensual, evaluación de recurrentes y ajustes manuales.
 
 on:
   workflow_dispatch:
