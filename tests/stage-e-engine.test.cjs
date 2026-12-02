@@ -201,3 +201,14 @@ test('obligaciones en EUR comparan el saldo libre tras reservas y no alteran CUP
  assert.equal(p.otras_monedas[0].comprometido_minor,40000);
  assert.equal(p.otras_monedas[0].alcanza,false);
 });
+
+test('usa el ingreso conservador manual cuando todavía no hay cobros habituales',()=>{
+ let s=fixture({cash:300000});
+ s.config.ingreso_conservador_manual_minor=250000;
+ s=recurring(s,{amount:100000,date:'2026-12-08',frequency:'mensual'});
+ const c=planner.monthlyCapacity(s);
+ assert.equal(c.ingreso_conservador_minor,250000);
+ assert.equal(c.comprometido_mensual_minor,100000);
+ assert.equal(c.margen_minor,10000);
+ assert.equal(c.capacidad_mensual_minor,140000);
+});
