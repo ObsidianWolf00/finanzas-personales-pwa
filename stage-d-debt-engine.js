@@ -60,9 +60,9 @@ function deriveDebt(state,debt,today,horizon){
 }
 function installmentDates(debt,today,horizon,outstanding){
  if(!debt.cuota_minor||!debt.cuota_proxima_fecha)return [];
- const out=[];let date=debt.cuota_proxima_fecha,guard=0;
- while(date<=horizon&&guard++<500){
-  if(date>=today)out.push({fecha:date,importe_minor:Math.min(debt.cuota_minor,outstanding)});
+ const out=[];let date=debt.cuota_proxima_fecha,guard=0,remaining=outstanding;
+ while(date<=horizon&&guard++<500&&remaining>0){
+  if(date>=today){const amount=Math.min(debt.cuota_minor,remaining);out.push({fecha:date,importe_minor:amount});remaining-=amount;}
   date=debt.cuota_frecuencia==='mensual'?addMonths(date,1,debt.cuota_dia_mes):addDays(date,debt.cuota_n_dias);
  }
  return out;
