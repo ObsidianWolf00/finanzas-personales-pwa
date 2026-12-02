@@ -1,5 +1,5 @@
 name: Build Android APK
-# Etapas D y E: recurrentes, deudas, planificador, capacidad mensual y evaluación de gastos forman parte de la compilación instalable.
+# Etapas D y E: planificador, capacidad mensual, evaluación de gastos y configuración manual se validan en cada APK.
 
 on:
   workflow_dispatch:
