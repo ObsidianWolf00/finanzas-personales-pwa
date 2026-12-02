@@ -13,3 +13,64 @@
 @media(max-width:360px){.calendar-grid{gap:3px}.calendar-day{min-height:35px;border-radius:8px}}
 
 .recurring-filters{flex-wrap:wrap;}
+
+/* Etapa E — presupuesto e Inicio */
+.e-card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:16px;margin:12px 0}
+.e-card h3{font-size:15px;margin:0 0 10px}
+.e-budget{border:0;background:#e9f3ec;color:#193d2b}
+.e-budget.warning{background:#fff4df;color:#65400a}
+.e-budget.critical{background:#ffebec;color:#762b31}
+.e-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.e-main-value{font-size:38px;font-weight:850;letter-spacing:-1px;margin:7px 0}
+.e-main-value.small{font-size:30px}
+.e-mode{border-radius:20px;padding:6px 9px;background:#ffffffaa;font-size:10px;font-weight:800;white-space:nowrap}
+.e-budget p{font-size:12px;line-height:1.5;margin:4px 0 12px}
+.e-budget-meta,.e-budget-foot{display:flex;justify-content:space-between;gap:8px;font-size:10px}
+.e-progress{height:8px;border-radius:10px;background:#ffffffa8;overflow:hidden;margin:8px 0 13px}
+.e-progress span{display:block;height:100%;background:#2e7d32;border-radius:10px}
+.e-budget-foot{border-top:1px solid #183d2b22;padding-top:12px;margin-top:12px}
+.e-budget-foot div{display:flex;flex-direction:column;gap:4px}
+.e-budget-foot strong{font-size:15px}
+.e-budget-foot small{font-size:10px;opacity:.75}
+.e-quick{margin:14px 0 6px}
+.e-budget .text-button{color:inherit;text-decoration:underline}
+.e-banner{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border-radius:13px;margin:10px 0;font-size:12px}
+.e-banner strong{font-size:13px}
+.e-banner.warning{background:#fff0d1;color:#754700}
+.e-banner.critical{background:#ffeaeb;color:#922d35}
+.e-banner.info{background:#eaf0ff;color:#294a91}
+.e-alert{display:flex;flex-direction:column;gap:3px;padding:9px 11px;border-radius:10px;background:#f2f5f8;margin:7px 0;font-size:11px}
+.e-alert.critical{background:#fff0f0;color:#a33139}
+.e-alert.warning{background:#fff5e5;color:#805000}
+.e-alert strong{font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+.e-commit-total{font-size:23px;font-weight:800;margin:5px 0 10px}
+.e-commit-total small{font-size:11px;color:var(--muted);font-weight:600}
+.e-due-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:5px 9px;border-top:1px solid var(--line);padding:10px 0;font-size:11px}
+.e-due-row>span{color:var(--muted)}
+.e-due-row>strong{overflow-wrap:anywhere}
+.e-due-row>small{grid-column:2;color:var(--muted)}
+.e-due-row>b{grid-column:3;grid-row:1/3;white-space:nowrap}
+.e-due-row button{grid-column:2/4;justify-self:start}
+.e-tabs{display:flex;gap:5px;padding:5px;background:#e9edf4;border-radius:13px;margin:10px 0 15px}
+.e-tab{flex:1;border:0;border-radius:9px;background:transparent;padding:10px 4px;color:#65738a;font-size:11px;font-weight:750}
+.e-tab.active{background:#fff;color:#244eb8;box-shadow:0 2px 6px #18233812}
+.e-stack{display:flex;height:12px;overflow:hidden;border-radius:8px;background:#edf0f5;margin:14px 0 8px}
+.e-stack .committed{background:#c16b42}.e-stack .margin{background:#e3b24e}.e-stack .flexible{background:#42966d}
+.e-legend{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:10px}
+.e-explain-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;border-top:1px solid var(--line);padding:10px 0;font-size:12px}
+.e-explain-row small{grid-column:1/-1;color:var(--muted);font-size:10px;line-height:1.45}
+.e-explain-row b{white-space:nowrap}
+.e-deficit{border-color:#f1c7ca}
+.e-simulation{background:#f3f6fb;border-radius:12px;padding:12px;margin-top:12px;font-size:11px}
+.e-simulation p{line-height:1.6}
+.e-form-action{display:flex;align-items:flex-end}
+.e-form-action button{width:100%}
+.e-proposal-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 0}
+.e-proposal-row>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.e-proposal-row strong{font-size:12px}
+.e-proposal-row small{font-size:10px;color:var(--muted)}
+.e-amount-edit{display:flex;align-items:center;gap:5px;font-size:10px;white-space:nowrap}
+.e-amount-edit input{width:78px;padding:8px;border:1px solid #dce2eb;border-radius:9px;text-align:right}
+.e-proposal-total{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:12px 0;font-size:12px}
+.e-proposal-total strong{font-size:16px}
+@media(min-width:620px){.e-card{padding:20px}.e-main-value{font-size:42px}}
