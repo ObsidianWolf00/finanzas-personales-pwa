@@ -59,6 +59,8 @@ test('condonar exige motivo y excluye el saldo restante del patrimonio',()=>{
  const before=require('../finance-engine.js').calculateBalances(s).patrimonio_neto.CUP;
  s=debtEngine.cancelDebt(s,'debt-1','Condonación acordada');
  assert.equal(s.deudas[0].estado,'cancelada');
+ const cancelled=debtEngine.deriveDebt(s,s.deudas[0],'2026-12-02','2026-12-10');
+ assert.equal(cancelled.saldo_pendiente_minor,0);assert.equal(cancelled.importe_condonado_minor,10000);
  assert.equal(require('../finance-engine.js').calculateBalances(s).patrimonio_neto.CUP,before+10000);
 });
 test('edición no permite reducir el importe por debajo de lo ya pagado',()=>{
