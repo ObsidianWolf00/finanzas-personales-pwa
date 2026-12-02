@@ -96,12 +96,24 @@ function useGoalForPurpose(state,id,details={}){
 }
 function archiveGoal(state,id){
  assertState(state);
- const goal=findGoal(state,id),balance=balanceOf(state,id);
+ const goal=state.asignaciones.find(x=>x.id===id&&x.tipo==='objetivo');
+ if(!goal||goal.estado==='archivada')throw new Error('No se encontró el objetivo indicado.');
+ const balance=balanceOf(state,id);
  if(balance!==0)throw new Error('No se puede archivar un objetivo con dinero reservado. Cancélalo y elige el destino del saldo.');
  if(!['cancelada','cumplida'].includes(goal.estado))throw new Error('Primero completa o cancela el objetivo.');
  return {...state,asignaciones:state.asignaciones.map(x=>x.id===id?{...x,estado:'archivada',actualizado_en:stamp()}:x)};
 }
-const api={balanceOf,setGoalStatus,updateGoal,cancelGoal,useGoalForPurpose,archiveGoal};
+function syncGoalCompletion(state){
+ assertState(state);
+ const balances=root.FinanzasEngineV2.calculateBalances(state).asignaciones;
+ let changed=false;
+ const allocations=state.asignaciones.map(x=>{
+  if(x.tipo!=='objetivo'||x.estado!=='activa'||!x.meta_minor||(balances[x.id]||0)<x.meta_minor)return x;
+  changed=true;return {...x,estado:'cumplida',actualizado_en:stamp()};
+ });
+ return changed?{...state,asignaciones}:state;
+}
+const api={balanceOf,setGoalStatus,updateGoal,cancelGoal,useGoalForPurpose,archiveGoal,syncGoalCompletion};
 root.FinanzasStageFEngine=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
