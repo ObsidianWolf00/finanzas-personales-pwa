@@ -162,3 +162,42 @@ test('la simulación de retraso en modo prudente extiende el horizonte vigente',
  assert.equal(result.plan.modo,'prudente');
  assert.equal(result.plan.margen_pct,20);
 });
+
+test('capacidad mensual usa el menor de los últimos tres cobros y compromisos mensualizados',()=>{
+ let s=fixture({cash:500000});
+ for(const [i,amount] of [300000,400000,350000].entries())s=finance.appendMovement(s,{id:'income-'+i,tipo:'ingreso',fecha:'2026-11-'+String(20+i).padStart(2,'0'),importe_minor:amount,moneda:'CUP',descripcion:'Cobro habitual',cuenta_id:'account-cash',subtipo:'habitual',es_cobro_principal:true,mes_cobro:'2026-11',estado:'vigente'});
+ s=recurring(s,{amount:100000,date:'2026-12-08',frequency:'mensual'});
+ s.deudas.push({id:'monthly-debt',acreedor:'Cuota mensual',tipo:'deuda_real',moneda:'CUP',importe_original_minor:50000,fecha_registro:'2026-11-01',prioridad:'media',estado:'pendiente',cuota_minor:20000,cuota_frecuencia:'mensual',cuota_proxima_fecha:'2026-12-08'});
+ const c=planner.monthlyCapacity(s);
+ assert.equal(c.ingreso_conservador_minor,300000);
+ assert.equal(c.comprometido_mensual_minor,120000);
+ assert.equal(c.margen_minor,12000);
+ assert.equal(c.capacidad_mensual_minor,168000);
+});
+
+test('evalúa candidatos con capacidad, primer pago y fondo de un mes',()=>{
+ let s=fixture({cash:500000});
+ for(const [i,amount] of [300000,400000,350000].entries())s=finance.appendMovement(s,{id:'income-'+i,tipo:'ingreso',fecha:'2026-11-'+String(20+i).padStart(2,'0'),importe_minor:amount,moneda:'CUP',descripcion:'Cobro habitual',cuenta_id:'account-cash',subtipo:'habitual',es_cobro_principal:true,mes_cobro:'2026-11',estado:'vigente'});
+ s=recurring(s,{amount:100000,date:'2026-12-08',frequency:'mensual'});
+ s.deudas.push({id:'monthly-debt',acreedor:'Cuota mensual',tipo:'deuda_real',moneda:'CUP',importe_original_minor:50000,fecha_registro:'2026-11-01',prioridad:'media',estado:'pendiente',cuota_minor:20000,cuota_frecuencia:'mensual',cuota_proxima_fecha:'2026-12-08'});
+ s=contribution(s,100000);
+ s.config.gasto_esencial_mensual_manual_minor=100000;
+ const candidate={importe_minor:100000,moneda:'CUP',naturaleza:'importante',frecuencia:'mensual',variabilidad_pct:0};
+ assert.equal(planner.evaluateRecurringCandidate(s,candidate,'2026-12-01').estado,'si');
+ assert.equal(planner.evaluateRecurringCandidate(s,{...candidate,importe_minor:200000},'2026-12-01').estado,'no');
+ const withoutFund={...s,movimientos:s.movimientos.filter(m=>m.tipo!=='aportacion')};
+ assert.equal(planner.evaluateRecurringCandidate(withoutFund,candidate,'2026-12-01').estado,'con_cautela');
+});
+
+test('obligaciones en EUR comparan el saldo libre tras reservas y no alteran CUP',()=>{
+ let s=fixture({cash:100000});
+ s.cuentas.find(a=>a.id==='account-eur').saldo_inicial_minor=50000;
+ s.asignaciones.push({id:'eur-reserve',nombre:'Reserva EUR',tipo:'objetivo',moneda:'EUR',estado:'activa',meta_minor:50000,prioridad:'media'});
+ s=finance.appendMovement(s,{id:'eur-save',tipo:'aportacion',fecha:'2026-11-20',importe_minor:30000,moneda:'EUR',descripcion:'Reserva EUR',asignacion_id:'eur-reserve',estado:'vigente'});
+ s.deudas.push({id:'eur-debt',acreedor:'Obligación EUR',tipo:'obligacion_confirmada',moneda:'EUR',importe_original_minor:40000,fecha_registro:'2026-11-01',fecha_limite:'2026-12-05',prioridad:'alta',estado:'pendiente'});
+ const p=planner.calculatePlan(s,'2026-12-01');
+ assert.equal(p.dinero_operativo_minor,100000);
+ assert.equal(p.otras_monedas[0].saldo_minor,20000);
+ assert.equal(p.otras_monedas[0].comprometido_minor,40000);
+ assert.equal(p.otras_monedas[0].alcanza,false);
+});
