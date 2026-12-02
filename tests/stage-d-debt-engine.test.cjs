@@ -67,3 +67,9 @@ test('edición no permite reducir el importe por debajo de lo ya pagado',()=>{
  let s=addDebt(fixture());s=debtEngine.registerPayment(s,'debt-1',{id:'p1',fecha:'2026-12-02',importe_minor:4000,cuenta_id:'account-cash'});
  assert.throws(()=>debtEngine.saveDebt(s,{...s.deudas[0],importe_original_minor:3000}),/pagos ya realizados/);
 });
+
+test('protege la programación de cuotas ante edición o reversión del pago',()=>{
+ let s=addDebt(fixture());s=debtEngine.registerPayment(s,'debt-1',{id:'p1',fecha:'2026-12-10',importe_minor:2000,cuenta_id:'account-cash'});
+ assert.throws(()=>finance.reverseMovement(s,'p1',{id:'rev1'}),/Anula el pago/);
+ assert.throws(()=>finance.editMovement(s,'p1',{importe_minor:1500}),/Anula el pago/);
+});
