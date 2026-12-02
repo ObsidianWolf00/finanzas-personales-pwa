@@ -102,7 +102,7 @@
       periodos: [],
       planes: [],
       metadatos: {
-        app_version: '0.2.0-alpha.8',
+        app_version: '0.2.0-alpha.9',
         creado_en: nowIso(),
         migrado_desde: null,
         migration_pending: [],

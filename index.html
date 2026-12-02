@@ -19,8 +19,8 @@
     <nav class="tabs bottom-nav" aria-label="Navegación principal">
       <button class="tab active" data-view="inicio"><span class="tab-icon" aria-hidden="true">⌂</span><span>Inicio</span></button>
       <button class="tab" data-view="movimientos"><span class="tab-icon" aria-hidden="true">↔</span><span>Movimientos</span></button>
-      <button class="tab" data-view="plan"><span class="tab-icon" aria-hidden="true">▤</span><span>Planificador</span></button>
-      <button class="tab" data-view="cuentas"><span class="tab-icon" aria-hidden="true">▣</span><span>Cuentas</span></button>
+      <button class="tab" data-view="plan"><span class="tab-icon" aria-hidden="true">▤</span><span>Plan</span></button>
+      <button class="tab" data-view="cuentas"><span class="tab-icon" aria-hidden="true">▣</span><span>Dinero</span></button>
       <button class="tab" data-view="mas"><span class="tab-icon" aria-hidden="true">•••</span><span>Más</span></button>
     </nav>
 
@@ -85,7 +85,7 @@
 
     <section id="view-deudas" class="view hidden">
       <div class="section-head"><div><div class="eyebrow">OBLIGACIONES</div><h2>Deudas</h2></div></div>
-      <div class="note-card"><strong>Sección en desarrollo</strong><p>Esta pantalla se completará al implementar la gestión de deudas: saldos pendientes, vencimientos, prioridades y registro de pagos. Los pagos ya están contemplados por el motor financiero.</p></div>
+      <div id="stageDDebtApp"></div>
       <button class="button button-outline" data-goto="mas">Volver a Más</button>
     </section>
 
@@ -118,7 +118,7 @@
       <div class="panel"><h3>Copia de seguridad</h3><p class="muted">Exporta todos tus movimientos, cuentas y objetivos en un archivo JSON. Guárdalo en un lugar seguro.</p><div class="button-row"><button id="exportBtn" class="button button-primary">Exportar copia</button><label class="button button-outline file-button">Importar copia<input id="importFile" type="file" accept="application/json"></label></div></div>
       <div class="panel"><h3>Restablecer datos</h3><p class="muted">Puedes volver a los datos iniciales importados. Esta acción elimina los cambios hechos en este dispositivo.</p><button id="resetBtn" class="button button-danger">Restaurar datos iniciales</button></div>
       <p class="privacy">Los datos se guardan localmente en este dispositivo. Esta versión no envía tus movimientos a ningún servidor.</p>
-      <p class="app-version">Finanzas personales · v0.2.0-alpha.8</p>
+      <p class="app-version">Finanzas personales · v0.2.0-alpha.9</p>
     </section>
   </main>
 
@@ -158,6 +158,8 @@
   <script src="stage-c-ui.js"></script>
   <script src="stage-d-engine.js"></script>
   <script src="stage-d-ui.js"></script>
+  <script src="stage-d-debt-engine.js"></script>
+  <script src="stage-d-debt-ui.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

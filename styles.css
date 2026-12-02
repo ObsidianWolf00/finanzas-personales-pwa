@@ -11,3 +11,5 @@
 .calendar-day i{position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:currentColor}.calendar-legend{display:flex;gap:13px;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:10px}.calendar-legend span{display:flex;align-items:center;gap:5px}.calendar-legend i{width:9px;height:9px;border-radius:3px;display:inline-block}.legend-work{background:#b9e2ce}.legend-off{background:#dce1e8}.legend-exception{background:#b9caff}
 .calendar-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.calendar-summary>div{background:#f7f8fb;border-radius:10px;padding:10px}.calendar-summary strong,.calendar-summary small{display:block}.calendar-summary strong{font-size:18px}.calendar-summary small{font-size:10px;color:var(--muted);margin-top:3px}.calendar-detail{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:11px}.calendar-detail strong{text-transform:capitalize}.calendar-detail span{color:var(--muted)}
 @media(max-width:360px){.calendar-grid{gap:3px}.calendar-day{min-height:35px;border-radius:8px}}
+
+.recurring-filters{flex-wrap:wrap;}

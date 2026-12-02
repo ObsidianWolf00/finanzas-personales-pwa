@@ -319,17 +319,28 @@
       const latest = activePayments[activePayments.length - 1];
       const earliest = linkedPayments.slice().sort((a, b) => a.proxima_fecha_previa.localeCompare(b.proxima_fecha_previa))[0];
       const restoredDate = latest && root.FinanzasStageDEngine
-        ? root.FinanzasStageDEngine.nextDate(recurrent, latest.proxima_fecha_previa)
+        ? root.FinanzasStageDEngine.nextDate(recurrent, latest.proxima_fecha_cubierta || latest.proxima_fecha_previa)
         : (earliest?.proxima_fecha_previa || target.proxima_fecha_previa);
       recurrentes = (state.recurrentes || []).map(r => r.id === target.recurrente_id
         ? { ...r, proxima_fecha: restoredDate, actualizado_en: new Date().toISOString() } : r);
     }
-    return { ...state, movimientos: state.movimientos.map(m => m.id === id ? updated : m), recurrentes };
+    let deudas = state.deudas;
+    if (target.tipo === 'pago_deuda' && target.cuota_proxima_fecha_previa) {
+      const linkedPayments = (state.movimientos || []).filter(m => m.tipo === 'pago_deuda' && m.deuda_id === target.deuda_id && m.cuota_proxima_fecha_previa);
+      const activePayments = linkedPayments.filter(m => m.id !== id && m.estado !== 'anulado');
+      const latest = activePayments[activePayments.length - 1];
+      const earliest = linkedPayments.slice().sort((a, b) => a.cuota_proxima_fecha_previa.localeCompare(b.cuota_proxima_fecha_previa))[0];
+      const restoredDate = latest?.cuota_proxima_fecha_siguiente || earliest?.cuota_proxima_fecha_previa || target.cuota_proxima_fecha_previa;
+      deudas = (state.deudas || []).map(d => d.id === target.deuda_id
+        ? { ...d, cuota_proxima_fecha: restoredDate, actualizado_en: new Date().toISOString() } : d);
+    }
+    return { ...state, movimientos: state.movimientos.map(m => m.id === id ? updated : m), recurrentes, deudas };
   }
 
   function reverseMovement(state, id, details = {}) {
     const original = (state.movimientos || []).find(m => m.id === id);
     if (!original) throw new Error('El movimiento original no existe.');
+    if (original.tipo === 'pago_deuda' && original.cuota_proxima_fecha_previa) throw new Error('Anula el pago de deuda en lugar de revertirlo para restaurar también la próxima cuota.');
     const reversal = {
       id: details.id || (root.crypto?.randomUUID ? root.crypto.randomUUID() : 'rev-' + Date.now()),
       tipo: 'reversion',
@@ -347,6 +358,7 @@
   function editMovement(state, id, changes) {
     const target = (state.movimientos || []).find(m => m.id === id);
     if (!target || target.estado === 'anulado') throw new Error('No se puede editar un movimiento inexistente o anulado.');
+    if (target.tipo === 'pago_deuda' && target.cuota_proxima_fecha_previa) throw new Error('Anula el pago de deuda y regístralo de nuevo para conservar la programación de cuotas.');
     if ((state.movimientos || []).some(m => m.tipo === 'reversion' && m.estado !== 'anulado' && m.reversa_de === id)) {
       throw new Error('No se puede editar un movimiento que ya tiene una reversión vigente.');
     }

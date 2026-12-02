@@ -127,3 +127,31 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Se corrige el orden de inicialización en `stage-c-ui.js`: la función de fecha local se declara antes de calcular el mes y día seleccionados al cargar el módulo. El orden anterior provocaba un `ReferenceError` durante la evaluación del script y dejaba vacía la pantalla completa.
 - Se incrementa la versión a `0.2.0-alpha.8`, Android `versionCode 15`, y se invalida la caché offline con `finanzas-pwa-v11` para asegurar que la APK use los recursos corregidos.
 - El cambio no modifica el esquema, movimientos, períodos, cuentas, saldos ni copias existentes.
+
+
+## 2026-12-02 — Auditoría y correcciones de recurrentes (D1)
+
+- La revisión de la implementación D1 encontró que el formulario guardaba y validaba `dia_semana`, pero el cálculo semanal avanzaba únicamente siete días desde `proxima_fecha`. Ahora las ocurrencias semanales se alinean con el día configurado, a partir de la fecha inicial; los pagos avanzan desde la ocurrencia calculada.
+- Se incorpora la operación `linkExistingPayment` para vincular a un recurrente un gasto vigente ya registrado, sin duplicar el movimiento. Se exige que sea un gasto no anulado, no vinculado previamente y de la misma moneda. En frecuencias no diarias se conserva la fecha previa y la ocurrencia cubierta para que la anulación restaure la programación.
+- La pantalla de recurrentes incorpora filtros por estado y una sección explícita «Vencidos sin confirmar», con las acciones registrar pago, vincular gasto existente, omitir esta vez y pausar. Las ocurrencias siguen siendo derivadas y no crean gastos automáticamente.
+- La navegación inferior adopta las etiquetas «Inicio», «Movimientos», «Plan», «Dinero» y «Más», de acuerdo con el diseño de interfaz v1.0. Los identificadores internos de vistas se conservan para no alterar rutas ni datos.
+- Se agregan pruebas para la alineación semanal, el avance de fecha y la vinculación/anulación de gastos existentes. La auditoría de D1 continúa pendiente de ejecutar la suite completa y probar los flujos en Android antes de declarar terminada esta subetapa.
+
+
+## 2026-12-02 — Etapa D2: deudas y obligaciones
+
+- Se añade `stage-d-debt-engine.js` como motor puro. Los saldos y estados pendiente/parcial/saldada se derivan del importe original y los movimientos `pago_deuda`; no se guarda un saldo mutable ni se crean pagos ficticios.
+- Se admiten deuda real, obligación confirmada y compromiso condicionado, con moneda obligatoria, acreedor, importe original, fecha de registro, vencimiento opcional, prioridad, notas y cuota opcional mensual o cada N días.
+- Los compromisos condicionados son informativos: no admiten pagos, no se muestran vencidos y no se incluyen en presupuesto ni patrimonio.
+- Las deudas urgentes (vencidas o con vencimiento dentro del horizonte) comprometen el saldo pendiente completo. Las no urgentes con cuota comprometen únicamente las cuotas que vencen dentro del horizonte. Solo las deudas CUP participan en el planificador CUP; EUR y USD permanecen separados.
+- Los pagos son movimientos reales `pago_deuda`, validados contra saldo pendiente, fecha no futura y cuenta activa de la misma moneda. Los pagos recurrentes también rechazan fechas futuras. Si el pago es inferior a la cuota, se pregunta expresamente si cuenta como cuota pagada. Los pagos que avanzan la cuota guardan fecha anterior y siguiente; anularlos restaura la fecha. Para proteger esa programación, no se permite editar ni revertir directamente esos pagos: se deben anular y registrar de nuevo.
+- La cancelación de una deuda exige motivo y representa una condonación. Se conserva el historial de pagos y el importe condonado se distingue del saldo pendiente; la deuda cancelada deja de restar patrimonio.
+- Se añade la pantalla de deudas con filtros, estados derivados, vencimientos, cuotas, detalle e historial de pagos. La navegación actualiza las secciones a «Plan» y «Dinero», según el diseño v1.0.
+- Se añaden pruebas automatizadas para validación, pagos parciales, avance/restauración de cuotas, vencimientos, compromisos, condonación y coherencia patrimonial.
+- Se incorpora el módulo D2 al empaquetado web y a la caché offline. La versión de desarrollo es `0.2.0-alpha.9` y el versionCode Android se incrementa a 16. La rama de trabajo es `feature/v0.2.0-etapa-d-recurrentes-deudas`; el PR #1 permanece sin fusionar respecto a la rama validada de etapa C.
+- La suite completa y la compilación APK todavía deben ejecutarse y verificarse antes de declarar D2 terminada o instalar una nueva versión.
+
+
+## 2026-12-02 — Verificación de compilación alpha.9
+
+- Se solicita una ejecución limpia del flujo Android para validar la suite completa y generar el artefacto alpha.9. La ausencia de una ejecución asociada al commit consultado no permite afirmar que exista una APK compilada. Esta nota activa el flujo configurado por cambios en `DECISIONES.md`.
