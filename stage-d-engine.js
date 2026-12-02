@@ -72,17 +72,19 @@ function applyPayment(state,id,details){
  if(m.proxima_fecha_previa)next={...next,recurrentes:next.recurrentes.map(x=>x.id===id?{...x,proxima_fecha:nextDate(x,m.proxima_fecha_cubierta),actualizado_en:new Date().toISOString()}:x)};
  return next;
 }
-function linkExistingPayment(state,id,movementId){
+function linkExistingPayment(state,id,movementId,todayValue){
  const r=(state.recurrentes||[]).find(x=>x.id===id);
  if(!r||r.estado!=='activo')throw new Error('El recurrente no está activo.');
  const m=(state.movimientos||[]).find(x=>x.id===movementId);
  if(!m||m.estado==='anulado'||m.tipo!=='gasto')throw new Error('Selecciona un gasto vigente.');
  if(m.recurrente_id)throw new Error('Este gasto ya está vinculado a un recurrente.');
  if(m.moneda!==r.moneda)throw new Error('La moneda del gasto no coincide con la del recurrente.');
+ const today=todayValue||(()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())})();parseDate(today);
+ const due=['diaria','laboral'].includes(r.frecuencia)?today:occurrenceDueDate(r);
+ if(m.fecha<due||m.fecha>today)throw new Error('La fecha del gasto no corresponde a una ocurrencia ya vencida o pagada.');
  let updated={...m,recurrente_id:r.id};
  let next={...state,movimientos:state.movimientos.map(x=>x.id===m.id?updated:x)};
  if(!['diaria','laboral'].includes(r.frecuencia)){
-  const due=occurrenceDueDate(r);
   updated={...updated,proxima_fecha_previa:r.proxima_fecha,proxima_fecha_cubierta:due};
   next={...next,movimientos:next.movimientos.map(x=>x.id===m.id?updated:x),recurrentes:next.recurrentes.map(x=>x.id===r.id?{...x,proxima_fecha:nextDate(x,due),actualizado_en:new Date().toISOString()}:x)};
  }
