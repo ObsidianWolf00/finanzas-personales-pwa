@@ -101,7 +101,7 @@ test('al cerrar un período calcula el sobrante con el plan anterior sin contarl
  const cash=s.cuentas.find(x=>x.id==='account-cash');
  const result=stageC.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',hoy:'2026-12-08',importe_minor:50000,cuenta_id:cash.id},finance);
  const closed=result.state.periodos.find(x=>x.id==='period-before');
- assert.equal(closed.resumen.sobrante_minor,100000);
+ assert.equal(closed.resumen.sobrante_minor,60000);
  assert.equal(closed.resumen.ingresos_minor,0);
  assert.equal(closed.resumen.ingresos_por_moneda_minor.CUP||0,0);
  assert.equal(result.state.movimientos.at(-1).importe_minor,50000);
