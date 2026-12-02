@@ -1,5 +1,5 @@
 name: Build Android APK
-# Etapas D y E: recurrentes, deudas, planificador e Inicio forman parte de la compilación instalable.
+# Etapas D y E: recurrentes, deudas, planificador, capacidad mensual y evaluación de gastos forman parte de la compilación instalable.
 
 on:
   workflow_dispatch:
