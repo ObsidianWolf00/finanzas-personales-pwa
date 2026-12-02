@@ -226,14 +226,14 @@ jobs:
           gradle_file = Path("android/app/build.gradle")
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
-          content, code_count = re.subn(r"""versionCode\s+\d+""", 'versionCode 16', content)
+          content, code_count = re.subn(r"""versionCode\s+\d+""", 'versionCode 17', content)
           if name_count != 1 or code_count != 1:
               raise SystemExit(
                   f"Se esperaba una declaración de cada propiedad; "
                   f"versionName={name_count}, versionCode={code_count}"
               )
           gradle_file.write_text(content)
-          print(f"Versión Android configurada: versionName={version}, versionCode=16")
+          print(f"Versión Android configurada: versionName={version}, versionCode=17")
           PY
 
       - name: Configure persistent debug signing key
