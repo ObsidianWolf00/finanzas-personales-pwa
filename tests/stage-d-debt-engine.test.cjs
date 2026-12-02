@@ -1,4 +1,4 @@
-# D2 — motor de deudas y obligaciones
+// D2 — motor de deudas y obligaciones
 const test=require('node:test');const assert=require('node:assert/strict');
 const storage=require('../data-layer.js');require('../finance-engine.js');const debtEngine=require('../stage-d-debt-engine.js');
 function fixture(){const s=storage.baseState('2026-12-01');s.cuentas[0].saldo_inicial_minor=100000;return s}
