@@ -4,7 +4,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/v0.2.0-etapa-a-datos-migracion', 'feature/v0.2.0-navegacion-diaria', 'feature/v0.2.0-etapa-c-cobro-periodo-calendario', 'feature/v0.2.0-etapa-d-recurrentes-deudas', 'feature/v0.2.0-etapa-e-planificador-inicio']
+    branches: [main, 'feature/v0.2.0-etapa-a-datos-migracion', 'feature/v0.2.0-navegacion-diaria', 'feature/v0.2.0-etapa-c-cobro-periodo-calendario', 'feature/v0.2.0-etapa-d-recurrentes-deudas', 'feature/v0.2.0-etapa-e-planificador-inicio', 'feature/v0.2.0-etapa-f-reservas-reparto']
     paths:
       - 'app.js'
       - 'data-layer.js'
