@@ -26,7 +26,7 @@ test('pagar recurrente semanal avanza desde la ocurrencia real y conserva la fec
 test('vincular un gasto existente cubre la ocurrencia y permite restaurarla al anular',()=>{
  const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];
  s.movimientos.push({id:'existing-expense',tipo:'gasto',fecha:'2026-12-10',importe_minor:1800,moneda:'CUP',descripcion:'Almuerzo pagado',cuenta_id:'account-cash',categoria_id:s.recurrentes[0].categoria_id,naturaleza:'esencial',estado:'vigente'});
- const linked=stage.linkExistingPayment(s,'r1','existing-expense');
+ const linked=stage.linkExistingPayment(s,'r1','existing-expense','2026-12-10');
  assert.equal(linked.movimientos[0].recurrente_id,'r1');
  assert.equal(linked.movimientos[0].proxima_fecha_previa,'2026-12-10');
  assert.equal(linked.recurrentes[0].proxima_fecha,'2027-01-10');
