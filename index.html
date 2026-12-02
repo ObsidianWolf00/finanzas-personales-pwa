@@ -55,10 +55,11 @@
     </section>
 
     <section id="view-cuentas" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">DINERO REAL</div><h2>Cuentas y reservas</h2></div></div>
+      <div class="section-head"><div><div class="eyebrow">DINERO REAL</div><h2>Dinero</h2></div></div>
       <div id="v2BalanceSummary" class="stat-grid"></div>
       <div class="panel"><h3>Cuentas</h3><div id="v2AccountList" class="list-card"></div></div>
       <div class="panel"><div class="section-head"><h3>Asignaciones y reservas</h3><button id="v2NewAllocation" class="button button-outline">+ Objetivo</button></div><div id="v2AllocationList" class="list-card"></div></div>
+      <div class="panel"><h3>Deudas y obligaciones</h3><div id="stageDDebtApp"></div></div>
     </section>
 
     <section id="view-plan" class="view hidden">
@@ -79,12 +80,6 @@
         <button class="more-link" data-goto="ajustes"><span class="more-icon">⚙</span><strong>Datos y copias</strong><small>Configuración y seguridad</small></button>
       </div>
       <div class="note-card"><strong>Alertas</strong><p>Las alertas importantes se muestran en Inicio para que estén visibles al abrir la aplicación.</p><button class="text-button" data-goto="inicio">Ir a Inicio</button></div>
-    </section>
-
-    <section id="view-deudas" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">OBLIGACIONES</div><h2>Deudas</h2></div></div>
-      <div id="stageDDebtApp"></div>
-      <button class="button button-outline" data-goto="mas">Volver a Más</button>
     </section>
 
     <section id="view-recurrentes" class="view hidden">
