@@ -119,10 +119,19 @@ function recordDecision(decision,lines){
 }
 function acceptProposal(){
  try{
-  const inputs=[...document.querySelectorAll('[data-e-line-amount]')];
-  const selected=proposal.lineas.map((line,i)=>{const value=Number(inputs[i]?.value||0);if(!Number.isSafeInteger(value)||value<0||value>Math.floor(line.importe_minor/100))throw new Error('Revisa los importes de la propuesta.');return {...line,importe_minor:value*100}});
+  const selected=proposal.lineas.map((line,i)=>{
+   if(line.destino==='flexible')return {...line};
+   const input=document.querySelector('[data-e-line-amount="'+i+'"]');
+   const value=Number(input?.value??Math.floor(line.importe_minor/100));
+   if(!Number.isSafeInteger(value)||value<0||value>Math.floor(line.importe_minor/100))throw new Error('Revisa los importes de la propuesta.');
+   return {...line,importe_minor:value*100};
+  });
   const contributionLines=selected.filter(x=>['fondo_emergencia','ahorro_largo_plazo','ahorro_libre','objetivo'].includes(x.destino)&&x.importe_minor>0);
   const contributionTotal=contributionLines.reduce((n,x)=>n+x.importe_minor,0);
+  const debtTotal=selected.filter(x=>x.destino==='pago_deuda').reduce((n,x)=>n+x.importe_minor,0);
+  if(contributionTotal+debtTotal>plan.dinero_flexible_minor)throw new Error('Las líneas de la propuesta superan el dinero flexible disponible.');
+  const flexibleLine=selected.find(x=>x.destino==='flexible');
+  if(flexibleLine)flexibleLine.importe_minor=Math.max(0,plan.dinero_flexible_minor-contributionTotal-debtTotal);
   if(contributionTotal>Math.max(0,plan.dinero_operativo_minor))throw new Error('Las aportaciones superan el dinero operativo disponible.');
   if(!root.confirm('Se registrarán aportaciones por '+money(contributionTotal)+'. No se pagará ninguna deuda automáticamente. ¿Confirmas?'))return;
   let next=data;const movementIds=[];
