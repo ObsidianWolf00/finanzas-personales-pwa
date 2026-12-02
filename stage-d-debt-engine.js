@@ -7,7 +7,7 @@ const PRIORITIES=new Set(['alta','media','baja']);
 const FREQUENCIES=new Set(['mensual','cada_n_dias']);
 const pad=n=>String(n).padStart(2,'0');
 function parseDate(s){
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(s||'')))throw new Error('La fecha debe tener formato AAAA-MM-DD.');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||'')))throw new Error('La fecha debe tener formato AAAA-MM-DD.');
  const [y,m,d]=s.split('-').map(Number),x=new Date(Date.UTC(y,m-1,d));
  if(x.getUTCFullYear()!==y||x.getUTCMonth()!==m-1||x.getUTCDate()!==d)throw new Error('La fecha no existe.');
  return x;
