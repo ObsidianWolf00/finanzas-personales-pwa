@@ -1,0 +1,43 @@
+(function(root){
+'use strict';
+const $=id=>document.getElementById(id);
+const money=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' '+c;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function breakdown(map,currency){
+ const rows=Object.entries(map||{}).sort((a,b)=>b[1]-a[1]);
+ return rows.length?rows.map(([name,value])=>'<div class="goal-meta"><span>'+esc(name)+'</span><b>'+money(value,currency)+'</b></div>').join(''):'<p class="muted">Sin movimientos en esta categoría.</p>';
+}
+function summaryCard(period,summary,current){
+ const currencyRows=['CUP','EUR','USD'].map(c=>{
+  const income=summary.ingresos_por_moneda_minor?.[c]||0;
+  const expenses=summary.gastos_consumo_por_moneda_minor?.[c]||0;
+  const debt=summary.pagos_deuda_por_moneda_minor?.[c]||0;
+  const adjustments=summary.ajustes_por_moneda_minor?.[c]||0;
+  if(!income&&!expenses&&!debt&&!adjustments)return '';
+  return '<div class="panel"><h4>'+c+'</h4><div class="goal-meta"><span>Ingresos recibidos</span><b>'+money(income,c)+'</b></div><div class="goal-meta"><span>Gastos de consumo</span><b>'+money(expenses,c)+'</b></div><div class="goal-meta"><span>Pagos de deuda</span><b>'+money(debt,c)+'</b></div><div class="goal-meta"><span>Ajustes de conciliación</span><b>'+money(adjustments,c)+'</b></div>'+(c==='CUP'&&Number.isSafeInteger(summary.sobrante_minor)?'<div class="goal-meta"><span>Sobrante al cierre</span><b>'+money(summary.sobrante_minor,c)+'</b></div>':'')+'</div>';
+ }).join('');
+ const categories=summary.gastos_por_categoria_y_moneda_minor||{CUP:summary.gastos_por_categoria_minor||{}};
+ const natures=summary.gastos_por_naturaleza_y_moneda_minor||{CUP:summary.gastos_por_naturaleza_minor||{}};
+ const categoryHtml=Object.entries(categories).map(([c,map])=>'<h4>Gastos por categoría · '+c+'</h4>'+breakdown(map,c)).join('');
+ const natureHtml=Object.entries(natures).map(([c,map])=>'<h4>Gastos por naturaleza · '+c+'</h4>'+breakdown(map,c)).join('');
+ return '<article class="e-card"><div class="section-head"><div><h3>'+(current?'Período actual':'Período cerrado')+'</h3><p class="muted">'+esc(period.inicio)+' → '+(period.cierre?esc(period.cierre):'hoy')+'</p></div><span class="e-mode">'+(current?'En curso':'Cerrado')+'</span></div>'+currencyRows+(categoryHtml||'')+(natureHtml||'')+(summary.plan_aceptado?'<p class="muted">Decisión de reparto: '+esc(summary.plan_aceptado.decision||'sin decisión')+'</p>':'')+'</article>';
+}
+function render(){
+ const host=$('stageFReports');if(!host)return;
+ const data=root.FinanzasStorageV2.readCurrent();if(!data)return;
+ const periods=[...(data.periodos||[])].sort((a,b)=>b.inicio.localeCompare(a.inicio));
+ const open=root.FinanzasStageCEngine.currentPeriod(data),now=today();
+ let currentHtml='';
+ if(open){
+  const summary=root.FinanzasStageCEngine.summarizePeriod(data,open.inicio,root.FinanzasStageCEngine.addDays(now,1));
+  currentHtml=summaryCard(open,summary,true);
+ }else currentHtml='<article class="e-card"><h3>Sin período financiero abierto</h3><p class="muted">Configura el período en «Cobro y calendario» para consultar el resumen actual.</p></article>';
+ const closed=periods.filter(p=>p.cierre).map(p=>summaryCard(p,p.resumen||{},false)).join('');
+ const balances=root.FinanzasEngineV2.calculateBalances(data);
+ const net=['CUP','EUR','USD'].map(c=>'<div class="stat"><span>Patrimonio neto · '+c+'</span><strong>'+money(balances.patrimonio_neto[c]||0,c)+'</strong></div>').join('');
+ host.innerHTML='<article class="e-card"><h3>Patrimonio neto por moneda</h3><div class="stat-grid">'+net+'</div><p class="muted">Las monedas se muestran por separado; no se suman ni convierten entre sí.</p></article>'+currentHtml+'<h3>Historial de períodos</h3>'+(closed||'<p class="muted">Todavía no hay períodos cerrados.</p>');
+}
+root.initStageFReports=render;
+root.refreshStageFReports=render;
+})(typeof window!=='undefined'?window:globalThis);

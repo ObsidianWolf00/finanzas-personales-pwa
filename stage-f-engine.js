@@ -81,7 +81,7 @@ function cancelGoal(state,id,destination,details={}){
   if(target)next=appendAllocationMovement(next,'aportacion',target,balance,'Reasignación desde objetivo: '+goal.nombre,details.fecha,details.contribution_id);
  }
  next={...next,asignaciones:next.asignaciones.map(x=>x.id===id?{...x,estado:'cancelada',cancelacion:{fecha:details.fecha||new Date().toISOString().slice(0,10),destino,importe_minor:balance,destino_asignacion_id:target?.id||null},actualizado_en:stamp()}:x)};
- return {state:next,importe_minor:balance,destino,destino_asignacion_id:target?.id||null};
+ return {state:next,importe_minor:balance,destino:destination,destino_asignacion_id:target?.id||null};
 }
 function useGoalForPurpose(state,id,details={}){
  assertState(state);

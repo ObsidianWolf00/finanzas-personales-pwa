@@ -2,6 +2,10 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const storage=require('../data-layer');
 const finance=require('../finance-engine');
+const stageC=require('../stage-c-engine');
+require('../stage-d-engine');
+require('../stage-d-debt-engine');
+require('../stage-e-engine');
 const stageF=require('../stage-f-engine');
 function fixture(){
  let s=storage.baseState('2026-12-01');
@@ -89,4 +93,16 @@ test('rechaza reasignar a un objetivo de otra moneda',()=>{
  const s=fixture();
  s.asignaciones.push({id:'goal-eur',nombre:'Viaje EUR',tipo:'objetivo',moneda:'EUR',estado:'activa',meta_minor:10000});
  assert.throws(()=>stageF.cancelGoal(s,'goal-trip','objetivo',{target_id:'goal-eur'}),/monedas distintas/);
+});
+
+test('al cerrar un período calcula el sobrante con el plan anterior sin contarlo como ingreso',()=>{
+ let s=fixture();
+ s.periodos=[{id:'period-before',inicio:'2026-11-04',mes_cobro:'2026-11',cierre:null}];
+ const cash=s.cuentas.find(x=>x.id==='account-cash');
+ const result=stageC.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',hoy:'2026-12-08',importe_minor:50000,cuenta_id:cash.id},finance);
+ const closed=result.state.periodos.find(x=>x.id==='period-before');
+ assert.equal(closed.resumen.sobrante_minor,100000);
+ assert.equal(closed.resumen.ingresos_minor,0);
+ assert.equal(closed.resumen.ingresos_por_moneda_minor.CUP||0,0);
+ assert.equal(result.state.movimientos.at(-1).importe_minor,50000);
 });
