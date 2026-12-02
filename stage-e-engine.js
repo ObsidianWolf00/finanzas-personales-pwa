@@ -19,7 +19,7 @@ function emergencyFund(state,balances){
  const balance=allocation?(balances.asignaciones[allocation.id]||0):0;
  const manual=state.config?.gasto_esencial_mensual_manual_minor;
  const essentials=(state.recurrentes||[]).filter(r=>r.estado==='activo'&&r.moneda==='CUP'&&r.naturaleza==='esencial');
- const monthly=Number.isSafeInteger(manual)&&manual>0?manual:sum(essentials,r=>root.FinanzasStageDEngine.monthlyEstimate(r,state.config||{}));
+ const monthly=Number.isSafeInteger(manual)&&manual>=0?manual:sum(essentials,r=>root.FinanzasStageDEngine.monthlyEstimate(r,state.config||{}));
  const milestones=monthly>0?[monthly,monthly*3,monthly*6]:[];
  const current=milestones.findIndex(target=>balance<target);
  return {asignacion_id:allocation?.id||null,saldo_minor:balance,gasto_esencial_mensual_minor:monthly,hitos_minor:milestones,hito_vigente_minor:current>=0?milestones[current]:null,hito_meses:current>=0?[1,3,6][current]:null,necesidad_minor:current>=0?Math.max(0,milestones[current]-balance):0,completo:monthly>0&&current<0,datos_insuficientes:monthly<=0};
