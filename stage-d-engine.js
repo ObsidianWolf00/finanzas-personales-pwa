@@ -62,7 +62,7 @@ function applyPayment(state,id,details){
  const a=(state.cuentas||[]).find(x=>x.id===details.cuenta_id&&x.estado==='activa');
  if(!a||a.moneda!==r.moneda)throw new Error('La cuenta debe estar activa y usar la moneda del recurrente.');
  if(!Number.isSafeInteger(details.importe_minor)||details.importe_minor<=0)throw new Error('El importe pagado debe ser positivo.');
- parseDate(details.fecha);
+ parseDate(details.fecha);const today=details.hoy||(()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())})();parseDate(today);if(details.fecha>today)throw new Error('No puedes registrar un pago que todavía no has realizado.');
  const m={id:details.id,tipo:'gasto',fecha:details.fecha,importe_minor:details.importe_minor,moneda:r.moneda,descripcion:details.descripcion||r.nombre,cuenta_id:a.id,categoria_id:r.categoria_id,naturaleza:r.naturaleza,estado:'vigente',recurrente_id:r.id};
  if(!['diaria','laboral'].includes(r.frecuencia)){
   const due=occurrenceDueDate(r);m.proxima_fecha_previa=r.proxima_fecha;
