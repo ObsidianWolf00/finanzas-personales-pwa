@@ -32,7 +32,7 @@ function pay(id){
  const choice=prompt('Cuenta desde la que pagaste:\n'+accounts.map((a,i)=>(i+1)+'. '+a.nombre).join('\n')+'\nEscribe el número:','1');
  if(choice===null)return;const account=accounts[Number(choice)-1];if(!account){alert('Cuenta no válida.');return}
  const date=prompt('Fecha del pago real (AAAA-MM-DD):',today());if(!date)return;
- const details={id:crypto.randomUUID(),fecha:date,importe_minor:minor,cuenta_id:account.id,descripcion:'Pago a '+d.acreedor};
+ const details={id:crypto.randomUUID(),fecha:date,hoy:today(),importe_minor:minor,cuenta_id:account.id,descripcion:'Pago a '+d.acreedor};
  try{
   let result=E().registerPayment(data,id,details);
   if(result.requires_installment_confirmation){details.cuenta_como_cuota=confirm('El pago es inferior a la cuota de '+money(d.cuota_minor,d.moneda)+'. ¿Quieres que cuente como cuota pagada y avance la próxima fecha?');result=E().registerPayment(data,id,details)}
