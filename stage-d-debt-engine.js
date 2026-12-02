@@ -86,7 +86,7 @@ function registerPayment(state,id,details){
  if(details.importe_minor>outstanding)throw new Error('El pago supera el saldo pendiente.');
  const account=(state.cuentas||[]).find(x=>x.id===details.cuenta_id&&x.estado==='activa');
  if(!account||account.moneda!==debt.moneda)throw new Error('La cuenta debe estar activa y usar la moneda de la deuda.');
- parseDate(details.fecha);
+ parseDate(details.fecha);const today=details.hoy||(()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())})();parseDate(today);if(details.fecha>today)throw new Error('No puedes registrar un pago que todavía no has realizado.');
  let advance=false;
  if(debt.cuota_minor){
   if(details.importe_minor>=debt.cuota_minor)advance=true;
