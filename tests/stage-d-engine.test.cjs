@@ -7,10 +7,10 @@ test('frecuencia mensual limita al último día del mes',()=>{const s=fixture();
 test('frecuencia cada N días y mensualización',()=>{const s=fixture();const r=recurring(s,{frecuencia:'cada_n_dias',n_dias:10,proxima_fecha:'2026-12-01'});assert.equal(stage.nextDate(r,r.proxima_fecha),'2026-12-11');assert.equal(stage.monthlyEstimate(r,s.config),6000);});
 test('ocurrencia vencida se traslada a hoy sin crear movimiento',()=>{const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-11-20',dia_mes:20})];const x=stage.calculateOccurrences(s,'2026-12-01','2026-12-31');assert.equal(x[0].fecha,'2026-12-01');assert.equal(x[0].vencida,true);assert.equal(s.movimientos.length,0);});
 test('un pago vinculado suprime la ocurrencia diaria de ese día',()=>{const s=fixture();s.recurrentes=[recurring(s)];s.movimientos.push({id:'m1',tipo:'gasto',estado:'vigente',fecha:'2026-12-01',recurrente_id:'r1'});assert.equal(stage.calculateOccurrences(s,'2026-12-01','2026-12-01').length,0);});
-test('registrar pago vincula movimiento y avanza próxima fecha no diaria',()=>{const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];const n=stage.applyPayment(s,'r1',{id:'m2',fecha:'2026-12-10',importe_minor:2100,cuenta_id:'account-cash'});assert.equal(n.movimientos[0].recurrente_id,'r1');assert.equal(n.movimientos[0].proxima_fecha_previa,'2026-12-10');assert.equal(n.recurrentes[0].proxima_fecha,'2027-01-10');});
+test('registrar pago vincula movimiento y avanza próxima fecha no diaria',()=>{const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];const n=stage.applyPayment(s,'r1',{id:'m2',fecha:'2026-12-10',hoy:'2026-12-10',importe_minor:2100,cuenta_id:'account-cash'});assert.equal(n.movimientos[0].recurrente_id,'r1');assert.equal(n.movimientos[0].proxima_fecha_previa,'2026-12-10');assert.equal(n.recurrentes[0].proxima_fecha,'2027-01-10');});
 test('omitir vencido avanza sin registrar gasto',()=>{const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-11-10',dia_mes:10})];const n=stage.skipOccurrence(s,'r1','2026-12-01');assert.equal(n.recurrentes[0].proxima_fecha,'2026-12-10');assert.equal(n.movimientos.length,0);});
 
-test('anular un pago vinculado restaura la fecha y no retrocede pagos posteriores',()=>{const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];let n=stage.applyPayment(s,'r1',{id:'pay1',fecha:'2026-12-10',importe_minor:2000,cuenta_id:'account-cash'});n=stage.applyPayment(n,'r1',{id:'pay2',fecha:'2027-01-10',importe_minor:2000,cuenta_id:'account-cash'});n=storage&&require('../finance-engine.js').cancelMovement(n,'pay1','error');assert.equal(n.recurrentes[0].proxima_fecha,'2027-02-10');n=require('../finance-engine.js').cancelMovement(n,'pay2','error');assert.equal(n.recurrentes[0].proxima_fecha,'2026-12-10');});
+test('anular un pago vinculado restaura la fecha y no retrocede pagos posteriores',()=>{const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];let n=stage.applyPayment(s,'r1',{id:'pay1',fecha:'2026-12-10',hoy:'2026-12-10',importe_minor:2000,cuenta_id:'account-cash'});n=stage.applyPayment(n,'r1',{id:'pay2',fecha:'2027-01-10',hoy:'2027-01-10',importe_minor:2000,cuenta_id:'account-cash'});n=storage&&require('../finance-engine.js').cancelMovement(n,'pay1','error');assert.equal(n.recurrentes[0].proxima_fecha,'2027-02-10');n=require('../finance-engine.js').cancelMovement(n,'pay2','error');assert.equal(n.recurrentes[0].proxima_fecha,'2026-12-10');});
 
 test('frecuencia semanal respeta dia_semana desde proxima_fecha',()=>{
  const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'semanal',proxima_fecha:'2026-12-02',dia_semana:1})];
@@ -39,4 +39,9 @@ test('no permite vincular un gasto ya asociado o de otra moneda',()=>{
  assert.throws(()=>stage.linkExistingPayment(s,'r1','linked'),/ya está vinculado/);
  s.movimientos[0]={...s.movimientos[0],recurrente_id:null,moneda:'EUR'};
  assert.throws(()=>stage.linkExistingPayment(s,'r1','linked'),/moneda/);
+});
+
+test('no permite registrar pagos recurrentes con fecha futura',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];
+ assert.throws(()=>stage.applyPayment(s,'r1',{id:'future-pay',fecha:'2026-12-03',hoy:'2026-12-02',importe_minor:2000,cuenta_id:'account-cash'}),/todavía no has realizado/);
 });
