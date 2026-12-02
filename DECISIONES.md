@@ -150,3 +150,8 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Se añaden pruebas automatizadas para validación, pagos parciales, avance/restauración de cuotas, vencimientos, compromisos, condonación y coherencia patrimonial.
 - Se incorpora el módulo D2 al empaquetado web y a la caché offline. La versión de desarrollo es `0.2.0-alpha.9` y el versionCode Android se incrementa a 16. La rama de trabajo es `feature/v0.2.0-etapa-d-recurrentes-deudas`; el PR #1 permanece sin fusionar respecto a la rama validada de etapa C.
 - La suite completa y la compilación APK todavía deben ejecutarse y verificarse antes de declarar D2 terminada o instalar una nueva versión.
+
+
+## 2026-12-02 — Verificación de compilación alpha.9
+
+- Se solicita una ejecución limpia del flujo Android para validar la suite completa y generar el artefacto alpha.9. La ausencia de una ejecución asociada al commit consultado no permite afirmar que exista una APK compilada. Esta nota activa el flujo configurado por cambios en `DECISIONES.md`.
