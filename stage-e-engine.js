@@ -58,7 +58,7 @@ function debtCommitments(state,today,horizon,prudent){
 function currencyObligations(state,today,horizon,balances){
  const rows=[];
  for(const currency of ['EUR','USD']){
-  const available=balances.por_cuenta_y_moneda[currency]||0;
+  const available=(balances.por_cuenta_y_moneda[currency]||0)-(balances.asignado_por_moneda[currency]||0);
   const debts=[];
   for(const debt of state.deudas||[]){
    if(debt.moneda!==currency||debt.tipo==='compromiso_condicionado'||['cancelada','saldada'].includes(debt.estado))continue;
@@ -79,7 +79,7 @@ function monthlyCapacity(state){
  const manual=state.config?.ingreso_conservador_manual_minor;
  const conservative=incomes.length?Math.min(...incomes.map(x=>x.importe_minor)):(Number.isSafeInteger(manual)&&manual>0?manual:null);
  const recurring=sum((state.recurrentes||[]).filter(r=>r.estado==='activo'&&r.moneda==='CUP'),r=>root.FinanzasStageDEngine.monthlyEstimate(r,state.config||{}));
- const debt=sum((state.deudas||[]).filter(d=>d.moneda==='CUP'&&d.tipo!=='compromiso_condicionado'&&['pendiente','parcial'].includes(root.FinanzasStageDDebtEngine.deriveDebt(state,d,'2000-01-01','2099-12-31').estado_derivado)&&d.cuota_minor>0),d=>{
+ const debt=sum((state.deudas||[]).filter(d=>d.moneda==='CUP'&&d.tipo!=='compromiso_condicionado'&&['pendiente','parcial'].includes(d.estado)&&root.FinanzasEngineV2.debtOutstanding(state,d.id)>0&&d.cuota_minor>0),d=>{
   if(d.cuota_frecuencia==='mensual')return d.cuota_minor;
   if(d.cuota_frecuencia==='cada_n_dias'&&d.cuota_n_dias>0)return Math.round(d.cuota_minor*30/d.cuota_n_dias);
   return 0;
@@ -95,7 +95,7 @@ function evaluateRecurringCandidate(state,candidate,today,existingPlan){
  const holgura=capacity.capacidad_mensual_minor-monthly;
  let status='con_cautela';
  if(holgura<0)status='no';
- else if(holgura>=Math.ceil(capacity.ingreso_conservador_minor*0.10)&&plan.configurado&&plan.dinero_flexible_minor>=candidate.importe_minor&&(fund.gasto_esencial_mensual_minor>0&&(fund.saldo_minor>=fund.gasto_esencial_mensual_minor||candidate.naturaleza==='esencial')))status='si';
+ else if(holgura>=Math.ceil(capacity.ingreso_conservador_minor*0.10)&&plan.configurado&&plan.dinero_flexible_minor>=candidate.importe_minor&&(candidate.naturaleza==='esencial'||(fund.gasto_esencial_mensual_minor>0&&fund.saldo_minor>=fund.gasto_esencial_mensual_minor)))status='si';
  let simulation=null;
  if(plan.configurado){try{simulation=simulateDelay(state,today,state.config?.dias_prorroga??7)}catch(error){simulation={error:error.message}}}
  return {estado:status,capacidad:capacity,importe_mensualizado_minor:monthly,primer_pago_minor:candidate.importe_minor,holgura_minor:holgura,fondo_emergencia:fund,simulacion_retraso:simulation};
