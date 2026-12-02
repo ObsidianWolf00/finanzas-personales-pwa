@@ -49,14 +49,15 @@ function saveDebt(state,debt){
 }
 function deriveDebt(state,debt,today,horizon){
  parseDate(today);parseDate(horizon);
- const outstanding=root.FinanzasEngineV2.debtOutstanding(state,debt.id);
- const paid=Math.max(0,debt.importe_original_minor-outstanding);
+ const actualOutstanding=root.FinanzasEngineV2.debtOutstanding(state,debt.id);
+ const outstanding=debt.estado==='cancelada'?0:actualOutstanding;
+ const paid=Math.max(0,debt.importe_original_minor-actualOutstanding);
  const status=debt.estado==='cancelada'?'cancelada':outstanding===0?'saldada':paid>0?'parcial':'pendiente';
  const informational=debt.tipo==='compromiso_condicionado';
  const overdue=!informational&&outstanding>0&&Boolean(debt.fecha_limite)&&debt.fecha_limite<today;
  const urgent=!informational&&outstanding>0&&Boolean(debt.fecha_limite)&&debt.fecha_limite<=horizon;
  const nextInstallments=debt.cuota_minor&&!informational&&!['cancelada','saldada'].includes(status)?installmentDates(debt,today,horizon,outstanding):[];
- return {...debt,saldo_pendiente_minor:outstanding,total_pagado_minor:paid,estado_derivado:status,vencida:overdue,urgente:urgent,informativo:informational,proximas_cuotas:nextInstallments};
+ return {...debt,saldo_pendiente_minor:outstanding,total_pagado_minor:paid,importe_condonado_minor:debt.estado==='cancelada'?actualOutstanding:0,estado_derivado:status,vencida:overdue,urgente:urgent,informativo:informational,proximas_cuotas:nextInstallments};
 }
 function installmentDates(debt,today,horizon,outstanding){
  if(!debt.cuota_minor||!debt.cuota_proxima_fecha)return [];
@@ -109,7 +110,7 @@ function commitments(state,today,horizon){
   let amount=0;
   if(d.urgente)amount=d.saldo_pendiente_minor;
   else if(d.cuota_minor)amount=d.proximas_cuotas.reduce((sum,x)=>sum+x.importe_minor,0);
-  if(amount>0){total+=amount;items.push({deuda_id:d.id,acreedor:d.acreedor,importe_minor:amount,urgente:d.urgente})}
+  if(amount>0){total+=amount;items.push({deuda_id:d.id,acreedor:d.acreedor,importe_minor:amount,urgente:d.urgente,prioridad:d.prioridad,fecha_limite:d.fecha_limite||null})}
  }
  return {total_minor:total,items};
 }
