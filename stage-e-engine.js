@@ -132,6 +132,7 @@ function calculatePlan(state,today,options={}){
  const cuttable=[...recurring.items.filter(x=>x.naturaleza==='discrecional').map(x=>({...x,tipo:'recurrente',recortable:true})),...recurring.items.filter(x=>x.naturaleza==='importante').map(x=>({...x,tipo:'recurrente',recortable:true}))].sort((a,b)=>(a.naturaleza==='discrecional'?0:1)-(b.naturaleza==='discrecional'?0:1)||a.fecha.localeCompare(b.fecha));
  const currencies=currencyObligations(state,today,horizon,balances);
  const fund=emergencyFund(state,balances);
+ const monthly=monthlyCapacity(state);
  const alerts=[];
  if(deficit>0)alerts.push({codigo:'deficit',nivel:'critica',importe_minor:deficit,mensaje:'El dinero operativo no alcanza para cubrir los compromisos y el margen de seguridad.'});
  if(prudent)alerts.push({codigo:'modo_prudente',nivel:'critica',mensaje:'El cobro se ha retrasado. Se calcula a un horizonte móvil de siete días con un margen mayor.'});
