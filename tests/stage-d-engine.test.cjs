@@ -18,7 +18,7 @@ test('frecuencia semanal respeta dia_semana desde proxima_fecha',()=>{
 });
 test('pagar recurrente semanal avanza desde la ocurrencia real y conserva la fecha previa',()=>{
  const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'semanal',proxima_fecha:'2026-12-02',dia_semana:1})];
- const n=stage.applyPayment(s,'r1',{id:'weekly-pay',fecha:'2026-12-07',importe_minor:2000,cuenta_id:'account-cash'});
+ const n=stage.applyPayment(s,'r1',{id:'weekly-pay',fecha:'2026-12-07',hoy:'2026-12-07',importe_minor:2000,cuenta_id:'account-cash'});
  assert.equal(n.movimientos[0].proxima_fecha_previa,'2026-12-02');
  assert.equal(n.movimientos[0].proxima_fecha_cubierta,'2026-12-07');
  assert.equal(n.recurrentes[0].proxima_fecha,'2026-12-14');
