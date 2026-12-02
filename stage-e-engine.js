@@ -137,7 +137,7 @@ function weightedSplit(total,entries){
  for(let guard=0;guard<entries.length+2&&remaining>0&&activeEntries.length;guard++){
   const weightSum=sum(activeEntries,x=>x.weight);
   if(weightSum<=0)break;
-  const round=remaining,proposals=activeEntries.map(x=>({entry:x,amount:floorDiv(round*x.weight,weightSum)}));
+  const round=remaining,proposals=activeEntries.map(x=>({entry:x,amount:floorDiv(round*x.weight,weightSum*100)*100}));
   const capped=proposals.filter(p=>p.entry.cap!=null&&p.amount>p.entry.cap-(alloc[p.entry.key]||0));
   if(!capped.length){
    for(const p of proposals)alloc[p.entry.key]=(alloc[p.entry.key]||0)+p.amount;
