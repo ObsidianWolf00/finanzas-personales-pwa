@@ -18,7 +18,7 @@ function linkPayment(id){
  if(!candidates.length){alert('No hay gastos vigentes sin vincular en '+r.moneda+'.');return}
  const choice=prompt('Selecciona el gasto que ya pagaste:\n'+candidates.map((m,i)=>(i+1)+'. '+m.fecha+' · '+m.descripcion+' · '+money(m.importe_minor,m.moneda)).join('\n')+'\nEscribe el número:','1');
  if(choice===null)return;const m=candidates[Number(choice)-1];if(!m){alert('Selección no válida.');return}
- try{data=E().linkExistingPayment(data,id,m.id);save()}catch(e){alert(e.message)}
+ try{data=E().linkExistingPayment(data,id,m.id,today());save()}catch(e){alert(e.message)}
 }
 function render(){
  if(!data)return;const app=$('stageDRecurringApp');if(!app)return;
