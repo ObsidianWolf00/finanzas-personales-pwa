@@ -381,9 +381,15 @@
         if(action==='cancel'){
           let destination='liberar',targetId=null;
           if(balance>0){
-            const choice=prompt('El objetivo tiene '+money(balance,goal.moneda)+' reservados. Elige el destino:\n1. Mantener reservado como ahorro libre\n2. Fondo de emergencia\n3. Ahorro a largo plazo\n4. Otro objetivo\n5. Liberar para uso operativo','1');
+            const choices=[];
+            if(data.asignaciones.some(x=>x.tipo==='ahorro_libre'&&x.moneda===goal.moneda&&!['cancelada','archivada'].includes(x.estado)))choices.push({value:'1',destination:'ahorro_libre',label:'Mantener reservado como ahorro libre'});
+            if(data.asignaciones.some(x=>x.tipo==='fondo_emergencia'&&x.moneda===goal.moneda&&!['cancelada','archivada'].includes(x.estado)))choices.push({value:'2',destination:'fondo_emergencia',label:'Fondo de emergencia'});
+            if(data.asignaciones.some(x=>x.tipo==='ahorro_largo_plazo'&&x.moneda===goal.moneda&&!['cancelada','archivada'].includes(x.estado)))choices.push({value:'3',destination:'ahorro_largo_plazo',label:'Ahorro a largo plazo'});
+            if(data.asignaciones.some(x=>x.tipo==='objetivo'&&x.id!==id&&x.estado==='activa'&&x.moneda===goal.moneda))choices.push({value:'4',destination:'objetivo',label:'Otro objetivo'});
+            choices.push({value:'5',destination:'liberar',label:'Liberar para uso operativo'});
+            const choice=prompt('El objetivo tiene '+money(balance,goal.moneda)+' reservados. Elige el destino:\\n'+choices.map(x=>x.value+'. '+x.label).join('\\n'),choices[0].value);
             if(choice===null)return;
-            destination=({'1':'ahorro_libre','2':'fondo_emergencia','3':'ahorro_largo_plazo','5':'liberar'})[choice];
+            destination=choices.find(x=>x.value===choice)?.destination;
             if(choice==='4'){
               const targets=data.asignaciones.filter(x=>x.tipo==='objetivo'&&x.id!==id&&x.estado==='activa'&&x.moneda===goal.moneda);
               if(!targets.length){alert('No hay otro objetivo activo en '+goal.moneda+'.');return;}

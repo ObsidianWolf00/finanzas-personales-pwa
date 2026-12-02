@@ -106,3 +106,18 @@ test('al cerrar un período calcula el sobrante con el plan anterior sin contarl
  assert.equal(closed.resumen.ingresos_por_moneda_minor.CUP||0,0);
  assert.equal(result.state.movimientos.at(-1).importe_minor,50000);
 });
+
+test('el resumen compara referencia mensual estimada con pagos recurrentes reales sin sumarlos',()=>{
+ let s=fixture();
+ s.recurrentes.push({id:'rec-data',nombre:'Datos móviles',importe_minor:10000,moneda:'CUP',frecuencia:'mensual',estado:'activo',variabilidad_pct:0});
+ s.movimientos.push({id:'rec-paid',tipo:'gasto',estado:'vigente',fecha:'2026-11-25',importe_minor:9000,moneda:'CUP',descripcion:'Datos móviles',recurrente_id:'rec-data'});
+ const summary=stageC.summarizePeriod(s,'2026-11-01','2026-12-01');
+ const row=summary.recurrentes_previsto_vs_real.find(x=>x.recurrente_id==='rec-data');
+ assert.equal(row.previsto_mensual_minor,10000);
+ assert.equal(row.pagado_en_periodo_minor,9000);
+ assert.equal(row.cantidad_pagos,1);
+});
+test('rechaza una fecha objetivo que tiene formato pero no existe',()=>{
+ const s=fixture();
+ assert.throws(()=>stageF.updateGoal(s,'goal-trip',{fecha_objetivo:'2026-02-30'}),/no existe/);
+});

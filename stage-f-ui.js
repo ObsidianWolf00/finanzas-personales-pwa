@@ -10,10 +10,10 @@ function breakdown(map,currency){
 }
 function summaryCard(period,summary,current){
  const currencyRows=['CUP','EUR','USD'].map(c=>{
-  const income=summary.ingresos_por_moneda_minor?.[c]||0;
-  const expenses=summary.gastos_consumo_por_moneda_minor?.[c]||0;
-  const debt=summary.pagos_deuda_por_moneda_minor?.[c]||0;
-  const adjustments=summary.ajustes_por_moneda_minor?.[c]||0;
+  const income=summary.ingresos_por_moneda_minor?.[c]??(c==='CUP'?summary.ingresos_minor||0:0);
+  const expenses=summary.gastos_consumo_por_moneda_minor?.[c]??(c==='CUP'?summary.gastos_consumo_minor||0:0);
+  const debt=summary.pagos_deuda_por_moneda_minor?.[c]??(c==='CUP'?summary.pagos_deuda_minor||0:0);
+  const adjustments=summary.ajustes_por_moneda_minor?.[c]??(c==='CUP'?summary.ajustes_minor||0:0);
   if(!income&&!expenses&&!debt&&!adjustments)return '';
   return '<div class="panel"><h4>'+c+'</h4><div class="goal-meta"><span>Ingresos recibidos</span><b>'+money(income,c)+'</b></div><div class="goal-meta"><span>Gastos de consumo</span><b>'+money(expenses,c)+'</b></div><div class="goal-meta"><span>Pagos de deuda</span><b>'+money(debt,c)+'</b></div><div class="goal-meta"><span>Ajustes de conciliación</span><b>'+money(adjustments,c)+'</b></div>'+(c==='CUP'&&Number.isSafeInteger(summary.sobrante_minor)?'<div class="goal-meta"><span>Sobrante al cierre</span><b>'+money(summary.sobrante_minor,c)+'</b></div>':'')+'</div>';
  }).join('');
@@ -21,6 +21,8 @@ function summaryCard(period,summary,current){
  const natures=summary.gastos_por_naturaleza_y_moneda_minor||{CUP:summary.gastos_por_naturaleza_minor||{}};
  const categoryHtml=Object.entries(categories).map(([c,map])=>'<h4>Gastos por categoría · '+c+'</h4>'+breakdown(map,c)).join('');
  const natureHtml=Object.entries(natures).map(([c,map])=>'<h4>Gastos por naturaleza · '+c+'</h4>'+breakdown(map,c)).join('');
+ const recurringRows=(summary.recurrentes_previsto_vs_real||[]).map(r=>'<div class="goal-meta"><span>'+esc(r.nombre)+' · '+r.moneda+' ('+esc(r.estado)+')</span><b>'+(r.previsto_mensual_minor===null?'Sin previsión activa':money(r.previsto_mensual_minor,r.moneda))+' / '+money(r.pagado_en_periodo_minor,r.moneda)+' pagado</b></div>').join('');
+ const recurringHtml=recurringRows?'<h4>Recurrentes: referencia mensual frente a pagos reales</h4>'+recurringRows+'<p class="muted">El previsto es una estimación mensual según la configuración guardada; el real suma los pagos vinculados registrados en este período. No son importes directamente equivalentes cuando el período dura más o menos de un mes.</p>':'';
  return '<article class="e-card"><div class="section-head"><div><h3>'+(current?'Período actual':'Período cerrado')+'</h3><p class="muted">'+esc(period.inicio)+' → '+(period.cierre?esc(period.cierre):'hoy')+'</p></div><span class="e-mode">'+(current?'En curso':'Cerrado')+'</span></div>'+currencyRows+(categoryHtml||'')+(natureHtml||'')+(summary.plan_aceptado?'<p class="muted">Decisión de reparto: '+esc(summary.plan_aceptado.decision||'sin decisión')+'</p>':'')+'</article>';
 }
 function render(){

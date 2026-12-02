@@ -53,7 +53,7 @@ function updateGoal(state,id,changes){
   next.prioridad=changes.prioridad;
  }
  if(changes.fecha_objetivo!==undefined){
-  if(changes.fecha_objetivo!==null&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(changes.fecha_objetivo))throw new Error('La fecha objetivo debe tener formato AAAA-MM-DD.');
+  if(changes.fecha_objetivo!==null){if(root.FinanzasStageCEngine?.parseDate)root.FinanzasStageCEngine.parseDate(changes.fecha_objetivo);else if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(changes.fecha_objetivo))throw new Error('La fecha objetivo debe tener formato AAAA-MM-DD.');}
   next.fecha_objetivo=changes.fecha_objetivo;
  }
  return {...state,asignaciones:state.asignaciones.map(x=>x.id===id?{...x,...next,actualizado_en:stamp()}:x)};

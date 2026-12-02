@@ -123,7 +123,12 @@
       ajustes_por_moneda_minor:adjustmentsByCurrency,
       gastos_por_categoria_y_moneda_minor:categoriesByCurrency,
       gastos_por_naturaleza_y_moneda_minor:naturesByCurrency,
-      sobrante_minor:null,plan_aceptado:null
+      sobrante_minor:null,plan_aceptado:null,
+      recurrentes_previsto_vs_real:(state.recurrentes||[]).map(r=>{
+        const paid=movements.filter(m=>m.tipo==='gasto'&&m.recurrente_id===r.id);
+        const estimate=root.FinanzasStageDEngine&&r.estado==='activo'?root.FinanzasStageDEngine.monthlyEstimate(r,state.config||{}):null;
+        return {recurrente_id:r.id,nombre:r.nombre,moneda:r.moneda,estado:r.estado,previsto_mensual_minor:estimate,pagado_en_periodo_minor:paid.reduce((n,m)=>n+(m.importe_minor||0),0),cantidad_pagos:paid.length};
+      }).filter(r=>r.previsto_mensual_minor!==null||r.pagado_en_periodo_minor>0)
     };
   }
   function registerPrimaryIncome(state,details,engine){
