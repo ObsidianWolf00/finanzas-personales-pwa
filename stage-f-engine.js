@@ -91,7 +91,7 @@ function useGoalForPurpose(state,id,details={}){
  if(goal.meta_minor>0&&balance<goal.meta_minor&&goal.estado!=='cumplida')throw new Error('El objetivo aún no ha alcanzado su meta.');
  let next=appendAllocationMovement(state,'retirada',goal,amount,'Uso del objetivo: '+goal.nombre,details.fecha,details.withdrawal_id);
  const remains=balance-amount;
- next={...next,asignaciones:next.asignaciones.map(x=>x.id===id?{...x,estado:remains===0?'cumplida':x.estado,ultimo_uso:{fecha:details.fecha||new Date().toISOString().slice(0,10),importe_minor:amount},actualizado_en:stamp()}:x)};
+ next={...next,asignaciones:next.asignaciones.map(x=>x.id===id?{...x,estado:goal.meta_minor>0&&balance>=goal.meta_minor?'cumplida':x.estado,ultimo_uso:{fecha:details.fecha||new Date().toISOString().slice(0,10),importe_minor:amount},actualizado_en:stamp()}:x)};
  return {state:next,importe_minor:amount,moneda:goal.moneda,nombre:goal.nombre,saldo_restante_minor:remains};
 }
 function archiveGoal(state,id){

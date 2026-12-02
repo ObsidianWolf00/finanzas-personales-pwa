@@ -77,7 +77,7 @@
       const pct=a.meta_minor?Math.min(100,100*balance/a.meta_minor):0;
       const actions=(a.estado==='cancelada'||a.estado==='cumplida'&&balance===0)
         ? '<div class="v2-actions"><button class="text-button" data-goal-action="archive" data-goal-id="'+esc(a.id)+'">Archivar</button></div>'
-        : '<div class="v2-actions">'+(a.estado==='activa'?'<button class="text-button" data-goal-action="pause" data-goal-id="'+esc(a.id)+'">Pausar</button>':'')+(a.estado==='pausada'?'<button class="text-button" data-goal-action="resume" data-goal-id="'+esc(a.id)+'">Reanudar</button>':'')+(['activa','pausada'].includes(a.estado)?'<button class="text-button" data-goal-action="edit" data-goal-id="'+esc(a.id)+'">Editar</button><button class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+((reached||a.estado==='cumplida')&&balance>0?'<button class="text-button" data-goal-action="use" data-goal-id="'+esc(a.id)+'">Usar para el fin</button>':'')+'</div>';
+        : '<div class="v2-actions">'+(a.estado==='activa'?'<button class="text-button" data-goal-action="pause" data-goal-id="'+esc(a.id)+'">Pausar</button>':'')+(a.estado==='pausada'?'<button class="text-button" data-goal-action="resume" data-goal-id="'+esc(a.id)+'">Reanudar</button>':'')+(['activa','pausada'].includes(a.estado)?'<button class="text-button" data-goal-action="edit" data-goal-id="'+esc(a.id)+'">Editar</button><button class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+(a.estado==='cumplida'&&balance>0?'<button class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+((reached||a.estado==='cumplida')&&balance>0?'<button class="text-button" data-goal-action="use" data-goal-id="'+esc(a.id)+'">Usar para el fin</button>':'')+'</div>';
       return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+status+'</span></div>'+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' reservados</span>'+(a.meta_minor?'<span>Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+actions+'</article>';
     }).join(''):'<div class="empty">Aún no has creado objetivos personales.</div>';
     const movements = [...data.movimientos].sort((a,z)=>z.fecha.localeCompare(a.fecha));
@@ -281,7 +281,16 @@
           if (type === 'retirada') {
             const available=window.FinanzasEngineV2.calculateBalances(data).asignaciones[allocation.id] || 0;
             if (amount>available) throw new Error('La retirada supera el saldo de esta reserva.');
-            if (!confirm('Vas a retirar '+money(amount,allocation.moneda)+' de «'+allocation.nombre+'». El dinero dejará de estar reservado y volverá a contar como operativo si está en CUP. ¿Confirmas?')) return;
+            const operationalAfter=window.FinanzasEngineV2.calculateBalances(data).dinero_operativo_CUP+(allocation.moneda==='CUP'?amount:0);
+            if (!confirm('Vas a retirar '+money(amount,allocation.moneda)+' de «'+allocation.nombre+'». El dinero dejará de estar reservado. '+(allocation.moneda==='CUP'?'El dinero operativo CUP pasará a '+money(operationalAfter,'CUP')+'.':'La reserva en '+allocation.moneda+' se reducirá en '+money(amount,allocation.moneda)+'.')+' ¿Confirmas?')) return;
+            if(allocation.tipo==='fondo_emergencia'&&window.FinanzasStageEEngine){
+              const beforeBalances=window.FinanzasEngineV2.calculateBalances(data);
+              const beforeFund=window.FinanzasStageEEngine.emergencyFund(data,beforeBalances);
+              const afterBalances={...beforeBalances,asignaciones:{...beforeBalances.asignaciones,[allocation.id]:available-amount}};
+              const afterFund=window.FinanzasStageEEngine.emergencyFund(data,afterBalances);
+              const afterMilestone=afterFund.hito_vigente_minor?afterFund.hito_meses+' mes(es) · meta '+money(afterFund.hito_vigente_minor,'CUP'):'sin hito vigente';
+              if(!confirm('SEGUNDA CONFIRMACIÓN — Fondo de emergencia. El saldo reservado bajará de '+money(available,'CUP')+' a '+money(available-amount,'CUP')+'. Hito antes: '+(beforeFund.hito_meses?beforeFund.hito_meses+' mes(es)':'no definido')+'. Hito después: '+afterMilestone+'. Esta retirada reduce tu protección ante imprevistos. ¿Autorizas expresamente?'))return;
+            }
           }
           Object.assign(m,{moneda:allocation.moneda,importe_minor:amount,asignacion_id:allocation.id});
         }

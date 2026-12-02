@@ -121,3 +121,10 @@ test('rechaza una fecha objetivo que tiene formato pero no existe',()=>{
  const s=fixture();
  assert.throws(()=>stageF.updateGoal(s,'goal-trip',{fecha_objetivo:'2026-02-30'}),/no existe/);
 });
+
+test('un uso parcial conserva el estado cumplido cuando ya se alcanzó la meta',()=>{
+ const s=fixture();
+ const result=stageF.useGoalForPurpose(s,'goal-trip',{fecha:'2026-12-01',importe_minor:10000,withdrawal_id:'use-partial'});
+ assert.equal(stageF.balanceOf(result.state,'goal-trip'),30000);
+ assert.equal(result.state.asignaciones.find(x=>x.id==='goal-trip').estado,'cumplida');
+});
