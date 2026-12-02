@@ -91,6 +91,7 @@
       const amountLabel=m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,destinationCurrency):money(m.importe_minor,m.moneda);
       return '<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+exchangeRate+'</small>'+actions+'</div><div class="amount">'+amountLabel+'</div></div>';
     }).join('') : '<div class="empty">Todavía no hay movimientos v2.0.</div>';
+    $('goalList').querySelectorAll('[data-goal-action],[data-v2-confirm-saved]').forEach(button=>{button.type='button';button.addEventListener('click',handleGoalListClick);});
   }
   function options(items, value, label) {
     return items.map(x => '<option value="'+esc(value(x))+'">'+esc(label(x))+'</option>').join('');
@@ -360,12 +361,7 @@
       persist();
     } catch(error) { alert(error.message||'No se pudo confirmar el saldo migrado.'); }
   }
-  function bindActions() {
-    $('v2NewMovement').onclick=()=>openMovement();
-    $('quickAdd').onclick=()=>openMovement();
-    $('v2NewAllocation').onclick=createAllocation;
-    $('newGoalBtn').onclick=createAllocation;
-    $('goalList').addEventListener('click',event=>{
+  function handleGoalListClick(event){
       const confirmButton=event.target.closest('[data-v2-confirm-saved]');
       if(confirmButton){confirmMigratedSaved(confirmButton.dataset.v2ConfirmSaved);return;}
       const button=event.target.closest('[data-goal-action]');
@@ -432,7 +428,12 @@
           openMovement(null,{tipo:'gasto',moneda:goal.moneda,importe_minor:amount,cuenta_id:account?.id,categoria_id:category?.id,naturaleza:'importante',descripcion:'Uso del objetivo: '+goal.nombre});
         }
       }catch(error){alert(error.message||'No se pudo actualizar el objetivo.');}
-    });
+  }
+  function bindActions() {
+    $('v2NewMovement').onclick=()=>openMovement();
+    $('quickAdd').onclick=()=>openMovement();
+    $('v2NewAllocation').onclick=createAllocation;
+    $('newGoalBtn').onclick=createAllocation;
     $('v2MovementList').addEventListener('click',event=>{
       const edit=event.target.closest('[data-v2-edit]');
       const cancel=event.target.closest('[data-v2-cancel]');
