@@ -62,12 +62,10 @@
     </section>
 
     <section id="view-plan" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">PRESUPUESTO ADAPTABLE</div><h2>Tu plan financiero</h2></div></div>
-      <div class="note-card"><strong>Plan inicial orientativo</strong><p>Las recomendaciones se basan en los ingresos y gastos que registres. Con el historial actual todavía no hay una serie salarial mensual suficiente para fijar límites fiables. No se inventarán ingresos ni rentabilidades.</p></div>
-      <div class="stat-grid"><article class="stat"><span>Gastos definitivos registrados</span><strong id="monthExpenses">—</strong><small>Mes actual</small></article><article class="stat"><span>Ingresos nuevos registrados</span><strong id="monthIncome">—</strong><small>Excluye devoluciones y transferencias</small></article></div>
-      <div class="panel"><h3>Planificador financiero</h3><p class="muted">El planificador se está reconstruyendo siguiendo el modelo financiero v2.0. Durante esta etapa no se utilizarán salarios previstos ni porcentajes fijos para recomendar gastos o aportaciones. La planificación basada en saldos reales se habilitará en las siguientes etapas.</p><div id="allocationPlan"></div></div>
-      <div class="panel"><h3>Reglas que aplica el planificador</h3><ul class="rules"><li>Primero, gastos esenciales y obligaciones próximas.</li><li>Después, una reserva de emergencia progresiva.</li><li>Luego, objetivos personales y ahorro de largo plazo.</li><li>El ocio tiene una partida explícita: el plan no busca eliminar los caprichos.</li><li>Si el ingreso no alcanza, reduce objetivos flexibles antes de comprometer necesidades básicas.</li></ul></div>
-      <div class="panel"><h3>Meta patrimonial</h3><div class="goal-line"><strong>Meta personalizada</strong><span>Configurable por cada usuario</span></div><p class="muted">El avance se calculará cuando registres activos, pasivos y tipos de cambio verificables. No convertiremos CUP a USD usando una tasa inventada.</p></div>
+      <div class="section-head"><div><div class="eyebrow">PRESUPUESTO ADAPTABLE</div><h2>Plan</h2></div></div>
+      <div id="stageEPlan"></div>
+      <div id="stageDRecurringApp" class="hidden"></div>
+      <div class="hidden"><div id="allocationPlan"></div><strong id="monthExpenses">—</strong><strong id="monthIncome">—</strong></div>
     </section>
 
     <section id="view-mas" class="view hidden">
