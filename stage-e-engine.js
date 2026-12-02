@@ -197,8 +197,8 @@ function simulateDelay(state,today,days){
  assertState(state);if(!Number.isInteger(days)||days<0||days>60)throw new Error('El retraso simulado debe estar entre 0 y 60 días.');
  const period=root.FinanzasStageCEngine.currentPeriod(state);if(!period)throw new Error('No hay un período financiero configurado.');
  const base=root.FinanzasStageCEngine.calculatePayWindow(period,today,state.config);
- const horizon=addDays(base.modo==='prudente'?today:base.fecha_max,days);
- const actual=calculatePlan(state,today,{horizonte:horizon,ignorar_modo_prudente:true});
+ const horizon=addDays(base.modo==='prudente'?base.horizonte:base.fecha_max,days);
+ const actual=calculatePlan(state,today,{horizonte});
  return {dias_retraso:days,horizonte:horizon,plan:actual,solo_simulacion:true};
 }
 const api={emergencyFund,recurringCommitments,debtCommitments,currencyObligations,calculatePlan,buildDistributionPlan,simulateDelay};
