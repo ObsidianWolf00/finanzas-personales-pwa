@@ -153,3 +153,12 @@ test('la simulación de retraso no modifica los datos',()=>{
  assert.equal(result.solo_simulacion,true);
  assert.equal(JSON.stringify(s),before);
 });
+
+test('la simulación de retraso en modo prudente extiende el horizonte vigente',()=>{
+ let s=fixture({cash:50000,today:'2026-12-11'});
+ s=recurring(s,{amount:10000,date:'2026-12-12'});
+ const result=planner.simulateDelay(s,'2026-12-11',7);
+ assert.equal(result.horizonte,'2026-12-24');
+ assert.equal(result.plan.modo,'prudente');
+ assert.equal(result.plan.margen_pct,20);
+});
