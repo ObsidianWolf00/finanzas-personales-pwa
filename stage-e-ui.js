@@ -32,7 +32,7 @@ function renderHome(){
  const bar=moneyProgress(plan.gastos_hoy_minor,plan.limite_diario_minor);
  const items=[...plan.recurrentes.items.map(x=>({...x,tipo:'Recurrente'})),...plan.deudas.items.map(x=>({...x,fecha:x.fecha_limite||plan.fecha_hoy,nombre:x.acreedor,tipo:'Deuda'}))].sort((a,b)=>a.fecha.localeCompare(b.fecha)).slice(0,3);
  const next=items.length?items.map(x=>'<div class="e-due-row"><span>'+esc(x.fecha)+'</span><strong>'+esc(x.nombre)+'</strong><small>'+x.tipo+'</small><b>'+money(x.importe_minor)+'</b></div>').join(''):'<p class="muted">No hay compromisos CUP pendientes dentro del horizonte.</p>';
- const alerts=plan.alertas.slice(0,3).map(a=>'<div class="e-alert '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'"><strong>'+esc(a.nivel==='critica'?'Crítica':a.nivel==='advertencia'?'Aviso':'Información')+'</strong><span>'+esc(a.mensaje)+'</span></div>').join('');
+ const alerts=plan.alertas.filter(a=>a.codigo!=='reservas_descubiertas').slice(0,3).map(a=>'<div class="e-alert '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'"><strong>'+esc(a.nivel==='critica'?'Crítica':a.nivel==='advertencia'?'Aviso':'Información')+'</strong><span>'+esc(a.mensaje)+'</span></div>').join('');
  const latestIncome=(data.movimientos||[]).filter(m=>m.tipo==='ingreso'&&m.es_cobro_principal&&m.estado!=='anulado').sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
  const hasPlan=data.planes.some(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id);
  const newPay=latestIncome&&latestIncome.fecha===plan.periodo_inicio&&!hasPlan?'<div class="e-banner info"><strong>Nuevo período</strong><span>Ya registraste el cobro principal. Puedes revisar una propuesta de reparto sin mover dinero automáticamente.</span><button class="text-button" data-e-plan-tab="reparto">Ver plan de reparto</button></div>':'';
@@ -97,9 +97,9 @@ function renderDistribution(el,tabs){
  }
  if(hasDecision&&!proposal){
   const saved=data.planes.filter(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id).at(-1);
-  const debts=(saved.lineas||[]).filter(x=>x.destino==='pago_deuda').map(x=>{const d=data.deudas.find(y=>y.id===x.referencia_id);if(!d)return '';const outstanding=root.FinanzasEngineV2.debtOutstanding(data,d.id);const amount=Math.min(outstanding,x.importe_minor);return amount>0?'<div class="e-due-row"><strong>'+esc(d.acreedor)+'</strong><span>Pago sugerido</span><b>'+money(amount)+'</b><button class="button button-outline" data-e-pay-debt="'+d.id+'" data-e-pay-amount="'+amount+'">Registrar pago</button></div>':''}).join('');
+  const debts=(saved.lineas||[]).filter(x=>x.destino==='pago_deuda').map(x=>{const d=data.deudas.find(y=>y.id===x.referencia_id);if(!d)return '';const outstanding=root.FinanzasEngineV2.debtOutstanding(data,d.id);const paid=saved.pagos_deuda_minor?.[d.id]||0;const amount=Math.min(outstanding,Math.max(0,x.importe_minor-paid));return amount>0?'<div class="e-due-row"><strong>'+esc(d.acreedor)+'</strong><span>Pago sugerido</span><b>'+money(amount)+'</b><button class="button button-outline" data-e-pay-debt="'+d.id+'" data-e-pay-amount="'+amount+'" data-e-plan-id="'+saved.id+'">Registrar pago</button></div>':''}).join('');
   el.innerHTML=tabs+'<article class="e-card"><h3>Decisión registrada</h3><p>Ya registraste la decisión «'+esc(saved.decision)+'» para este período. No repetiremos la propuesta automáticamente.</p>'+(debts?'<h4>Pagos de deuda pendientes de confirmar</h4><p class="muted">No se ha pagado ninguna deuda automáticamente. Registra solo los pagos que decidas realizar.</p>'+debts:'')+'</article>';
-  el.querySelectorAll('[data-e-pay-debt]').forEach(b=>b.onclick=()=>paySuggestedDebt(b.dataset.ePayDebt,Number(b.dataset.ePayAmount)));
+  el.querySelectorAll('[data-e-pay-debt]').forEach(b=>b.onclick=()=>paySuggestedDebt(b.dataset.ePayDebt,Number(b.dataset.ePayAmount),b.dataset.ePlanId));
   return;
  }
  if(!proposal){
@@ -142,11 +142,11 @@ function acceptProposal(){
    const movement={id:crypto.randomUUID(),tipo:'aportacion',fecha:today(),importe_minor:line.importe_minor,moneda:'CUP',descripcion:'Aportación desde plan de reparto: '+(line.nombre||labelFor(line.destino)),asignacion_id:allocationId,estado:'vigente'};
    next=root.FinanzasEngineV2.appendMovement(next,movement);movementIds.push(movement.id);
   }
-  const record={id:crypto.randomUUID(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision:'aceptado',lineas:selected,movimientos_aportacion:movementIds,creado_en:new Date().toISOString()};
+  const record={id:crypto.randomUUID(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision:'aceptado',lineas:selected,movimientos_aportacion:movementIds,pagos_deuda_minor:{},creado_en:new Date().toISOString()};
   next={...next,planes:[...(next.planes||[]),record]};persist(next);
  }catch(error){root.alert(error.message)}
 }
-function paySuggestedDebt(id,amount){
+function paySuggestedDebt(id,amount,planId){
  const debt=data.deudas.find(x=>x.id===id);if(!debt)return;
  const accounts=data.cuentas.filter(a=>a.estado==='activa'&&a.moneda==='CUP');
  if(!accounts.length){root.alert('No hay una cuenta CUP activa.');return}
@@ -159,6 +159,7 @@ function paySuggestedDebt(id,amount){
   let next=root.FinanzasStageDDebtEngine.registerPayment(data,id,details);
   if(next.requires_installment_confirmation){details.cuenta_como_cuota=root.confirm('El pago es inferior a la cuota. ¿Quieres que cuente como cuota pagada y avance la próxima fecha?');next=root.FinanzasStageDDebtEngine.registerPayment(data,id,details)}
   if(!root.confirm('Registrar el pago de '+money(minor)+' desde '+account.nombre+'?'))return;
+  if(planId)next={...next,planes:(next.planes||[]).map(p=>p.id===planId?{...p,pagos_deuda_minor:{...(p.pagos_deuda_minor||{}),[id]:(p.pagos_deuda_minor?.[id]||0)+minor}}:p)};
   persist(next);
  }catch(error){root.alert(error.message)}
 }
