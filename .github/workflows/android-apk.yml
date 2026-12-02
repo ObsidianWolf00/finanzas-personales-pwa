@@ -18,6 +18,7 @@ on:
       - 'stage-d-debt-ui.js'
       - 'stage-e-engine.js'
       - 'stage-e-ui.js'
+      - 'stage-f-engine.js'
       - 'sw.js'
       - 'tests/**'
       - 'DECISIONES.md'
