@@ -1,5 +1,5 @@
 name: Build Android APK
-# D1 y D2: recurrentes, deudas y sus pruebas forman parte de la compilación instalable.
+# Etapas D y E: recurrentes, deudas, planificador e Inicio forman parte de la compilación instalable.
 
 on:
   workflow_dispatch:
