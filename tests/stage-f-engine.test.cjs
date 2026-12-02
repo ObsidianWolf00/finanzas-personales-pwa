@@ -19,7 +19,8 @@ test('pausar y reanudar un objetivo conserva íntegro el saldo reservado',()=>{
  assert.equal(resumed.movimientos.length,s.movimientos.length);
 });
 test('no permite marcar cumplido un objetivo por debajo de su meta',()=>{
- assert.throws(()=>stageF.setGoalStatus(fixture(),'goal-trip','cumplida'),/no alcanza su meta/);
+ const s=fixture();s.asignaciones=s.asignaciones.map(x=>x.id==='goal-trip'?{...x,meta_minor:50000}:x);
+ assert.throws(()=>stageF.setGoalStatus(s,'goal-trip','cumplida'),/no alcanza su meta/);
 });
 test('reducir la meta no retira dinero y puede completar el objetivo',()=>{
  const s=fixture(),next=stageF.updateGoal(s,'goal-trip',{meta_minor:35000,prioridad:'alta'});

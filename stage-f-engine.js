@@ -59,7 +59,7 @@ function updateGoal(state,id,changes){
  return {...state,asignaciones:state.asignaciones.map(x=>x.id===id?{...x,...next,actualizado_en:stamp()}:x)};
 }
 function appendAllocationMovement(state,type,goal,amount,description,date,id){
- return root.FinanzasEngineV2.appendMovement(state,{id:id||uuid(),tipo:type,fecha:date||new Date().toISOString().slice(0,10),importe_minor:amount,moneda:goal.moneda,descripcion,asignacion_id:goal.id,estado:'vigente'});
+ return root.FinanzasEngineV2.appendMovement(state,{id:id||uuid(),tipo:type,fecha:date||new Date().toISOString().slice(0,10),importe_minor:amount,moneda:goal.moneda,descripcion:description,asignacion_id:goal.id,estado:'vigente'});
 }
 function cancelGoal(state,id,destination,details={}){
  assertState(state);
@@ -111,7 +111,7 @@ function syncGoalCompletion(state){
   if(x.tipo!=='objetivo'||x.estado!=='activa'||!x.meta_minor||(balances[x.id]||0)<x.meta_minor)return x;
   changed=true;return {...x,estado:'cumplida',actualizado_en:stamp()};
  });
- return changed?{...state,asignaciones}:state;
+ return changed?{...state,asignaciones:allocations}:state;
 }
 const api={balanceOf,setGoalStatus,updateGoal,cancelGoal,useGoalForPurpose,archiveGoal,syncGoalCompletion};
 root.FinanzasStageFEngine=api;
