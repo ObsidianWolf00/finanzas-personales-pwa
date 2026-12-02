@@ -89,8 +89,8 @@ function renderPlan(){
   el.innerHTML=tabs+'<div class="note-card"><strong>Período sin configurar</strong><p>Confirma la fecha del último cobro y el mes trabajado para activar el cálculo.</p><button class="button button-primary" id="ePlanConfigure">Configurar período</button></div>';
   $('ePlanConfigure').onclick=()=>root.goto?.('calendario');bindTabs(el);return;
  }
- if(tab==='presupuesto')renderBudget(el,tabs);
- else renderDistribution(el,tabs);
+ if(tab==='presupuesto'){renderBudget(el,tabs);bindManualSettings(el)}
+ else {renderDistribution(el,tabs);bindWeightsForm(el)}
  bindTabs(el);
 }
 function bindTabs(el){el.querySelectorAll('[data-e-tab]').forEach(b=>b.onclick=()=>showPlanTab(b.dataset.eTab))}
@@ -109,7 +109,7 @@ function renderBudget(el,tabs){
  const mode=prudent?'<div class="e-banner warning"><strong>Modo prudente</strong><span>Tu cobro se retrasó. Calculamos solo hasta '+esc(plan.horizonte)+' con un margen mayor y sin comprometer gastos discrecionales ni cuotas bajas no vencidas.</span></div>':'<div class="e-banner info"><strong>Modo normal</strong><span>Horizonte hasta '+esc(plan.horizonte)+' · '+plan.dias_restantes+' días.</span></div>';
  const stackedTotal=Math.max(1,plan.dinero_operativo_minor);
  const bar='<div class="e-stack"><span class="committed" style="width:'+Math.min(100,100*plan.comprometido_minor/stackedTotal)+'%"></span><span class="margin" style="width:'+Math.min(100,100*plan.margen_minor/stackedTotal)+'%"></span><span class="flexible" style="width:'+Math.max(0,Math.min(100,100*Math.max(0,plan.dinero_flexible_minor)/stackedTotal))+'%"></span></div><div class="e-legend"><span>Comprometido '+money(plan.comprometido_minor)+'</span><span>Margen '+money(plan.margen_minor)+'</span><span>Flexible '+money(Math.max(0,plan.dinero_flexible_minor))+'</span></div>';
- el.innerHTML=tabs+mode+capacityHtml+
+ el.innerHTML=tabs+mode+capacityHtml+manualSettingsMarkup()+
  '<div class="stat-grid"><article class="stat"><span>Hoy puedes gastar</span><strong>'+whole(plan.disponible_hoy_minor)+'</strong><small>Límite diario '+whole(plan.limite_diario_minor)+'</small></article><article class="stat"><span>Próximos 7 días</span><strong>'+whole(plan.presupuesto_7_dias_minor)+'</strong><small>'+plan.dias_restantes+' días en el horizonte</small></article></div>'+
  '<article class="e-card"><h3>Dinero operativo</h3><div class="e-main-value small">'+money(plan.dinero_operativo_minor)+'</div>'+bar+'<p class="muted">F = D − compromisos − margen. Las reservas no forman parte del dinero flexible.</p></article>'+
  '<article class="e-card"><h3>Comprometido hasta el cobro</h3><div class="e-commit-total">'+money(plan.comprometido_minor)+' <small>Margen '+money(plan.margen_minor)+'</small></div>'+(items||'<p class="muted">No hay compromisos CUP en este horizonte.</p>')+'</article>'+
@@ -121,21 +121,21 @@ function renderBudget(el,tabs){
 function renderDistribution(el,tabs){
  const hasDecision=data.planes.some(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id);
  if(!plan.permite_reparto){
-  el.innerHTML=tabs+'<article class="e-card"><h3>Reparto no disponible</h3><p>'+(plan.estado==='deficit'?'Existe un déficit: primero hay que cubrir los compromisos y necesidades.':plan.modo==='prudente'?'Durante el modo prudente no se recomiendan aportaciones.':'El dinero flexible es inferior a 10 CUP.')+'</p></article>';return;
+  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Reparto no disponible</h3><p>'+(plan.estado==='deficit'?'Existe un déficit: primero hay que cubrir los compromisos y necesidades.':plan.modo==='prudente'?'Durante el modo prudente no se recomiendan aportaciones.':'El dinero flexible es inferior a 10 CUP.')+'</p></article>';return;
  }
  if(hasDecision&&!proposal){
   const saved=data.planes.filter(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id).at(-1);
   const debts=(saved.lineas||[]).filter(x=>x.destino==='pago_deuda').map(x=>{const d=data.deudas.find(y=>y.id===x.referencia_id);if(!d)return '';const outstanding=root.FinanzasEngineV2.debtOutstanding(data,d.id);const paid=saved.pagos_deuda_minor?.[d.id]||0;const amount=Math.min(outstanding,Math.max(0,x.importe_minor-paid));return amount>0?'<div class="e-due-row"><strong>'+esc(d.acreedor)+'</strong><span>Pago sugerido</span><b>'+money(amount)+'</b><button class="button button-outline" data-e-pay-debt="'+d.id+'" data-e-pay-amount="'+amount+'" data-e-plan-id="'+saved.id+'">Registrar pago</button></div>':''}).join('');
-  el.innerHTML=tabs+'<article class="e-card"><h3>Decisión registrada</h3><p>Ya registraste la decisión «'+esc(saved.decision)+'» para este período. No repetiremos la propuesta automáticamente.</p>'+(debts?'<h4>Pagos de deuda pendientes de confirmar</h4><p class="muted">No se ha pagado ninguna deuda automáticamente. Registra solo los pagos que decidas realizar.</p>'+debts:'')+'</article>';
+  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Decisión registrada</h3><p>Ya registraste la decisión «'+esc(saved.decision)+'» para este período. No repetiremos la propuesta automáticamente.</p>'+(debts?'<h4>Pagos de deuda pendientes de confirmar</h4><p class="muted">No se ha pagado ninguna deuda automáticamente. Registra solo los pagos que decidas realizar.</p>'+debts:'')+'</article>';
   el.querySelectorAll('[data-e-pay-debt]').forEach(b=>b.onclick=()=>paySuggestedDebt(b.dataset.ePayDebt,Number(b.dataset.ePayAmount),b.dataset.ePlanId));
   return;
  }
  if(!proposal){
-  el.innerHTML=tabs+'<article class="e-card"><h3>Planificar reparto</h3><p>El dinero flexible después de compromisos y margen es '+money(plan.dinero_flexible_minor)+'. Puedes generar una propuesta de aportaciones voluntarias y pagos de deuda. Nada se ejecuta sin tu confirmación.</p><button class="button button-primary" id="eCreateProposal">Preparar propuesta</button></article>';
+  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Planificar reparto</h3><p>El dinero flexible después de compromisos y margen es '+money(plan.dinero_flexible_minor)+'. Puedes generar una propuesta de aportaciones voluntarias y pagos de deuda. Nada se ejecuta sin tu confirmación.</p><button class="button button-primary" id="eCreateProposal">Preparar propuesta</button></article>';
   $('eCreateProposal').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderDistribution(el,tabs)}catch(e){root.alert(e.message)}};return;
  }
  const lines=proposal.lineas.map((x,i)=>'<div class="e-proposal-row"><div><strong>'+esc(labelFor(x.destino))+'</strong><small>'+esc(x.nombre||x.razon)+'</small></div>'+(x.destino==='flexible'?'<strong>'+whole(x.importe_minor)+'</strong>':'<label class="e-amount-edit"><input type="number" min="0" max="'+Math.floor(x.importe_minor/100)+'" step="1" value="'+Math.floor(x.importe_minor/100)+'" data-e-line-amount="'+i+'"> CUP</label>')+'</div>').join('');
- el.innerHTML=tabs+'<article class="e-card"><h3>Propuesta de reparto</h3><p>Importes redondeados a CUP entero. Puedes reducir o ajustar cada línea antes de aceptar; las aportaciones son voluntarias.</p>'+lines+'<div class="e-proposal-total"><span>Dinero flexible inicial</span><strong>'+money(proposal.dinero_flexible_minor)+'</strong></div><p class="muted">'+esc(proposal.explicacion)+'</p><div class="button-row"><button class="button button-primary" id="eAcceptProposal">Aceptar aportaciones</button><button class="button button-outline" id="eRejectProposal">Rechazar</button></div></article>';
+ el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Propuesta de reparto</h3><p>Importes redondeados a CUP entero. Puedes reducir o ajustar cada línea antes de aceptar; las aportaciones son voluntarias.</p>'+lines+'<div class="e-proposal-total"><span>Dinero flexible inicial</span><strong>'+money(proposal.dinero_flexible_minor)+'</strong></div><p class="muted">'+esc(proposal.explicacion)+'</p><div class="button-row"><button class="button button-primary" id="eAcceptProposal">Aceptar aportaciones</button><button class="button button-outline" id="eRejectProposal">Rechazar</button></div></article>';
  $('eAcceptProposal').onclick=acceptProposal;
  $('eRejectProposal').onclick=()=>recordDecision('rechazado',[]);
 }
