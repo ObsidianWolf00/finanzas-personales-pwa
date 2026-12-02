@@ -74,11 +74,11 @@ function currencyObligations(state,today,horizon,balances){
  }
  return rows;
 }
-function monthlyCapacity(state){
+function monthlyCapacity(state,excludeRecurringId){
  const incomes=(state.movimientos||[]).filter(m=>active(m)&&m.tipo==='ingreso'&&m.subtipo==='habitual'&&m.es_cobro_principal&&m.moneda==='CUP'&&Number.isSafeInteger(m.importe_minor)&&m.importe_minor>0).sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,3);
  const manual=state.config?.ingreso_conservador_manual_minor;
  const conservative=incomes.length?Math.min(...incomes.map(x=>x.importe_minor)):(Number.isSafeInteger(manual)&&manual>0?manual:null);
- const recurring=sum((state.recurrentes||[]).filter(r=>r.estado==='activo'&&r.moneda==='CUP'),r=>root.FinanzasStageDEngine.monthlyEstimate(r,state.config||{}));
+ const recurring=sum((state.recurrentes||[]).filter(r=>r.estado==='activo'&&r.moneda==='CUP'&&r.id!==excludeRecurringId),r=>root.FinanzasStageDEngine.monthlyEstimate(r,state.config||{}));
  const debt=sum((state.deudas||[]).filter(d=>d.moneda==='CUP'&&d.tipo!=='compromiso_condicionado'&&['pendiente','parcial'].includes(d.estado)&&root.FinanzasEngineV2.debtOutstanding(state,d.id)>0&&d.cuota_minor>0),d=>{
   if(d.cuota_frecuencia==='mensual')return d.cuota_minor;
   if(d.cuota_frecuencia==='cada_n_dias'&&d.cuota_n_dias>0)return Math.round(d.cuota_minor*30/d.cuota_n_dias);
@@ -90,7 +90,7 @@ function monthlyCapacity(state){
 function evaluateRecurringCandidate(state,candidate,today,existingPlan){
  assertState(state);parse(today);
  if(!candidate||candidate.moneda!=='CUP')throw new Error('La evaluación de nuevos gastos recurrentes solo admite CUP.');
- const capacity=monthlyCapacity(state),plan=existingPlan||calculatePlan(state,today),monthly=root.FinanzasStageDEngine.monthlyEstimate(candidate,state.config||{}),fund=plan.fondo_emergencia||emergencyFund(state,plan.balances||root.FinanzasEngineV2.calculateBalances(state));
+ const capacity=monthlyCapacity(state,candidate.id),plan=existingPlan||calculatePlan(state,today),monthly=root.FinanzasStageDEngine.monthlyEstimate(candidate,state.config||{}),fund=plan.fondo_emergencia||emergencyFund(state,plan.balances||root.FinanzasEngineV2.calculateBalances(state));
  if(capacity.datos_insuficientes)return {estado:'datos_insuficientes',capacidad:capacity,importe_mensualizado_minor:monthly,holgura_minor:null,fondo_emergencia:fund,dinero_flexible_actual_minor:plan.configurado?plan.dinero_flexible_minor:null,simulacion_retraso:null};
  const holgura=capacity.capacidad_mensual_minor-monthly;
  let status='con_cautela';
