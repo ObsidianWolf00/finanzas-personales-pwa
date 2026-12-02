@@ -140,7 +140,9 @@ function calculatePlan(state,today,options={}){
  for(const r of overdueRecurring)alerts.push({codigo:'recurrente_vencido',nivel:'advertencia',recurrente_id:r.id,mensaje:'Confirma si ya pagaste el gasto recurrente '+r.nombre+'.'});
  for(const d of debts.items.filter(x=>!x.vencida&&x.urgente))alerts.push({codigo:'deuda_proxima',nivel:'advertencia',deuda_id:d.deuda_id,mensaje:'Una deuda vence dentro del horizonte: '+d.acreedor+'.'});
  for(const row of currencies)if(!row.alcanza)alerts.push({codigo:'obligacion_otra_moneda',nivel:'advertencia',moneda:row.moneda,mensaje:'El saldo en '+row.moneda+' no cubre las obligaciones previstas.'});
- if(monthly.datos_insuficientes)alerts.push({codigo:'datos_insuficientes',nivel:'informativa',mensaje:'Define un ingreso conservador habitual para evaluar la sostenibilidad mensual.'});\n else if(monthly.capacidad_mensual_minor<0)alerts.push({codigo:'capacidad_mensual_negativa',nivel:'advertencia',mensaje:'Los compromisos mensuales superan el ingreso conservador.'});\n if(fund.datos_insuficientes)alerts.push({codigo:'gasto_esencial_sin_definir',nivel:'informativa',mensaje:'Define el gasto esencial mensual para calcular los hitos del fondo de emergencia.'});
+ if(monthly.datos_insuficientes)alerts.push({codigo:'datos_insuficientes',nivel:'informativa',mensaje:'Define un ingreso conservador habitual para evaluar la sostenibilidad mensual.'});
+ else if(monthly.capacidad_mensual_minor<0)alerts.push({codigo:'capacidad_mensual_negativa',nivel:'advertencia',mensaje:'Los compromisos mensuales superan el ingreso conservador.'});
+ if(fund.datos_insuficientes)alerts.push({codigo:'gasto_esencial_sin_definir',nivel:'informativa',mensaje:'Define el gasto esencial mensual para calcular los hitos del fondo de emergencia.'});
  else if(fund.hito_vigente_minor&&fund.saldo_minor<floorDiv(fund.hito_vigente_minor,2))alerts.push({codigo:'fondo_bajo',nivel:'informativa',mensaje:'El fondo de emergencia está por debajo del 50 % del hito vigente.'});
  const explanations=[
   {concepto:'Dinero operativo',importe_minor:operational,signo:'+',detalle:'Saldo CUP de cuentas operativas menos asignaciones protegidas.'},
