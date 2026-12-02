@@ -135,7 +135,7 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Se incorpora la operación `linkExistingPayment` para vincular a un recurrente un gasto vigente ya registrado, sin duplicar el movimiento. Se exige que sea un gasto no anulado, no vinculado previamente y de la misma moneda. En frecuencias no diarias se conserva la fecha previa y la ocurrencia cubierta para que la anulación restaure la programación.
 - La pantalla de recurrentes incorpora filtros por estado y una sección explícita «Vencidos sin confirmar», con las acciones registrar pago, vincular gasto existente, omitir esta vez y pausar. Las ocurrencias siguen siendo derivadas y no crean gastos automáticamente.
 - La navegación inferior adopta las etiquetas «Inicio», «Movimientos», «Plan», «Dinero» y «Más», de acuerdo con el diseño de interfaz v1.0. Los identificadores internos de vistas se conservan para no alterar rutas ni datos.
-- Se agregan pruebas para la alineación semanal, el avance de fecha y la vinculación/anulación de gastos existentes. La auditoría de D1 continúa pendiente de ejecutar la suite completa y probar los flujos en Android antes de declarar terminada esta subetapa.
+- Se agregan pruebas para la alineación semanal, el avance de fecha y la vinculación/anulación de gastos existentes. D1 quedó validada por pruebas automatizadas y por la comprobación funcional del usuario en Android con alpha.8.
 
 
 ## 2026-12-02 — Etapa D2: deudas y obligaciones
@@ -149,9 +149,22 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Se añade la pantalla de deudas con filtros, estados derivados, vencimientos, cuotas, detalle e historial de pagos. La navegación actualiza las secciones a «Plan» y «Dinero», según el diseño v1.0.
 - Se añaden pruebas automatizadas para validación, pagos parciales, avance/restauración de cuotas, vencimientos, compromisos, condonación y coherencia patrimonial.
 - Se incorpora el módulo D2 al empaquetado web y a la caché offline. La versión de desarrollo es `0.2.0-alpha.9` y el versionCode Android se incrementa a 16. La rama de trabajo es `feature/v0.2.0-etapa-d-recurrentes-deudas`; el PR #1 permanece sin fusionar respecto a la rama validada de etapa C.
-- La suite completa y la compilación APK todavía deben ejecutarse y verificarse antes de declarar D2 terminada o instalar una nueva versión.
+- La suite completa y la compilación APK alpha.9 finalizaron correctamente. El usuario instaló alpha.9 sobre alpha.8, comprobó las pantallas de recurrentes y deudas y confirmó que todo funciona correctamente; D2 queda validada el 2026-12-02.
 
 
 ## 2026-12-02 — Verificación de compilación alpha.9
 
-- Se solicita una ejecución limpia del flujo Android para validar la suite completa y generar el artefacto alpha.9. La ausencia de una ejecución asociada al commit consultado no permite afirmar que exista una APK compilada. Esta nota activa el flujo configurado por cambios en `DECISIONES.md`.
+- GitHub Actions ejecutó la suite completa y compiló la APK alpha.9 correctamente (run 46911255583). El certificado de firma coincide con las versiones anteriores, por lo que se conserva la posibilidad de actualizar sin desinstalar.
+
+
+
+## 2026-12-02 — Etapa E: motor del planificador e Inicio (implementación inicial)
+
+- Se crea la rama `feature/v0.2.0-etapa-e-planificador-inicio` a partir de la rama D2 validada, sin modificar `main` ni fusionar el PR #1 de D2.
+- Se añade `stage-e-engine.js` como motor puro. Calcula dinero operativo CUP, ocurrencias recurrentes, cuotas/deudas comprometidas, margen, dinero flexible, déficit, límite diario, disponible de hoy y presupuesto de siete días. Los ingresos previstos no participan y las reservas no se consideran dinero operativo.
+- El modo prudente usa horizonte móvil de siete días, margen prudente, excluye recurrentes discrecionales y cuotas de deuda de prioridad baja no vencidas. Las cuotas vencidas se mantienen comprometidas.
+- Se implementa la distribución determinista con topes, pesos configurables, ajuste de urgencia del fondo de emergencia, redondeo de recomendaciones a CUP entero y reparto por prioridad de deudas/objetivos. Las aportaciones requieren confirmación y los pagos de deuda se registran individualmente; no se ejecutan pagos automáticos.
+- Se implementan los hitos del fondo de emergencia (1, 3 y 6 meses), capacidad mensual basada en el menor de los últimos tres cobros habituales principales o el valor manual, y evaluación de sostenibilidad de nuevos gastos recurrentes con simulación de retraso.
+- Inicio y Plan consumen el mismo resultado del motor por actualización. Plan incorpora Presupuesto, Recurrentes y Reparto; Deudas pasa a Dinero. La simulación y las evaluaciones son informativas y no modifican datos.
+- Se actualiza la caché offline y la versión prevista a `0.2.0-alpha.10`. La suite de etapa E cubre los casos numéricos C1–C8, modo prudente, simulación, capacidad mensual, evaluación y separación de monedas.
+- La etapa E aún no se considera validada hasta que la ejecución CI de la rama actual termine correctamente, se genere y verifique la APK alpha.10 y el usuario compruebe la actualización en Android.

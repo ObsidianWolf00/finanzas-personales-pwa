@@ -1,10 +1,10 @@
 name: Build Android APK
-# D1 y D2: recurrentes, deudas y sus pruebas forman parte de la compilación instalable.
+# Etapa E incluye reparto a demanda, capacidad mensual, evaluación de recurrentes y ajustes manuales.
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/v0.2.0-etapa-a-datos-migracion', 'feature/v0.2.0-navegacion-diaria', 'feature/v0.2.0-etapa-c-cobro-periodo-calendario', 'feature/v0.2.0-etapa-d-recurrentes-deudas']
+    branches: [main, 'feature/v0.2.0-etapa-a-datos-migracion', 'feature/v0.2.0-navegacion-diaria', 'feature/v0.2.0-etapa-c-cobro-periodo-calendario', 'feature/v0.2.0-etapa-d-recurrentes-deudas', 'feature/v0.2.0-etapa-e-planificador-inicio']
     paths:
       - 'app.js'
       - 'data-layer.js'
@@ -16,6 +16,8 @@ on:
       - 'stage-d-ui.js'
       - 'stage-d-debt-engine.js'
       - 'stage-d-debt-ui.js'
+      - 'stage-e-engine.js'
+      - 'stage-e-ui.js'
       - 'sw.js'
       - 'tests/**'
       - 'DECISIONES.md'
@@ -224,14 +226,14 @@ jobs:
           gradle_file = Path("android/app/build.gradle")
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
-          content, code_count = re.subn(r"""versionCode\s+\d+""", 'versionCode 16', content)
+          content, code_count = re.subn(r"""versionCode\s+\d+""", 'versionCode 22', content)
           if name_count != 1 or code_count != 1:
               raise SystemExit(
                   f"Se esperaba una declaración de cada propiedad; "
                   f"versionName={name_count}, versionCode={code_count}"
               )
           gradle_file.write_text(content)
-          print(f"Versión Android configurada: versionName={version}, versionCode=16")
+          print(f"Versión Android configurada: versionName={version}, versionCode=22")
           PY
 
       - name: Configure persistent debug signing key

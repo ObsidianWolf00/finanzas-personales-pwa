@@ -1,0 +1,199 @@
+(function(root){
+'use strict';
+const $=id=>document.getElementById(id);
+const E=()=>root.FinanzasStageEEngine;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const money=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' '+c;
+const whole=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{maximumFractionDigits:0}).format(Math.floor((n||0)/100))+' '+c;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data=null,plan=null,tab='presupuesto',proposal=null,simulation=null;
+function current(){data=root.FinanzasStorageV2.readCurrent();return data}
+function refresh(){
+ try{
+  current();if(!data)return;
+  plan=E().calculatePlan(data,today());
+  renderHome();renderPlan();
+ }catch(error){console.error('No se pudo calcular el plan financiero:',error);if($('stageEHome'))$('stageEHome').innerHTML='<div class="note-card"><strong>No se pudo calcular el presupuesto</strong><p>'+esc(error.message)+'</p></div>'}
+}
+function moneyProgress(used,total){
+ const pct=total>0?Math.min(100,100*used/total):0;
+ return '<div class="e-progress"><span style="width:'+pct+'%"></span></div>';
+}
+function manualSettingsMarkup(){
+ const cfg=data.config||{},essential=cfg.gasto_esencial_mensual_manual_minor,income=cfg.ingreso_conservador_manual_minor;
+ return '<article class="e-card"><h3>Datos manuales opcionales</h3><p class="muted">Puedes indicar tu gasto esencial mensual y un ingreso conservador si aún no hay historial suficiente. Si dejas un campo vacío, se usará el cálculo disponible.</p><form id="eManualForm"><div class="form-grid"><label>Gasto esencial mensual (CUP)<input name="essential" type="number" min="0" step="0.01" value="'+(essential==null?'':(essential/100).toFixed(2))+'" placeholder="Calcular desde recurrentes"></label><label>Ingreso conservador (CUP)<input name="income" type="number" min="0" step="0.01" value="'+(income==null?'':(income/100).toFixed(2))+'" placeholder="Calcular desde cobros"></label></div><button class="button button-outline" type="submit">Guardar valores</button></form></article>';
+}
+function bindManualSettings(el){
+ const form=el.querySelector('#eManualForm');if(!form)return;
+ form.onsubmit=ev=>{ev.preventDefault();try{
+  const parseValue=v=>{if(String(v).trim()==='')return null;const n=Number(v);if(!Number.isFinite(n)||n<0)throw new Error('Los valores manuales deben ser importes CUP válidos.');return Math.round(n*100)};
+  const config={...data.config,gasto_esencial_mensual_manual_minor:parseValue(form.elements.essential.value),ingreso_conservador_manual_minor:parseValue(form.elements.income.value)};
+  persist({...data,config});
+ }catch(error){root.alert(error.message)}};
+}
+function weightsMarkup(){
+ const cfg=data.config||{},w=cfg.pesos_reparto||{flexible:50,fondo:20,deudas:10,objetivos:10,largo_plazo:10,libre:0};
+ const fields=[['flexible','Flexible'],['fondo','Fondo de emergencia'],['deudas','Deudas'],['objetivos','Objetivos'],['largo_plazo','Ahorro a largo plazo'],['libre','Ahorro libre']];
+ return '<article class="e-card"><h3>Preferencias de reparto</h3><p class="muted">Los pesos expresan preferencias, no obligaciones. Se normalizan automáticamente y nunca pueden reducir el dinero necesario para compromisos.</p><form id="eWeightsForm"><div class="form-grid">'+fields.map(([key,label])=>'<label>'+label+' · peso<input name="'+key+'" type="number" min="0" max="100" step="1" value="'+Number(w[key]??0)+'"></label>').join('')+'<label>Flexible mínimo (%)<input name="flexible_minimo_pct" type="number" min="0" max="100" step="1" value="'+Number(cfg.flexible_minimo_pct??40)+'"></label></div><button class="button button-outline" type="submit">Guardar preferencias</button></form></article>';
+}
+function bindWeightsForm(el){
+ const form=el.querySelector('#eWeightsForm');if(!form)return;
+ form.onsubmit=ev=>{ev.preventDefault();try{
+  const keys=['flexible','fondo','deudas','objetivos','largo_plazo','libre'],weights={};
+  for(const key of keys){const n=Number(form.elements[key].value);if(!Number.isSafeInteger(n)||n<0||n>100)throw new Error('Cada peso debe estar entre 0 y 100.');weights[key]=n;}
+  const minimum=Number(form.elements.flexible_minimo_pct.value);if(!Number.isSafeInteger(minimum)||minimum<0||minimum>100)throw new Error('El mínimo flexible debe estar entre 0 y 100.');
+  persist({...data,config:{...data.config,pesos_reparto:weights,flexible_minimo_pct:minimum}});
+ }catch(error){root.alert(error.message)}};
+}
+function renderHome(){
+ const el=$('stageEHome');if(!el||!plan)return;
+ if(!plan.configurado){
+  el.innerHTML='<article class="e-card e-neutral"><div class="eyebrow">PRESUPUESTO PERSONAL</div><h2>Completa tu configuración</h2><p>Confirma la fecha y el mes de tu último cobro en «Cobro y calendario». Hasta entonces no calcularemos un límite diario ni asumiremos ingresos.</p><button class="button button-primary" id="eConfigurePeriod">Configurar período</button></article>';
+  $('eConfigurePeriod').onclick=()=>root.goto?.('calendario');return;
+ }
+ const mode=plan.estado==='deficit'?'critical':plan.modo==='prudente'?'warning':'ok';
+ const headline=plan.estado==='deficit'?'Faltan '+money(plan.deficit_minor):whole(plan.disponible_hoy_minor);
+ const status=plan.estado==='deficit'?'Déficit antes del cobro':plan.modo==='prudente'?'Modo prudente':'Modo normal';
+ const banner=plan.estado==='deficit'?'<div class="e-banner critical"><strong>Déficit</strong><span>Hay que reducir partidas discrecionales y después importantes. No se recomiendan aportaciones ni se utilizan reservas.</span><button class="text-button" data-e-goto-plan>Ver qué se puede recortar</button></div>':plan.modo==='prudente'?'<div class="e-banner warning"><strong>Cobro retrasado</strong><span>Presupuesto calculado a siete días, con margen de seguridad mayor. Las partidas excluidas se muestran en Plan.</span></div>':'';
+ const bar=moneyProgress(plan.gastos_hoy_minor,plan.limite_diario_minor);
+ const items=[...plan.recurrentes.items.map(x=>({...x,tipo:'Recurrente'})),...plan.deudas.items.map(x=>({...x,fecha:x.fecha_limite||plan.fecha_hoy,nombre:x.acreedor,tipo:'Deuda'}))].sort((a,b)=>a.fecha.localeCompare(b.fecha)).slice(0,3);
+ const next=items.length?items.map(x=>'<div class="e-due-row"><span>'+esc(x.fecha)+'</span><strong>'+esc(x.nombre)+'</strong><small>'+x.tipo+'</small><b>'+money(x.importe_minor)+'</b></div>').join(''):'<p class="muted">No hay compromisos CUP pendientes dentro del horizonte.</p>';
+ const alerts=plan.alertas.filter(a=>a.codigo!=='reservas_descubiertas').slice(0,3).map(a=>'<div class="e-alert '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'"><strong>'+esc(a.nivel==='critica'?'Crítica':a.nivel==='advertencia'?'Aviso':'Información')+'</strong><span>'+esc(a.mensaje)+'</span></div>').join('');
+ const latestIncome=(data.movimientos||[]).filter(m=>m.tipo==='ingreso'&&m.es_cobro_principal&&m.estado!=='anulado').sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
+ const hasPlan=data.planes.some(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id);
+ const newPay=latestIncome&&latestIncome.fecha===plan.periodo_inicio&&!hasPlan?'<div class="e-banner info"><strong>Nuevo período</strong><span>Ya registraste el cobro principal. Puedes revisar una propuesta de reparto sin mover dinero automáticamente.</span><button class="text-button" data-e-plan-tab="reparto">Ver plan de reparto</button></div>':'';
+ el.innerHTML=banner+
+ '<article class="e-card e-budget '+mode+'"><div class="e-card-head"><div><div class="eyebrow">PUEDES GASTAR HOY</div><div class="e-main-value">'+headline+'</div></div><span class="e-mode">'+status+'</span></div>'+
+ (plan.estado==='deficit'?'<p>Tu dinero flexible es negativo. El límite diario queda en cero.</p>':'<p>Límite diario orientativo · '+whole(plan.limite_diario_minor)+' CUP</p>')+
+ '<div class="e-budget-meta"><span>Gastado hoy: '+money(plan.gastos_hoy_minor)+'</span><span>Límite: '+whole(plan.limite_diario_minor)+'</span></div>'+bar+
+ '<div class="e-budget-foot"><div><strong>'+whole(plan.presupuesto_7_dias_minor)+'</strong><small>Próximos 7 días</small></div><div><strong>'+esc(plan.fecha_max||plan.horizonte)+'</strong><small>Fecha máxima de cobro</small></div><div><strong>'+plan.dias_restantes+'</strong><small>Días restantes</small></div></div>'+
+ '<div class="button-row e-quick"><button class="button button-outline" id="eQuickExpense">− Gasto</button><button class="button button-outline" id="eQuickIncome">+ Ingreso</button></div><button class="text-button" data-e-plan-tab="presupuesto">¿Cómo se calculó?</button></article>'+
+ newPay+
+ '<article class="e-card"><div class="section-head"><h3>Comprometido hasta el cobro</h3><button class="text-button" data-e-plan-tab="presupuesto">Ver todo</button></div><div class="e-commit-total">'+money(plan.comprometido_minor)+' <small>+ margen '+money(plan.margen_minor)+'</small></div>'+next+'</article>'+
+ (plan.otras_monedas.length?'<article class="e-card"><h3>Obligaciones en otras monedas</h3>'+plan.otras_monedas.map(x=>'<div class="e-due-row"><strong>'+x.moneda+'</strong><span>Saldo '+money(x.saldo_minor,x.moneda)+'</span><b>'+money(x.comprometido_minor,x.moneda)+'</b><small class="'+(x.alcanza?'positive':'negative')+'">'+(x.alcanza?'Alcanza':'No alcanza')+'</small></div>').join('')+'</article>':'')+
+ (alerts?'<article class="e-card"><h3>Alertas</h3>'+alerts+'</article>':'');
+ $('eQuickExpense').onclick=()=>root.openMovement?.({type:'expense',currency:'CUP',account:'cash'});
+ $('eQuickIncome').onclick=()=>root.openMovement?.({type:'income',currency:'CUP',account:'cash'});
+ el.querySelectorAll('[data-e-goto-plan]').forEach(b=>b.onclick=()=>{root.goto?.('plan');showPlanTab('presupuesto')});
+ el.querySelectorAll('[data-e-plan-tab]').forEach(b=>b.onclick=()=>{root.goto?.('plan');showPlanTab(b.dataset.ePlanTab)});
+}
+function renderPlan(){
+ const el=$('stageEPlan'),rec=$('stageDRecurringApp');if(!el||!plan)return;
+ const tabs='<div class="e-tabs">'+[['presupuesto','Presupuesto'],['recurrentes','Recurrentes'],['reparto','Reparto']].map(([v,l])=>'<button class="e-tab '+(tab===v?'active':'')+'" data-e-tab="'+v+'">'+l+'</button>').join('')+'</div>';
+ if(tab==='recurrentes'){
+  el.classList.remove('hidden');el.innerHTML=tabs;if(rec)rec.classList.remove('hidden');
+  bindTabs(el);root.refreshStageD?.();return;
+ }
+ if(rec)rec.classList.add('hidden');el.classList.remove('hidden');
+ if(!plan.configurado){
+  el.innerHTML=tabs+'<div class="note-card"><strong>Período sin configurar</strong><p>Confirma la fecha del último cobro y el mes trabajado para activar el cálculo.</p><button class="button button-primary" id="ePlanConfigure">Configurar período</button></div>';
+  $('ePlanConfigure').onclick=()=>root.goto?.('calendario');bindTabs(el);return;
+ }
+ if(tab==='presupuesto'){renderBudget(el,tabs);bindManualSettings(el)}
+ else {renderDistribution(el,tabs);bindWeightsForm(el)}
+ bindTabs(el);
+}
+function bindTabs(el){el.querySelectorAll('[data-e-tab]').forEach(b=>b.onclick=()=>showPlanTab(b.dataset.eTab))}
+function showPlanTab(next){tab=next;proposal=null;simulation=null;renderPlan();if(next==='recurrentes')root.refreshStageD?.()}
+function renderBudget(el,tabs){
+ const prudent=plan.modo==='prudente';
+ const commitments=[...plan.recurrentes.items.map(x=>({...x,tipo:'Recurrente',fecha:x.fecha})),...plan.deudas.items.map(x=>({...x,tipo:'Deuda',fecha:x.fecha_limite||plan.horizonte,nombre:x.acreedor}))].sort((a,b)=>a.fecha.localeCompare(b.fecha));
+ const excluded=[...plan.recurrentes.excluded,...plan.deudas.excluded];
+ const cut=plan.partidas_recortables.map(x=>'<div class="e-due-row"><strong>'+esc(x.nombre)+'</strong><span>'+esc(x.naturaleza)+'</span><b>'+money(x.importe_minor)+'</b></div>').join('');
+ const items=commitments.map(x=>'<div class="e-due-row"><span>'+esc(x.fecha)+'</span><strong>'+esc(x.nombre)+'</strong><small>'+x.tipo+' · '+esc(x.naturaleza||x.prioridad||'')+'</small><b>'+money(x.importe_minor)+'</b></div>').join('');
+ const excludedHtml=excluded.length?'<article class="e-card"><h3>No comprometido por modo prudente</h3><p class="muted">Estas partidas no se reservan en el cálculo actual. No se cancelan: puedes mantenerlas, pausarlas o editarlas.</p>'+excluded.map(x=>'<div class="e-due-row"><strong>'+esc(x.nombre||x.acreedor)+'</strong><span>'+esc(x.motivo||'')+'</span><b>'+money(x.importe_minor)+'</b></div>').join('')+'</article>':'';
+ const deficitHtml=plan.estado==='deficit'?'<article class="e-card e-deficit"><h3>Qué se puede recortar</h3><p>Orden sugerido: primero discrecionales, después importantes. Nunca se recomiendan recortes de partidas esenciales.</p>'+(cut||'<p class="muted">No hay recurrentes discrecionales o importantes identificados para recortar.</p>')+'<p class="muted">1. Recortar el dinero flexible. 2. Pausar aportaciones a objetivos y ahorros. 3. Aplazar deudas no urgentes. 4. Usar el fondo de emergencia solo como último recurso y con autorización.</p></article>':'';
+ const explain=plan.explicacion.map(x=>'<div class="e-explain-row"><span>'+esc(x.concepto)+'</span><b>'+x.signo+' '+money(x.importe_minor)+'</b><small>'+esc(x.detalle)+'</small></div>').join('');
+ const capacity=plan.capacidad_mensual;
+ const capacityHtml=capacity?(capacity.datos_insuficientes?'<article class="e-card"><h3>Capacidad mensual</h3><p>Datos insuficientes: define un ingreso conservador habitual para evaluar la sostenibilidad de nuevos gastos.</p></article>':'<article class="e-card"><h3>Capacidad mensual estimada</h3><div class="e-due-row"><span>Ingreso conservador</span><b>'+money(capacity.ingreso_conservador_minor)+'</b></div><div class="e-due-row"><span>Compromisos mensuales</span><b>− '+money(capacity.comprometido_mensual_minor)+'</b></div><div class="e-due-row"><span>Margen ('+plan.margen_pct+' %)</span><b>− '+money(capacity.margen_minor)+'</b></div><div class="e-proposal-total"><span>Capacidad mensual</span><strong>'+money(capacity.capacidad_mensual_minor)+'</strong></div><p class="muted">Se usa el menor de los últimos tres cobros habituales principales en CUP; si no hay historial, se utiliza el valor manual configurado.</p></article>') : '';
+ const mode=prudent?'<div class="e-banner warning"><strong>Modo prudente</strong><span>Tu cobro se retrasó. Calculamos solo hasta '+esc(plan.horizonte)+' con un margen mayor y sin comprometer gastos discrecionales ni cuotas bajas no vencidas.</span></div>':'<div class="e-banner info"><strong>Modo normal</strong><span>Horizonte hasta '+esc(plan.horizonte)+' · '+plan.dias_restantes+' días.</span></div>';
+ const stackedTotal=Math.max(1,plan.dinero_operativo_minor);
+ const bar='<div class="e-stack"><span class="committed" style="width:'+Math.min(100,100*plan.comprometido_minor/stackedTotal)+'%"></span><span class="margin" style="width:'+Math.min(100,100*plan.margen_minor/stackedTotal)+'%"></span><span class="flexible" style="width:'+Math.max(0,Math.min(100,100*Math.max(0,plan.dinero_flexible_minor)/stackedTotal))+'%"></span></div><div class="e-legend"><span>Comprometido '+money(plan.comprometido_minor)+'</span><span>Margen '+money(plan.margen_minor)+'</span><span>Flexible '+money(Math.max(0,plan.dinero_flexible_minor))+'</span></div>';
+ el.innerHTML=tabs+mode+capacityHtml+manualSettingsMarkup()+
+ '<div class="stat-grid"><article class="stat"><span>Hoy puedes gastar</span><strong>'+whole(plan.disponible_hoy_minor)+'</strong><small>Límite diario '+whole(plan.limite_diario_minor)+'</small></article><article class="stat"><span>Próximos 7 días</span><strong>'+whole(plan.presupuesto_7_dias_minor)+'</strong><small>'+plan.dias_restantes+' días en el horizonte</small></article></div>'+
+ '<article class="e-card"><h3>Dinero operativo</h3><div class="e-main-value small">'+money(plan.dinero_operativo_minor)+'</div>'+bar+'<p class="muted">F = D − compromisos − margen. Las reservas no forman parte del dinero flexible.</p></article>'+
+ '<article class="e-card"><h3>Comprometido hasta el cobro</h3><div class="e-commit-total">'+money(plan.comprometido_minor)+' <small>Margen '+money(plan.margen_minor)+'</small></div>'+(items||'<p class="muted">No hay compromisos CUP en este horizonte.</p>')+'</article>'+
+ excludedHtml+deficitHtml+
+ '<article class="e-card"><h3>¿Cómo se calculó?</h3>'+explain+'<p class="muted">El dinero flexible es un límite de planificación, no una obligación de gastar. Los ingresos previstos no aumentan el saldo.</p></article>'+
+ '<article class="e-card"><h3>Simular retraso del cobro</h3><p class="muted">Simulación informativa: no modifica movimientos, cuentas ni períodos.</p><div class="form-grid"><label>Días de retraso<input id="eDelayDays" type="number" min="0" max="60" value="7"></label><div class="e-form-action"><button class="button button-outline" id="eSimulate">Simular</button></div></div>'+(simulation?'<div class="e-simulation"><strong>Con retraso hasta '+esc(simulation.horizonte)+'</strong><p>Comprometido '+money(simulation.plan.comprometido_minor)+' · Margen '+money(simulation.plan.margen_minor)+' · Flexible '+money(simulation.plan.dinero_flexible_minor)+' · Límite diario '+whole(simulation.plan.limite_diario_minor)+'</p></div>':'')+'</article>';
+ $('eSimulate').onclick=()=>{try{simulation=E().simulateDelay(data,today(),Number($('eDelayDays').value));renderBudget(el,tabs)}catch(e){root.alert(e.message)}};
+}
+function renderDistribution(el,tabs){
+ const hasDecision=data.planes.some(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id);
+ if(!plan.permite_reparto){
+  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Reparto no disponible</h3><p>'+(plan.estado==='deficit'?'Existe un déficit: primero hay que cubrir los compromisos y necesidades.':plan.modo==='prudente'?'Durante el modo prudente no se recomiendan aportaciones.':'El dinero flexible es inferior a 10 CUP.')+'</p></article>';return;
+ }
+ if(hasDecision&&!proposal){
+  const saved=data.planes.filter(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id).at(-1);
+  const debts=(saved.lineas||[]).filter(x=>x.destino==='pago_deuda').map(x=>{const d=data.deudas.find(y=>y.id===x.referencia_id);if(!d)return '';const outstanding=root.FinanzasEngineV2.debtOutstanding(data,d.id);const paid=saved.pagos_deuda_minor?.[d.id]||0;const amount=Math.min(outstanding,Math.max(0,x.importe_minor-paid));return amount>0?'<div class="e-due-row"><strong>'+esc(d.acreedor)+'</strong><span>Pago sugerido</span><b>'+money(amount)+'</b><button class="button button-outline" data-e-pay-debt="'+d.id+'" data-e-pay-amount="'+amount+'" data-e-plan-id="'+saved.id+'">Registrar pago</button></div>':''}).join('');
+  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Decisión registrada</h3><p>Ya registraste la decisión «'+esc(saved.decision)+'» para este período. No repetiremos la propuesta automáticamente, pero puedes solicitar otra a demanda.</p>'+(debts?'<h4>Pagos de deuda pendientes de confirmar</h4><p class="muted">No se ha pagado ninguna deuda automáticamente. Registra solo los pagos que decidas realizar.</p>'+debts:'')+'<button class="button button-outline" id="eReplan">Preparar otra propuesta</button></article>';
+  el.querySelectorAll('[data-e-pay-debt]').forEach(b=>b.onclick=()=>paySuggestedDebt(b.dataset.ePayDebt,Number(b.dataset.ePayAmount),b.dataset.ePlanId));
+  $('eReplan').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderPlan()}catch(e){root.alert(e.message)}};
+  return;
+ }
+ if(!proposal){
+  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Planificar reparto</h3><p>El dinero flexible después de compromisos y margen es '+money(plan.dinero_flexible_minor)+'. Puedes generar una propuesta de aportaciones voluntarias y pagos de deuda. Nada se ejecuta sin tu confirmación.</p><button class="button button-primary" id="eCreateProposal">Preparar propuesta</button></article>';
+  $('eCreateProposal').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderDistribution(el,tabs)}catch(e){root.alert(e.message)}};return;
+ }
+ const lines=proposal.lineas.map((x,i)=>'<div class="e-proposal-row"><div><strong>'+esc(labelFor(x.destino))+'</strong><small>'+esc(x.nombre||x.razon)+'</small></div>'+(x.destino==='flexible'?'<strong>'+whole(x.importe_minor)+'</strong>':'<label class="e-amount-edit"><input type="number" min="0" max="'+Math.floor(x.importe_minor/100)+'" step="1" value="'+Math.floor(x.importe_minor/100)+'" data-e-line-amount="'+i+'"> CUP</label>')+'</div>').join('');
+ el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Propuesta de reparto</h3><p>Importes redondeados a CUP entero. Puedes reducir o ajustar cada línea antes de aceptar; las aportaciones son voluntarias.</p>'+lines+'<div class="e-proposal-total"><span>Dinero flexible inicial</span><strong>'+money(proposal.dinero_flexible_minor)+'</strong></div><p class="muted">'+esc(proposal.explicacion)+'</p><div class="button-row"><button class="button button-primary" id="eAcceptProposal">Aceptar aportaciones</button><button class="button button-outline" id="eRejectProposal">Rechazar</button></div></article>';
+ $('eAcceptProposal').onclick=acceptProposal;
+ $('eRejectProposal').onclick=()=>recordDecision('rechazado',[]);
+}
+function labelFor(dest){return ({fondo_emergencia:'Fondo de emergencia',ahorro_largo_plazo:'Ahorro a largo plazo',ahorro_libre:'Ahorro libre',objetivo:'Objetivo',pago_deuda:'Pago de deuda',flexible:'Dinero flexible'})[dest]||dest}
+function persist(next){root.FinanzasStorageV2.saveState(next);data=root.FinanzasStorageV2.readCurrent();proposal=null;simulation=null;if(root.refreshStageB)root.refreshStageB();else refresh();root.refreshStageD?.();root.refreshStageDDebt?.()}
+function recordDecision(decision,lines){
+ const record={id:crypto.randomUUID(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision,lineas:lines,creado_en:new Date().toISOString()};
+ const next={...data,planes:[...(data.planes||[]),record]};persist(next);
+}
+function acceptProposal(){
+ try{
+  const selected=proposal.lineas.map((line,i)=>{
+   if(line.destino==='flexible')return {...line};
+   const input=document.querySelector('[data-e-line-amount="'+i+'"]');
+   const value=Number(input?.value??Math.floor(line.importe_minor/100));
+   if(!Number.isSafeInteger(value)||value<0||value>Math.floor(line.importe_minor/100))throw new Error('Revisa los importes de la propuesta.');
+   return {...line,importe_minor:value*100};
+  });
+  const contributionLines=selected.filter(x=>['fondo_emergencia','ahorro_largo_plazo','ahorro_libre','objetivo'].includes(x.destino)&&x.importe_minor>0);
+  const contributionTotal=contributionLines.reduce((n,x)=>n+x.importe_minor,0);
+  const debtTotal=selected.filter(x=>x.destino==='pago_deuda').reduce((n,x)=>n+x.importe_minor,0);
+  if(contributionTotal+debtTotal>plan.dinero_flexible_minor)throw new Error('Las líneas de la propuesta superan el dinero flexible disponible.');
+  const flexibleLine=selected.find(x=>x.destino==='flexible');
+  if(flexibleLine)flexibleLine.importe_minor=Math.max(0,plan.dinero_flexible_minor-contributionTotal-debtTotal);
+  if(contributionTotal>Math.max(0,plan.dinero_operativo_minor))throw new Error('Las aportaciones superan el dinero operativo disponible.');
+  if(!root.confirm('Se registrarán aportaciones por '+money(contributionTotal)+'. No se pagará ninguna deuda automáticamente. ¿Confirmas?'))return;
+  let next=data;const movementIds=[];
+  for(const line of contributionLines){
+   const allocationId=line.asignacion_id||line.referencia_id;
+   const allocation=next.asignaciones.find(a=>a.id===allocationId);
+   if(!allocation)throw new Error('No se encontró la reserva u objetivo '+line.nombre+'.');
+   const movement={id:crypto.randomUUID(),tipo:'aportacion',fecha:today(),importe_minor:line.importe_minor,moneda:'CUP',descripcion:'Aportación desde plan de reparto: '+(line.nombre||labelFor(line.destino)),asignacion_id:allocationId,estado:'vigente'};
+   next=root.FinanzasEngineV2.appendMovement(next,movement);movementIds.push(movement.id);
+  }
+  const record={id:crypto.randomUUID(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision:'aceptado',lineas:selected,movimientos_aportacion:movementIds,pagos_deuda_minor:{},creado_en:new Date().toISOString()};
+  next={...next,planes:[...(next.planes||[]),record]};persist(next);
+ }catch(error){root.alert(error.message)}
+}
+function paySuggestedDebt(id,amount,planId){
+ const debt=data.deudas.find(x=>x.id===id);if(!debt)return;
+ const accounts=data.cuentas.filter(a=>a.estado==='activa'&&a.moneda==='CUP');
+ if(!accounts.length){root.alert('No hay una cuenta CUP activa.');return}
+ const value=root.prompt('Importe a pagar a '+debt.acreedor+' (máximo sugerido '+money(amount)+'):',String(Math.floor(amount/100)));
+ if(value===null)return;const minor=Math.round(Number(value)*100);if(!Number.isSafeInteger(minor)||minor<=0||minor>amount){root.alert('Importe no válido.');return}
+ const accountChoice=root.prompt('Cuenta de pago:\n'+accounts.map((a,i)=>(i+1)+'. '+a.nombre).join('\n')+'\nEscribe el número:','1');
+ if(accountChoice===null)return;const account=accounts[Number(accountChoice)-1];if(!account){root.alert('Cuenta no válida.');return}
+ try{
+  const details={id:crypto.randomUUID(),fecha:today(),hoy:today(),importe_minor:minor,cuenta_id:account.id,descripcion:'Pago a '+debt.acreedor};
+  let next=root.FinanzasStageDDebtEngine.registerPayment(data,id,details);
+  if(next.requires_installment_confirmation){details.cuenta_como_cuota=root.confirm('El pago es inferior a la cuota. ¿Quieres que cuente como cuota pagada y avance la próxima fecha?');next=root.FinanzasStageDDebtEngine.registerPayment(data,id,details)}
+  if(!root.confirm('Registrar el pago de '+money(minor)+' desde '+account.nombre+'?'))return;
+  if(planId)next={...next,planes:(next.planes||[]).map(p=>p.id===planId?{...p,pagos_deuda_minor:{...(p.pagos_deuda_minor||{}),[id]:(p.pagos_deuda_minor?.[id]||0)+minor}}:p)};
+  persist(next);
+ }catch(error){root.alert(error.message)}
+}
+root.showPlanTab=showPlanTab;
+root.refreshStageE=refresh;
+root.initStageE=refresh;
+root.paySuggestedDebt=paySuggestedDebt;
+})(typeof window!=='undefined'?window:globalThis);

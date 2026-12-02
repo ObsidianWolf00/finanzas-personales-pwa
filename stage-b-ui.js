@@ -377,13 +377,14 @@
       if (!data) return;
       bindActions();
       render();
+      window.refreshStageE?.();
     } catch(error) {
       console.error('No se pudo cargar la vista financiera v2.0',error);
       if (window.showToast) window.showToast('No se pudo cargar Cuentas y reservas: '+error.message);
     }
   };
   window.refreshStageB = function () {
-    try { data=window.FinanzasStorageV2.readCurrent(); render(); }
+    try { data=window.FinanzasStorageV2.readCurrent(); render(); window.refreshStageE?.(); }
     catch(error) { console.error(error); }
   };
 })();
