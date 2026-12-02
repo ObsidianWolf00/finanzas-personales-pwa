@@ -1,0 +1,155 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const storage = require('../data-layer');
+const finance = require('../finance-engine');
+const stageC = require('../stage-c-engine');
+const stageD = require('../stage-d-engine');
+const debtEngine = require('../stage-d-debt-engine');
+const planner = require('../stage-e-engine');
+
+function fixture({cash=0,card=0,today='2026-12-01',month='2026-11'}={}){
+ const state=storage.baseState(today);
+ state.cuentas.find(x=>x.id==='account-cash').saldo_inicial_minor=cash;
+ state.cuentas.find(x=>x.id==='account-card').saldo_inicial_minor=card;
+ state.periodos.push({id:'period-1',inicio:'2026-11-04',mes_cobro:month,cierre:null});
+ return state;
+}
+function recurring(state,{id='r1',amount=10000,date='2026-12-05',nature='esencial',frequency='cada_n_dias',days=30}={}){
+ return stageD.saveRecurring(state,{id,nombre:'Transporte',importe_minor:amount,moneda:'CUP',categoria_id:state.categorias[0].id,naturaleza:nature,frecuencia:frequency,proxima_fecha:date,n_dias:days,dia_semana:1,dia_mes:5,variabilidad_pct:0,estado:'activo',cuenta_habitual_id:null});
+}
+function contribution(state,amount,id='allocation-emergency'){
+ return finance.appendMovement(state,{id:'ap-'+amount+'-'+state.movimientos.length,tipo:'aportacion',fecha:'2026-11-20',importe_minor:amount,moneda:'CUP',descripcion:'Aportación de prueba',asignacion_id:id,estado:'vigente'});
+}
+
+test('C1: calcula dinero flexible, límite diario y presupuesto semanal sin ingresos previstos',()=>{
+ let s=fixture({cash:20000,card:30000});
+ s=recurring(s,{amount:10000});
+ const p=planner.calculatePlan(s,'2026-12-01');
+ assert.equal(p.dinero_operativo_minor,50000);
+ assert.equal(p.comprometido_minor,10000);
+ assert.equal(p.margen_minor,1000);
+ assert.equal(p.dinero_flexible_minor,39000);
+ assert.equal(p.limite_diario_minor,3900);
+ assert.equal(p.presupuesto_7_dias_minor,27300);
+});
+
+test('C2: los gastos de hoy reducen lo disponible hoy, no el límite diario',()=>{
+ let s=fixture({cash:20000,card:30000});
+ s=recurring(s,{amount:10000});
+ s=finance.appendMovement(s,{id:'g-hoy',tipo:'gasto',fecha:'2026-12-01',importe_minor:1500,moneda:'CUP',descripcion:'Gasto de hoy',cuenta_id:'account-cash',categoria_id:s.categorias[0].id,naturaleza:'discrecional',estado:'vigente'});
+ const p=planner.calculatePlan(s,'2026-12-01');
+ assert.equal(p.dinero_flexible_minor,37500);
+ assert.equal(p.limite_diario_minor,3900);
+ assert.equal(p.disponible_hoy_minor,2400);
+});
+
+test('C3: las reservas reducen el dinero operativo pero no el patrimonio neto',()=>{
+ let s=fixture({cash:50000});
+ s=contribution(s,30000);
+ s=recurring(s,{amount:10000});
+ const p=planner.calculatePlan(s,'2026-12-01');
+ assert.equal(p.dinero_operativo_minor,20000);
+ assert.equal(p.dinero_flexible_minor,9000);
+ assert.equal(p.limite_diario_minor,900);
+ assert.equal(p.balances.patrimonio_neto.CUP,50000);
+});
+
+test('C4: el déficit activa alerta crítica y bloquea el reparto',()=>{
+ let s=fixture({cash:20000});
+ s=recurring(s,{amount:25000});
+ const p=planner.calculatePlan(s,'2026-12-01');
+ assert.equal(p.dinero_flexible_minor,-7500);
+ assert.equal(p.deficit_minor,7500);
+ assert.equal(p.limite_diario_minor,0);
+ assert.equal(p.estado,'deficit');
+ assert.equal(p.permite_reparto,false);
+ assert.equal(planner.buildDistributionPlan(s,p).disponible,false);
+ assert.ok(p.alertas.some(x=>x.codigo==='deficit'&&x.nivel==='critica'));
+});
+
+test('C5: activa el modo prudente, amplía horizonte y aplica margen prudente',()=>{
+ let s=fixture({cash:50000,today:'2026-12-11'});
+ s=recurring(s,{amount:10000,date:'2026-12-12'});
+ const p=planner.calculatePlan(s,'2026-12-11');
+ assert.equal(p.modo,'prudente');
+ assert.equal(p.horizonte,'2026-12-17');
+ assert.equal(p.dias_restantes,7);
+ assert.equal(p.margen_pct,20);
+ assert.equal(p.margen_minor,2000);
+ assert.equal(p.dinero_flexible_minor,38000);
+ assert.equal(p.limite_diario_minor,5428);
+ assert.equal(p.permite_reparto,false);
+});
+
+test('modo prudente excluye recurrentes discrecionales y cuotas de deuda baja no vencidas',()=>{
+ let s=fixture({cash:100000,today:'2026-12-11'});
+ s=recurring(s,{id:'essential',amount:10000,date:'2026-12-12',nature:'esencial'});
+ s=recurring(s,{id:'optional',amount:20000,date:'2026-12-13',nature:'discrecional'});
+ s.deudas.push({id:'low',acreedor:'Deuda baja',tipo:'deuda_real',moneda:'CUP',importe_original_minor:50000,fecha_registro:'2026-11-01',fecha_limite:'2026-12-15',prioridad:'baja',estado:'activa'});
+ const p=planner.calculatePlan(s,'2026-12-11');
+ assert.equal(p.recurrentes.total_minor,10000);
+ assert.equal(p.deudas.total_minor,0);
+ assert.equal(p.recurrentes.excluded.length,1);
+ assert.equal(p.deudas.excluded.length,1);
+ assert.ok(p.recurrentes.excluded[0].motivo.includes('modo prudente'));
+});
+
+test('C6: reparto normal respeta pesos, topes y redondeo a CUP entero',()=>{
+ let s=fixture({cash:460000});
+ s=contribution(s,110000);
+ s.config.gasto_esencial_mensual_manual_minor=200000;
+ s=recurring(s,{amount:120000});
+ const p=planner.calculatePlan(s,'2026-12-01');
+ assert.equal(p.dinero_flexible_minor,218000);
+ const plan=planner.buildDistributionPlan(s,p);
+ const fund=plan.lineas.find(x=>x.destino==='fondo_emergencia').importe_minor;
+ const long=plan.lineas.find(x=>x.destino==='ahorro_largo_plazo').importe_minor;
+ assert.equal(fund,54500);
+ assert.equal(long,27200);
+ assert.equal(plan.flexible_minor,136300);
+});
+
+test('C7: aumenta el peso del fondo cuando está por debajo del 50 % del hito',()=>{
+ let s=fixture({cash:400000});
+ s=contribution(s,50000);
+ s.config.gasto_esencial_mensual_manual_minor=200000;
+ s=recurring(s,{amount:120000});
+ const p=planner.calculatePlan(s,'2026-12-01');
+ const plan=planner.buildDistributionPlan(s,p);
+ assert.equal(plan.pesos_aplicados.fondo,30);
+ assert.equal(plan.pesos_aplicados.flexible,40);
+ assert.equal(plan.lineas.find(x=>x.destino==='fondo_emergencia').importe_minor,81700);
+ assert.equal(plan.lineas.find(x=>x.destino==='ahorro_largo_plazo').importe_minor,27200);
+ assert.equal(plan.flexible_minor,109100);
+});
+
+test('C8: al alcanzar el tope del fondo, redistribuye el resto entre otros destinos',()=>{
+ let s=fixture({cash:520000});
+ s=contribution(s,170000);
+ s.config.gasto_esencial_mensual_manual_minor=200000;
+ s=recurring(s,{amount:120000});
+ const p=planner.calculatePlan(s,'2026-12-01');
+ const plan=planner.buildDistributionPlan(s,p);
+ assert.equal(plan.lineas.find(x=>x.destino==='fondo_emergencia').importe_minor,30000);
+ assert.equal(plan.lineas.find(x=>x.destino==='ahorro_largo_plazo').importe_minor,31300);
+ assert.equal(plan.flexible_minor,156700);
+});
+
+test('sin período financiero no presenta límites inventados',()=>{
+ const s=fixture({cash:50000});
+ s.periodos=[];
+ const p=planner.calculatePlan(s,'2026-12-01');
+ assert.equal(p.estado,'sin_periodo');
+ assert.equal(p.configurado,false);
+ assert.equal(p.limite_diario_minor,undefined);
+});
+
+test('la simulación de retraso no modifica los datos',()=>{
+ let s=fixture({cash:50000});
+ s=recurring(s,{amount:10000});
+ const before=JSON.stringify(s);
+ const result=planner.simulateDelay(s,'2026-12-01',7);
+ assert.equal(result.horizonte,'2026-12-17');
+ assert.equal(result.solo_simulacion,true);
+ assert.equal(JSON.stringify(s),before);
+});
