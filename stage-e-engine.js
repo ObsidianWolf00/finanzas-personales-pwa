@@ -41,7 +41,7 @@ function debtCommitments(state,today,horizon,prudent){
   if(debt.moneda!=='CUP'||debt.tipo==='compromiso_condicionado'||['cancelada','saldada'].includes(debt.estado))continue;
   const derived=engine.deriveDebt(state,debt,today,horizon);
   if(!['pendiente','parcial'].includes(derived.estado_derivado)||derived.saldo_pendiente_minor<=0)continue;
-  const isOverdue=Boolean(debt.fecha_limite&&debt.fecha_limite<today);
+  const isOverdue=Boolean((debt.fecha_limite&&debt.fecha_limite<today)||(debt.cuota_proxima_fecha&&debt.cuota_proxima_fecha<today));
   let amount=0,reason='';
   if(derived.urgente){amount=derived.saldo_pendiente_minor;reason=isOverdue?'Deuda vencida':'Vence antes del cobro';}
   else if(debt.cuota_minor){
