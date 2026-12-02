@@ -91,7 +91,6 @@
       const amountLabel=m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,destinationCurrency):money(m.importe_minor,m.moneda);
       return '<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+exchangeRate+'</small>'+actions+'</div><div class="amount">'+amountLabel+'</div></div>';
     }).join('') : '<div class="empty">Todavía no hay movimientos v2.0.</div>';
-    $('goalList').querySelectorAll('[data-goal-action],[data-v2-confirm-saved]').forEach(button=>{button.type='button';button.addEventListener('click',handleGoalListClick);});
   }
   function options(items, value, label) {
     return items.map(x => '<option value="'+esc(value(x))+'">'+esc(label(x))+'</option>').join('');
@@ -430,6 +429,16 @@
       }catch(error){alert(error.message||'No se pudo actualizar el objetivo.');}
   }
   function bindActions() {
+    // Delegación en fase de captura: sobrevive a los rerenderizados de la lista
+    // y evita que otros manejadores de la vista antigua absorban el toque.
+    if (!document.documentElement.dataset.goalActionsBound) {
+      document.documentElement.dataset.goalActionsBound = 'true';
+      document.addEventListener('click', event => {
+        if (event.target.closest('#goalList [data-goal-action], #goalList [data-v2-confirm-saved]')) {
+          handleGoalListClick(event);
+        }
+      }, true);
+    }
     $('v2NewMovement').onclick=()=>openMovement();
     $('quickAdd').onclick=()=>openMovement();
     $('v2NewAllocation').onclick=createAllocation;
