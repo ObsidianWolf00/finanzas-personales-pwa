@@ -396,6 +396,48 @@
       persist();
     } catch(error) { alert(error.message||'No se pudo confirmar el saldo migrado.'); }
   }
+  function openGoalUseDialog(goal,balance){
+    $('goalUseId').value=goal.id;$('goalUseAmount').value=(balance/100).toFixed(2);$('goalUseAmount').max=(balance/100).toFixed(2);
+    $('goalUseBalance').textContent=money(balance,goal.moneda);$('goalUseCurrency').textContent=goal.moneda;
+    $('goalUseError').textContent='';$('goalUseDialog').showModal();
+  }
+  function submitGoalUse(event){
+    event.preventDefault();const id=$('goalUseId').value,goal=data.asignaciones.find(x=>x.id===id);if(!goal)return;
+    const balance=window.FinanzasEngineV2.calculateBalances(data).asignaciones[id]||0,amount=Math.round(Number($('goalUseAmount').value)*100);
+    if(!Number.isSafeInteger(amount)||amount<=0||amount>balance){$('goalUseError').textContent='Introduce un importe válido que no supere el saldo reservado.';return;}
+    if(!confirm('Retirar '+money(amount,goal.moneda)+' de «'+goal.nombre+'». El dinero volverá a estar disponible en su cuenta de origen. Después podrás registrar el gasto real; no se creará ningún gasto automáticamente. ¿Confirmas?'))return;
+    try{const result=window.FinanzasStageFEngine.useGoalForPurpose(data,id,{importe_minor:amount});data=result.state;persist();$('goalUseDialog').close();
+      const account=data.cuentas.find(x=>x.estado==='activa'&&x.moneda===goal.moneda&&x.operativa),category=data.categorias.find(x=>x.nombre==='Finanzas y patrimonio'&&x.estado==='activa')||data.categorias.find(x=>x.estado==='activa');
+      openMovement(null,{tipo:'gasto',moneda:goal.moneda,importe_minor:amount,cuenta_id:account?.id,categoria_id:category?.id,naturaleza:'importante',descripcion:'Uso del objetivo: '+goal.nombre});
+    }catch(error){$('goalUseError').textContent=error.message||'No se pudo utilizar el objetivo.';}
+  }
+  function openGoalCancelDialog(goal,balance){
+    $('goalCancelId').value=goal.id;$('goalCancelBalance').textContent=money(balance,goal.moneda);
+    const available=type=>data.asignaciones.some(x=>x.tipo===type&&x.moneda===goal.moneda&&!['cancelada','archivada'].includes(x.estado)),choices=[];
+    if(balance===0)choices.push(['liberar','Cerrar objetivo sin saldo']);
+    else{
+      if(available('ahorro_libre'))choices.push(['ahorro_libre','Mantener reservado como ahorro libre']);
+      if(available('fondo_emergencia'))choices.push(['fondo_emergencia','Fondo de emergencia']);
+      if(available('ahorro_largo_plazo'))choices.push(['ahorro_largo_plazo','Ahorro a largo plazo']);
+      if(data.asignaciones.some(x=>x.tipo==='objetivo'&&x.id!==goal.id&&x.estado==='activa'&&x.moneda===goal.moneda))choices.push(['objetivo','Otro objetivo']);
+      choices.push(['liberar','Liberar para uso operativo']);
+    }
+    $('goalCancelDestination').innerHTML=choices.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('');
+    const targets=data.asignaciones.filter(x=>x.tipo==='objetivo'&&x.id!==goal.id&&x.estado==='activa'&&x.moneda===goal.moneda);
+    $('goalCancelTarget').innerHTML=targets.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+'</option>').join('');
+    $('goalCancelTargetWrap').classList.toggle('hidden',$('goalCancelDestination').value!=='objetivo');
+    $('goalCancelDestination').onchange=()=> $('goalCancelTargetWrap').classList.toggle('hidden',$('goalCancelDestination').value!=='objetivo');
+    $('goalCancelError').textContent='';$('goalCancelDialog').showModal();
+  }
+  function submitGoalCancel(event){
+    event.preventDefault();const id=$('goalCancelId').value,goal=data.asignaciones.find(x=>x.id===id);if(!goal)return;
+    const destination=$('goalCancelDestination').value,targetId=$('goalCancelTarget').value||null;
+    if(destination==='objetivo'&&!targetId){$('goalCancelError').textContent='Selecciona el objetivo de destino.';return;}
+    const balance=window.FinanzasEngineV2.calculateBalances(data).asignaciones[id]||0;
+    if(!confirm('Cancelar «'+goal.nombre+'» y '+(balance>0?'mover '+money(balance,goal.moneda)+' al destino seleccionado.':'cerrar el objetivo sin saldo.')+' Esta operación conserva el historial. ¿Continuar?'))return;
+    try{const result=window.FinanzasStageFEngine.cancelGoal(data,id,destination,{target_id:targetId});data=result.state;persist();$('goalCancelDialog').close();}
+    catch(error){$('goalCancelError').textContent=error.message||'No se pudo cancelar el objetivo.';}
+  }
   function handleGoalListClick(button){
       if(!button)return;
       const confirmButton=button.closest('[data-v2-confirm-saved]');
@@ -412,49 +454,14 @@
           data=window.FinanzasStageFEngine.setGoalStatus(data,id,action==='pause'?'pausada':'activa');persist();return;
         }
         if(action==='edit'){ openGoalDialog(goal); return; }
-        if(action==='cancel'){
-          let destination='liberar',targetId=null;
-          if(balance>0){
-            const choices=[];
-            if(data.asignaciones.some(x=>x.tipo==='ahorro_libre'&&x.moneda===goal.moneda&&!['cancelada','archivada'].includes(x.estado)))choices.push({value:'1',destination:'ahorro_libre',label:'Mantener reservado como ahorro libre'});
-            if(data.asignaciones.some(x=>x.tipo==='fondo_emergencia'&&x.moneda===goal.moneda&&!['cancelada','archivada'].includes(x.estado)))choices.push({value:'2',destination:'fondo_emergencia',label:'Fondo de emergencia'});
-            if(data.asignaciones.some(x=>x.tipo==='ahorro_largo_plazo'&&x.moneda===goal.moneda&&!['cancelada','archivada'].includes(x.estado)))choices.push({value:'3',destination:'ahorro_largo_plazo',label:'Ahorro a largo plazo'});
-            if(data.asignaciones.some(x=>x.tipo==='objetivo'&&x.id!==id&&x.estado==='activa'&&x.moneda===goal.moneda))choices.push({value:'4',destination:'objetivo',label:'Otro objetivo'});
-            choices.push({value:'5',destination:'liberar',label:'Liberar para uso operativo'});
-            const choice=prompt('El objetivo tiene '+money(balance,goal.moneda)+' reservados. Elige el destino:\\n'+choices.map(x=>x.value+'. '+x.label).join('\\n'),choices[0].value);
-            if(choice===null)return;
-            destination=choices.find(x=>x.value===choice)?.destination;
-            if(choice==='4'){
-              const targets=data.asignaciones.filter(x=>x.tipo==='objetivo'&&x.id!==id&&x.estado==='activa'&&x.moneda===goal.moneda);
-              if(!targets.length){alert('No hay otro objetivo activo en '+goal.moneda+'.');return;}
-              const selected=prompt('Elige el objetivo destino:\n'+targets.map((x,i)=>(i+1)+'. '+x.nombre).join('\n'),'1');
-              if(selected===null)return;
-              targetId=targets[Number(selected)-1]?.id;
-              if(!targetId){alert('Selección no válida.');return;}
-              destination='objetivo';
-            }
-            if(!destination){alert('Destino no válido.');return;}
-          }
-          if(!confirm('Cancelar «'+goal.nombre+'» y '+(balance>0?'mover '+money(balance,goal.moneda)+' a '+destination+'.':'cerrar el objetivo sin saldo.')+' Esta operación conserva el historial. ¿Continuar?'))return;
-          const result=window.FinanzasStageFEngine.cancelGoal(data,id,destination,{target_id:targetId});
-          data=result.state;persist();return;
-        }
+        if(action==='cancel'){ openGoalCancelDialog(goal,balance); return; }
         if(action==='archive'){
           if(!confirm('Archivar este objetivo? Se conservarán sus movimientos e historial. Podrás consultarlo en la sección «Archivados» al final de esta pantalla.'))return;
           data=window.FinanzasStageFEngine.archiveGoal(data,id);persist();return;
         }
         if(action==='use'){
           if(goal.meta_minor>0&&balance<goal.meta_minor&&goal.estado!=='cumplida'){alert('Aún no has alcanzado la meta.');return;}
-          const value=prompt('Importe que vas a utilizar (máximo '+money(balance,goal.moneda)+'):',String(balance/100));
-          if(value===null)return;
-          const amount=Math.round(Number(value)*100);
-          if(!Number.isSafeInteger(amount)||amount<=0||amount>balance){alert('Importe no válido.');return;}
-          if(!confirm('Retirar '+money(amount,goal.moneda)+' de «'+goal.nombre+'». El dinero volverá a estar disponible en su cuenta de origen. Después podrás registrar el gasto real; no se creará ningún gasto automáticamente. ¿Confirmas?'))return;
-          const result=window.FinanzasStageFEngine.useGoalForPurpose(data,id,{importe_minor:amount});
-          data=result.state;persist();
-          const account=data.cuentas.find(x=>x.estado==='activa'&&x.moneda===goal.moneda&&x.operativa);
-          const category=data.categorias.find(x=>x.nombre==='Finanzas y patrimonio'&&x.estado==='activa')||data.categorias.find(x=>x.estado==='activa');
-          openMovement(null,{tipo:'gasto',moneda:goal.moneda,importe_minor:amount,cuenta_id:account?.id,categoria_id:category?.id,naturaleza:'importante',descripcion:'Uso del objetivo: '+goal.nombre});
+          openGoalUseDialog(goal,balance);
         }
       }catch(error){alert(error.message||'No se pudo actualizar el objetivo.');}
   }
@@ -474,6 +481,9 @@
     $('v2NewAllocation').onclick=createAllocation;
     $('newGoalBtn').onclick=createAllocation;
     $('goalForm').onsubmit=submitGoalForm;
+    $('goalUseForm').onsubmit=submitGoalUse;
+    $('goalCancelForm').onsubmit=submitGoalCancel;
+    document.querySelectorAll('[data-close="goalUseDialog"],[data-close="goalCancelDialog"]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
     $('v2MovementList').addEventListener('click',event=>{
       const edit=event.target.closest('[data-v2-edit]');
       const cancel=event.target.closest('[data-v2-cancel]');

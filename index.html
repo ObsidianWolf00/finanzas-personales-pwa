@@ -158,6 +158,19 @@
       <div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalDialog">Cancelar</button><button id="goalSaveButton" type="submit" class="button button-primary">Crear objetivo</button></div>
     </form>
   </dialog>
+  <dialog id="goalUseDialog" class="dialog"><form id="goalUseForm">
+    <div class="dialog-head"><h2>Usar dinero del objetivo</h2><button type="button" class="close" data-close="goalUseDialog">×</button></div>
+    <input id="goalUseId" type="hidden"><p class="muted">Saldo reservado: <strong id="goalUseBalance"></strong>. La retirada no registra un gasto; podrás registrarlo después.</p>
+    <label>Importe a utilizar (<span id="goalUseCurrency"></span>)<input id="goalUseAmount" type="number" min="0.01" step="0.01" required></label>
+    <p id="goalUseError" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalUseDialog">Cancelar</button><button type="submit" class="button button-primary">Confirmar retirada</button></div>
+  </form></dialog>
+  <dialog id="goalCancelDialog" class="dialog"><form id="goalCancelForm">
+    <div class="dialog-head"><h2>Cancelar objetivo</h2><button type="button" class="close" data-close="goalCancelDialog">×</button></div>
+    <input id="goalCancelId" type="hidden"><p class="muted">Saldo reservado que debe resolverse: <strong id="goalCancelBalance"></strong>. Elige el destino sin alterar el patrimonio neto.</p>
+    <label>Destino del saldo<select id="goalCancelDestination" required></select></label>
+    <label id="goalCancelTargetWrap" class="hidden">Objetivo de destino<select id="goalCancelTarget"></select></label>
+    <p id="goalCancelError" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalCancelDialog">Volver</button><button type="submit" class="button button-primary">Confirmar cancelación</button></div>
+  </form></dialog>
   <div id="toast" class="toast" role="status"></div>
   <script src="data-layer.js"></script>
   <script src="finance-engine.js"></script>

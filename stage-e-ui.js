@@ -72,8 +72,8 @@ function renderHome(){
  '<article class="e-card"><div class="section-head"><h3>Comprometido hasta el cobro</h3><button class="text-button" data-e-plan-tab="presupuesto">Ver todo</button></div><div class="e-commit-total">'+money(plan.comprometido_minor)+' <small>+ margen '+money(plan.margen_minor)+'</small></div>'+next+'</article>'+
  (plan.otras_monedas.length?'<article class="e-card"><h3>Obligaciones en otras monedas</h3>'+plan.otras_monedas.map(x=>'<div class="e-due-row"><strong>'+x.moneda+'</strong><span>Saldo '+money(x.saldo_minor,x.moneda)+'</span><b>'+money(x.comprometido_minor,x.moneda)+'</b><small class="'+(x.alcanza?'positive':'negative')+'">'+(x.alcanza?'Alcanza':'No alcanza')+'</small></div>').join('')+'</article>':'')+
  (alerts?'<article class="e-card"><h3>Alertas</h3>'+alerts+'</article>':'');
- $('eQuickExpense').onclick=()=>root.openMovement?.({type:'expense',currency:'CUP',account:'cash'});
- $('eQuickIncome').onclick=()=>root.openMovement?.({type:'income',currency:'CUP',account:'cash'});
+ $('eQuickExpense').onclick=()=>root.openMovement?.(null,{tipo:'gasto',moneda:'CUP',cuenta_id:'account-cash'});
+ $('eQuickIncome').onclick=()=>root.openMovement?.(null,{tipo:'ingreso',moneda:'CUP',cuenta_id:'account-cash'});
  el.querySelectorAll('[data-e-goto-plan]').forEach(b=>b.onclick=()=>{root.goto?.('plan');showPlanTab('presupuesto')});
  el.querySelectorAll('[data-e-plan-tab]').forEach(b=>b.onclick=()=>{root.goto?.('plan');showPlanTab(b.dataset.ePlanTab)});
 }

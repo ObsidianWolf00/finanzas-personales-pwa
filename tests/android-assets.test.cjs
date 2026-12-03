@@ -41,3 +41,14 @@ test('los objetivos archivados siguen siendo consultables desde la pantalla de o
   assert.match(ui, /estado==='archivada'/);
   assert.match(ui, /m\.asignacion_id===a\.id/);
 });
+
+test('objetivos pausados bloquean aportaciones en el motor financiero',()=>{
+ const engine=readFileSync('finance-engine.js','utf8');
+ assert.match(engine,/allocation\.tipo === 'objetivo' && allocation\.estado === 'pausada'/);
+});
+test('formularios de usar y cancelar objetivo sustituyen los prompts',()=>{
+ const ui=readFileSync('stage-b-ui.js','utf8'),html=readFileSync('index.html','utf8');
+ assert.match(ui,/openGoalUseDialog\(goal,balance\)/);assert.match(ui,/openGoalCancelDialog\(goal,balance\)/);
+ assert.match(html,/id="goalUseForm"/);assert.match(html,/id="goalCancelForm"/);
+ assert.doesNotMatch(ui,/prompt\('Importe que vas a utilizar/);assert.doesNotMatch(ui,/prompt\('El objetivo tiene/);
+});
