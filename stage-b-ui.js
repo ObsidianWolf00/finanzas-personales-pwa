@@ -76,9 +76,9 @@
       const status=reached&&a.estado==='activa'?'Meta alcanzada':({activa:'Activo',pausada:'Pausado',cumplida:'Cumplido',cancelada:'Cancelado'}[a.estado]||a.estado);
       const pct=a.meta_minor?Math.min(100,100*balance/a.meta_minor):0;
       const actions=(a.estado==='cancelada'||a.estado==='cumplida'&&balance===0)
-        ? '<div class="v2-actions"><button class="text-button" data-goal-action="archive" data-goal-id="'+esc(a.id)+'" onclick="window.FinanzasGoalActions.handle(this)">Archivar</button></div>'
-        : '<div class="v2-actions">'+(a.estado==='activa'?'<button class="text-button" data-goal-action="pause" data-goal-id="'+esc(a.id)+'" onclick="window.FinanzasGoalActions.handle(this)">Pausar</button>':'')+(a.estado==='pausada'?'<button class="text-button" data-goal-action="resume" data-goal-id="'+esc(a.id)+'" onclick="window.FinanzasGoalActions.handle(this)">Reanudar</button>':'')+(['activa','pausada'].includes(a.estado)?'<button class="text-button" data-goal-action="edit" data-goal-id="'+esc(a.id)+'" onclick="window.FinanzasGoalActions.handle(this)">Editar</button><button class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'" onclick="window.FinanzasGoalActions.handle(this)">Cancelar</button>':'')+(a.estado==='cumplida'&&balance>0?'<button class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'" onclick="window.FinanzasGoalActions.handle(this)">Cancelar</button>':'')+((reached||a.estado==='cumplida')&&balance>0?'<button class="text-button" data-goal-action="use" data-goal-id="'+esc(a.id)+'" onclick="window.FinanzasGoalActions.handle(this)">Usar para el fin</button>':'')+'</div>';
-      return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+status+'</span></div>'+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' reservados</span>'+(a.meta_minor?'<span>Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'" onclick="window.FinanzasGoalActions.handle(this)">Confirmar saldo anterior</button>':'')+actions+'</article>';
+        ? '<div class="v2-actions"><button type="button" class="text-button" data-goal-action="archive" data-goal-id="'+esc(a.id)+'">Archivar</button></div>'
+        : '<div class="v2-actions">'+(a.estado==='activa'?'<button type="button" class="text-button" data-goal-action="pause" data-goal-id="'+esc(a.id)+'">Pausar</button>':'')+(a.estado==='pausada'?'<button type="button" class="text-button" data-goal-action="resume" data-goal-id="'+esc(a.id)+'">Reanudar</button>':'')+(['activa','pausada'].includes(a.estado)?'<button type="button" class="text-button" data-goal-action="edit" data-goal-id="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+(a.estado==='cumplida'&&balance>0?'<button type="button" class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+((reached||a.estado==='cumplida')&&balance>0?'<button type="button" class="text-button" data-goal-action="use" data-goal-id="'+esc(a.id)+'">Usar para el fin</button>':'')+'</div>';
+      return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+status+'</span></div>'+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' reservados</span>'+(a.meta_minor?'<span>Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button type="button" class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+actions+'</article>';
     }).join(''):'<div class="empty">Aún no has creado objetivos personales.</div>';
     const movements = [...data.movimientos].sort((a,z)=>z.fecha.localeCompare(a.fecha));
     $('v2MovementList').innerHTML = movements.length ? movements.map(m => {
@@ -360,12 +360,13 @@
       persist();
     } catch(error) { alert(error.message||'No se pudo confirmar el saldo migrado.'); }
   }
-  function handleGoalListClick(event){
-      const confirmButton=event.target.closest('[data-v2-confirm-saved]');
-      if(confirmButton){confirmMigratedSaved(confirmButton.dataset.v2ConfirmSaved);return;}
-      const button=event.target.closest('[data-goal-action]');
+  function handleGoalListClick(button){
       if(!button)return;
-      const id=button.dataset.goalId,action=button.dataset.goalAction;
+      const confirmButton=button.closest('[data-v2-confirm-saved]');
+      if(confirmButton){confirmMigratedSaved(confirmButton.dataset.v2ConfirmSaved);return;}
+      const actionButton=button.closest('[data-goal-action]');
+      if(!actionButton)return;
+      const id=actionButton.dataset.goalId,action=actionButton.dataset.goalAction;
       const goal=data.asignaciones.find(x=>x.id===id);
       if(!goal||!window.FinanzasStageFEngine)return;
       const balances=window.FinanzasEngineV2.calculateBalances(data),balance=balances.asignaciones[id]||0;
@@ -428,8 +429,27 @@
         }
       }catch(error){alert(error.message||'No se pudo actualizar el objetivo.');}
   }
-  window.FinanzasGoalActions = { handle(button) { if (button) handleGoalListClick({target:button}); } };
   function bindActions() {
+    const goalList=$('goalList');
+    if (goalList && !goalList.dataset.goalActionsBound) {
+      goalList.dataset.goalActionsBound='true';
+      const dispatchGoalAction = event => {
+        const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+        const button = target?.closest('[data-goal-action], [data-v2-confirm-saved]');
+        if (!button || !goalList.contains(button)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        handleGoalListClick(button);
+      };
+      if ('PointerEvent' in window) {
+        goalList.addEventListener('pointerup', dispatchGoalAction, true);
+      } else {
+        goalList.addEventListener('touchend', dispatchGoalAction, {capture:true, passive:false});
+      }
+      goalList.addEventListener('click', event => {
+        if (event.detail === 0) dispatchGoalAction(event);
+      }, true);
+    }
     $('v2NewMovement').onclick=()=>openMovement();
     $('quickAdd').onclick=()=>openMovement();
     $('v2NewAllocation').onclick=createAllocation;
