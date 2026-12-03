@@ -66,7 +66,9 @@
     $('v2AllocationList').innerHTML = activeAllocations().map(a => {
       const balance = b.asignaciones[a.id] || 0;
       const goal = a.meta_minor ? ' · Meta '+money(a.meta_minor,a.moneda) : '';
-      return '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(a.tipo.replaceAll('_',' '))+' · '+a.moneda+goal+'</small></div><div class="amount">'+money(balance,a.moneda)+'</div></div>';
+      const pct=a.meta_minor?Math.min(100,100*balance/a.meta_minor):0;
+      const progress=a.tipo==='objetivo'&&a.meta_minor>0?'<div class="progress"><span style="width:'+pct+'%"></span></div><small class="muted">'+Math.floor(pct)+' % · '+money(balance,a.moneda)+' / '+money(a.meta_minor,a.moneda)+'</small>':'';
+      return '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(a.tipo.replaceAll('_',' '))+' · '+a.moneda+goal+'</small>'+progress+'</div><div class="amount">'+money(balance,a.moneda)+'</div></div>';
     }).join('') || '<div class="empty">No hay asignaciones.</div>';
     const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&a.estado!=='archivada');
     const archivedObjectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&a.estado==='archivada');
@@ -79,7 +81,7 @@
       const actions=(a.estado==='cancelada'||a.estado==='cumplida'&&balance===0)
         ? '<div class="v2-actions"><button type="button" class="text-button" data-goal-action="archive" data-goal-id="'+esc(a.id)+'">Archivar</button></div>'
         : '<div class="v2-actions">'+(a.estado==='activa'?'<button type="button" class="text-button" data-goal-action="pause" data-goal-id="'+esc(a.id)+'">Pausar</button>':'')+(a.estado==='pausada'?'<button type="button" class="text-button" data-goal-action="resume" data-goal-id="'+esc(a.id)+'">Reanudar</button>':'')+(['activa','pausada'].includes(a.estado)?'<button type="button" class="text-button" data-goal-action="edit" data-goal-id="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+(a.estado==='cumplida'&&balance>0?'<button type="button" class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+((reached||a.estado==='cumplida')&&balance>0?'<button type="button" class="text-button" data-goal-action="use" data-goal-id="'+esc(a.id)+'">Usar para el fin</button>':'')+'</div>';
-      return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+status+'</span></div>'+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' reservados</span>'+(a.meta_minor?'<span>Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button type="button" class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+actions+'</article>';
+      return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+status+'</span></div>'+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' reservados</span>'+(a.meta_minor?'<span>'+Math.floor(pct)+' % · Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button type="button" class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+actions+'</article>';
     };
     $('goalList').innerHTML=objectives.length?objectives.map(renderGoalCard).join(''):'<div class="empty">Aún no tienes objetivos activos o pendientes.</div>';
     $('archivedGoalList').innerHTML=archivedObjectives.length?archivedObjectives.map(a=>{
@@ -87,7 +89,7 @@
       const history=linked.length?linked.map(m=>'<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+esc(typeNames[m.tipo]||m.tipo)+' · '+esc(m.estado||'vigente')+'</small></div><div class="amount">'+money(m.importe_minor||0,m.moneda||a.moneda)+'</div></div>').join(''):'<div class="empty">Este objetivo no tuvo movimientos vinculados.</div>';
       return '<details class="goal-archive"><summary><span><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · Archivado · '+linked.length+' movimientos</small></span><span>Consultar</span></summary><div class="goal-archive-body"><div class="goal-meta"><span>Meta registrada</span><b>'+(a.meta_minor?money(a.meta_minor,a.moneda):'Sin meta')+'</b></div>'+history+'</div></details>';
     }).join(''):'<div class="empty">Todavía no hay objetivos archivados.</div>';
-    const movements = [...data.movimientos].sort((a,z)=>z.fecha.localeCompare(a.fecha));
+    const movements = data.movimientos.map((m,index)=>({...m,_displayOrder:index})).sort((a,z)=>z.fecha.localeCompare(a.fecha)||z._displayOrder-a._displayOrder);
     $('v2MovementList').innerHTML = movements.length ? movements.map(m => {
       const effect = esc(m.estado === 'anulado' ? 'Anulado' : typeNames[m.tipo] || m.tipo);
       const target = m.cuenta_id ? accountName(m.cuenta_id) : m.asignacion_id ? allocationName(m.asignacion_id) : m.cuenta_origen_id ? accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id) : '';
@@ -105,8 +107,9 @@
   function accountOptions(currency) {
     return options(activeAccounts().filter(a=>!currency || a.moneda===currency),a=>a.id,a=>a.nombre+' ('+a.moneda+')');
   }
-  function allocationOptions() {
-    return options(activeAllocations(),a=>a.id,a=>a.nombre+' ('+a.moneda+')');
+  function allocationOptions(type) {
+    const choices=activeAllocations().filter(a=>type!=='aportacion'||!(a.tipo==='objetivo'&&a.estado==='pausada'));
+    return options(choices,a=>a.id,a=>a.nombre+' ('+a.moneda+')');
   }
   function debtOptions() {
     return options(data.deudas.filter(d=>['deuda_real','obligacion_confirmada'].includes(d.tipo)&&!['saldada','cancelada'].includes(d.estado)),d=>d.id,d=>d.acreedor+' ('+d.moneda+')');
@@ -146,7 +149,7 @@
     } else if (type === 'cambio_divisa') {
       html += '<label>Importe entregado<input id="v2Given" type="number" min="0.01" step="0.01" required></label><label>Comisión incluida<input id="v2Fee" type="number" min="0" step="0.01" value="0"></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Importe recibido<input id="v2Received" type="number" min="0.01" step="0.01" required></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label>';
     } else if (type === 'aportacion' || type === 'retirada') {
-      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Asignación<select id="v2Allocation">'+allocationOptions()+'</select></label>';
+      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Asignación<select id="v2Allocation">'+allocationOptions(type)+'</select></label>';
     } else if (type === 'pago_deuda') {
       html += '<label>Deuda<select id="v2Debt">'+debtOptions()+'</select></label><label>Cuenta de pago<select id="v2Account">'+accountOptions()+'</select></label><label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
     } else if (type === 'adelanto') {
@@ -284,6 +287,8 @@
         }
         if (type === 'aportacion' || type === 'retirada') {
           const allocation=data.asignaciones.find(a=>a.id===$('v2Allocation').value);
+          if(!allocation)throw new Error('Selecciona una asignación válida.');
+          if(type==='aportacion'&&allocation.tipo==='objetivo'&&allocation.estado==='pausada')throw new Error('No se pueden realizar nuevas aportaciones a un objetivo pausado. Reanúdalo primero.');
           const amount=minor('v2Amount');
           if (type === 'retirada') {
             const available=window.FinanzasEngineV2.calculateBalances(data).asignaciones[allocation.id] || 0;

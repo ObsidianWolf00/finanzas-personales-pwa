@@ -135,8 +135,22 @@ function renderDistribution(el,tabs){
   el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Planificar reparto</h3><p>El dinero flexible después de compromisos y margen es '+money(plan.dinero_flexible_minor)+'. Puedes generar una propuesta de aportaciones voluntarias y pagos de deuda. Nada se ejecuta sin tu confirmación.</p><button class="button button-primary" id="eCreateProposal">Preparar propuesta</button></article>';
   $('eCreateProposal').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderDistribution(el,tabs)}catch(e){root.alert(e.message)}};return;
  }
- const lines=proposal.lineas.map((x,i)=>'<div class="e-proposal-row"><div><strong>'+esc(labelFor(x.destino))+'</strong><small>'+esc(x.nombre||x.razon)+'</small></div>'+(x.destino==='flexible'?'<strong>'+whole(x.importe_minor)+'</strong>':'<label class="e-amount-edit"><input type="number" min="0" max="'+Math.floor(x.importe_minor/100)+'" step="1" value="'+Math.floor(x.importe_minor/100)+'" data-e-line-amount="'+i+'"> CUP</label>')+'</div>').join('');
- el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Propuesta de reparto</h3><p>Importes redondeados a CUP entero. Puedes reducir o ajustar cada línea antes de aceptar; las aportaciones son voluntarias.</p>'+lines+'<div class="e-proposal-total"><span>Dinero flexible inicial</span><strong>'+money(proposal.dinero_flexible_minor)+'</strong></div><p class="muted">'+esc(proposal.explicacion)+'</p><div class="button-row"><button class="button button-primary" id="eAcceptProposal">Aceptar aportaciones</button><button class="button button-outline" id="eRejectProposal">Rechazar</button></div></article>';
+ const lines=proposal.lineas.map((x,i)=>'<div class="e-proposal-row"><div><strong>'+esc(labelFor(x.destino))+'</strong><small>'+esc(x.nombre||x.razon)+'</small></div>'+(x.destino==='flexible'?'<strong data-e-flexible-line>'+money(x.importe_minor)+'</strong>':'<label class="e-amount-edit"><input type="number" min="0" max="'+Math.floor(x.importe_minor/100)+'" step="1" value="'+Math.floor(x.importe_minor/100)+'" data-e-line-amount="'+i+'"> CUP</label>')+'</div>').join('');
+ el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Propuesta de reparto</h3><p>Importes redondeados a CUP entero. Puedes reducir o ajustar cada línea antes de aceptar; las aportaciones son voluntarias.</p>'+lines+'<div class="e-proposal-total"><span>Dinero flexible inicial</span><strong>'+money(proposal.dinero_flexible_minor)+'</strong></div><div class="e-proposal-total"><span>Dinero flexible final</span><strong id="eFlexibleFinal">'+money(proposal.dinero_flexible_minor)+'</strong></div><p id="eProposalWarning" class="error" role="alert"></p><p class="muted">'+esc(proposal.explicacion)+'</p><div class="button-row"><button class="button button-primary" id="eAcceptProposal">Aceptar aportaciones</button><button class="button button-outline" id="eRejectProposal">Rechazar</button></div></article>';
+ const updateFlexible=()=>{
+  const values=proposal.lineas.map((line,i)=>{const input=el.querySelector('[data-e-line-amount="'+i+'"]');return line.destino==='flexible'?0:Math.max(0,Math.floor(Number(input?.value||0)*100))});
+  const consumed=proposal.lineas.reduce((sum,line,i)=>sum+(line.destino==='flexible'?0:values[i]),0);
+  const remaining=proposal.dinero_flexible_minor-consumed;
+  const valid=remaining>=0;
+  const display=money(Math.max(0,remaining));
+  const total=el.querySelector('#eFlexibleFinal'),line=el.querySelector('[data-e-flexible-line]'),warning=el.querySelector('#eProposalWarning'),accept=el.querySelector('#eAcceptProposal');
+  if(total)total.textContent=display;
+  if(line)line.textContent=display;
+  if(warning)warning.textContent=valid?'':'Las partidas editadas superan el dinero flexible inicial por '+money(-remaining)+'. Reduce algún importe para continuar.';
+  if(accept)accept.disabled=!valid;
+ };
+ el.querySelectorAll('[data-e-line-amount]').forEach(input=>input.addEventListener('input',updateFlexible));
+ updateFlexible();
  $('eAcceptProposal').onclick=acceptProposal;
  $('eRejectProposal').onclick=()=>recordDecision('rechazado',[]);
 }
