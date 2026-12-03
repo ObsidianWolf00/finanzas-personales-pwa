@@ -235,7 +235,7 @@ jobs:
                   f"versionName={name_count}, versionCode={code_count}"
               )
           gradle_file.write_text(content)
-          print(f"Versión Android configurada: versionName={version}, versionCode=29")
+          print(f"Versión Android configurada: versionName={version}, versionCode=30")
           PY
 
       - name: Configure persistent debug signing key
