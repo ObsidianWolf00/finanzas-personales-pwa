@@ -74,3 +74,30 @@
 .e-proposal-total{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:12px 0;font-size:12px}
 .e-proposal-total strong{font-size:16px}
 @media(min-width:620px){.e-card{padding:20px}.e-main-value{font-size:42px}}
+
+
+/* Respuesta táctil coherente en Android y navegadores */
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color .12s ease, color .12s ease, transform .12s ease, filter .12s ease, box-shadow .12s ease;
+}
+button:active:not(:disabled) {
+  transform: scale(.97);
+  filter: brightness(.93);
+}
+button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.text-button {
+  cursor: pointer;
+  min-height: 30px;
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+.text-button:active:not(:disabled) {
+  background: #eaf0ff;
+  color: #173f9e;
+  filter: none;
+}
