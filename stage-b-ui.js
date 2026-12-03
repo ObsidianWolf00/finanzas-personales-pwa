@@ -68,8 +68,9 @@
       const goal = a.meta_minor ? ' · Meta '+money(a.meta_minor,a.moneda) : '';
       return '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(a.tipo.replaceAll('_',' '))+' · '+a.moneda+goal+'</small></div><div class="amount">'+money(balance,a.moneda)+'</div></div>';
     }).join('') || '<div class="empty">No hay asignaciones.</div>';
-    const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&!['archivada'].includes(a.estado));
-    $('goalList').innerHTML=objectives.length?objectives.map(a=>{
+    const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&a.estado!=='archivada');
+    const archivedObjectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&a.estado==='archivada');
+    const renderGoalCard=a=>{
       const balance=b.asignaciones[a.id]||0;
       const pending=(a.legacy_saved_pending_minor||0)>0&&!a.legacy_saved_confirmed;
       const reached=a.meta_minor>0&&balance>=a.meta_minor;
@@ -79,7 +80,13 @@
         ? '<div class="v2-actions"><button type="button" class="text-button" data-goal-action="archive" data-goal-id="'+esc(a.id)+'">Archivar</button></div>'
         : '<div class="v2-actions">'+(a.estado==='activa'?'<button type="button" class="text-button" data-goal-action="pause" data-goal-id="'+esc(a.id)+'">Pausar</button>':'')+(a.estado==='pausada'?'<button type="button" class="text-button" data-goal-action="resume" data-goal-id="'+esc(a.id)+'">Reanudar</button>':'')+(['activa','pausada'].includes(a.estado)?'<button type="button" class="text-button" data-goal-action="edit" data-goal-id="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+(a.estado==='cumplida'&&balance>0?'<button type="button" class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+((reached||a.estado==='cumplida')&&balance>0?'<button type="button" class="text-button" data-goal-action="use" data-goal-id="'+esc(a.id)+'">Usar para el fin</button>':'')+'</div>';
       return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+status+'</span></div>'+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' reservados</span>'+(a.meta_minor?'<span>Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button type="button" class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+actions+'</article>';
-    }).join(''):'<div class="empty">Aún no has creado objetivos personales.</div>';
+    };
+    $('goalList').innerHTML=objectives.length?objectives.map(renderGoalCard).join(''):'<div class="empty">Aún no tienes objetivos activos o pendientes.</div>';
+    $('archivedGoalList').innerHTML=archivedObjectives.length?archivedObjectives.map(a=>{
+      const linked=data.movimientos.filter(m=>m.asignacion_id===a.id).sort((x,y)=>y.fecha.localeCompare(x.fecha));
+      const history=linked.length?linked.map(m=>'<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+esc(typeNames[m.tipo]||m.tipo)+' · '+esc(m.estado||'vigente')+'</small></div><div class="amount">'+money(m.importe_minor||0,m.moneda||a.moneda)+'</div></div>').join(''):'<div class="empty">Este objetivo no tuvo movimientos vinculados.</div>';
+      return '<details class="goal-archive"><summary><span><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · Archivado · '+linked.length+' movimientos</small></span><span>Consultar</span></summary><div class="goal-archive-body"><div class="goal-meta"><span>Meta registrada</span><b>'+(a.meta_minor?money(a.meta_minor,a.moneda):'Sin meta')+'</b></div>'+history+'</div></details>';
+    }).join(''):'<div class="empty">Todavía no hay objetivos archivados.</div>';
     const movements = [...data.movimientos].sort((a,z)=>z.fecha.localeCompare(a.fecha));
     $('v2MovementList').innerHTML = movements.length ? movements.map(m => {
       const effect = esc(m.estado === 'anulado' ? 'Anulado' : typeNames[m.tipo] || m.tipo);
@@ -323,24 +330,48 @@
       $('v2Error').textContent = error.message || 'No se pudo guardar el movimiento.';
     }
   }
-  function createAllocation() {
-    const name=prompt('Nombre del objetivo o asignación:');
-    if (!name || !name.trim()) return;
-    const currencyInput=prompt('Moneda: CUP, EUR o USD','CUP');
-    if (currencyInput===null) return;
-    const currency=currencyInput.toUpperCase();
-    if (!['CUP','EUR','USD'].includes(currency)) { alert('Moneda no válida.'); return; }
-    const target=prompt('Meta (opcional, en '+currency+'). Deja vacío si no tiene meta:','');
-    let meta=0;
-    if (target !== null && target.trim() !== '') {
-      const n=Number(target);
-      if (!Number.isFinite(n)||n<0) { alert('Meta no válida.'); return; }
-      meta=Math.round(n*100);
-    }
-    const priority=(prompt('Prioridad del objetivo: alta, media o baja','media')||'media').toLowerCase();
-    if (!['alta','media','baja'].includes(priority)) { alert('Prioridad no válida.'); return; }
-    data.asignaciones.push({id:uuid(),nombre:name.trim(),moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:meta,fecha_objetivo:null,prioridad:priority,notas:'',creado_en:new Date().toISOString(),actualizado_en:new Date().toISOString()});
-    persist();
+  function openGoalDialog(goal=null) {
+    const form=$('goalForm');
+    if(!form||!$('goalDialog'))return;
+    form.reset();
+    $('goalEditId').value=goal?.id||'';
+    $('goalDialogTitle').textContent=goal?'Editar objetivo':'Nuevo objetivo';
+    $('goalSaveButton').textContent=goal?'Guardar cambios':'Crear objetivo';
+    $('goalName').value=goal?.nombre||'';
+    $('goalTarget').value=goal?.meta_minor?String(goal.meta_minor/100):'';
+    $('goalCurrency').value=goal?.moneda||'CUP';
+    $('goalCurrency').disabled=Boolean(goal);
+    $('goalPriority').value=goal?.prioridad||'media';
+    $('goalError').textContent='';
+    $('goalDialog').showModal();
+    $('goalName').focus();
+  }
+  function createAllocation() { openGoalDialog(); }
+  function submitGoalForm(event) {
+    event.preventDefault();
+    const id=$('goalEditId').value;
+    const name=$('goalName').value.trim();
+    const targetText=$('goalTarget').value.trim();
+    const target=targetText===''?0:Number(targetText);
+    const currency=$('goalCurrency').value;
+    const priority=$('goalPriority').value;
+    const error=$('goalError');
+    error.textContent='';
+    if(!name||name.length>80){error.textContent='El nombre debe contener entre 1 y 80 caracteres.';return;}
+    if(!Number.isFinite(target)||target<0){error.textContent='Introduce una meta válida, igual o mayor que cero.';return;}
+    if(!['CUP','EUR','USD'].includes(currency)){error.textContent='Selecciona una moneda válida.';return;}
+    if(!['alta','media','baja'].includes(priority)){error.textContent='Selecciona una prioridad válida.';return;}
+    try{
+      if(id){
+        data=window.FinanzasStageFEngine.updateGoal(data,id,{nombre:name,meta_minor:Math.round(target*100),prioridad:priority});
+      }else{
+        const now=new Date().toISOString();
+        data.asignaciones.push({id:uuid(),nombre:name,moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:Math.round(target*100),fecha_objetivo:null,prioridad:priority,notas:'',creado_en:now,actualizado_en:now});
+      }
+      persist();
+      $('goalDialog').close();
+      if(window.showToast)window.showToast(id?'Objetivo actualizado':'Objetivo creado');
+    }catch(err){error.textContent=err.message||'No se pudo guardar el objetivo.';}
   }
   function confirmMigratedSaved(id) {
     const allocation=data.asignaciones.find(a=>a.id===id);
@@ -375,14 +406,7 @@
           if(!confirm(action==='pause'?'Pausar este objetivo? El dinero seguirá reservado y no se recomendarán nuevas aportaciones.':'Reanudar este objetivo?'))return;
           data=window.FinanzasStageFEngine.setGoalStatus(data,id,action==='pause'?'pausada':'activa');persist();return;
         }
-        if(action==='edit'){
-          const name=prompt('Nombre del objetivo:',goal.nombre);if(name===null)return;
-          const target=prompt('Meta en '+goal.moneda+' (0 = sin meta):',String((goal.meta_minor||0)/100));if(target===null)return;
-          const priority=(prompt('Prioridad: alta, media o baja',goal.prioridad||'media')||'').toLowerCase();
-          const value=Number(target);
-          if(!Number.isFinite(value)||value<0){alert('Meta no válida.');return;}
-          data=window.FinanzasStageFEngine.updateGoal(data,id,{nombre:name,meta_minor:Math.round(value*100),prioridad});persist();return;
-        }
+        if(action==='edit'){ openGoalDialog(goal); return; }
         if(action==='cancel'){
           let destination='liberar',targetId=null;
           if(balance>0){
@@ -411,7 +435,7 @@
           data=result.state;persist();return;
         }
         if(action==='archive'){
-          if(!confirm('Archivar este objetivo? Se conservarán sus movimientos e historial.'))return;
+          if(!confirm('Archivar este objetivo? Se conservarán sus movimientos e historial. Podrás consultarlo en la sección «Archivados» al final de esta pantalla.'))return;
           data=window.FinanzasStageFEngine.archiveGoal(data,id);persist();return;
         }
         if(action==='use'){
@@ -444,6 +468,7 @@
     $('quickAdd').onclick=()=>openMovement();
     $('v2NewAllocation').onclick=createAllocation;
     $('newGoalBtn').onclick=createAllocation;
+    $('goalForm').onsubmit=submitGoalForm;
     $('v2MovementList').addEventListener('click',event=>{
       const edit=event.target.closest('[data-v2-edit]');
       const cancel=event.target.closest('[data-v2-cancel]');

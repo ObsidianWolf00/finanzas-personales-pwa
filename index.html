@@ -109,6 +109,7 @@
     <section id="view-objetivos" class="view hidden">
       <div class="section-head"><div><div class="eyebrow">AHORRO Y PATRIMONIO</div><h2>Objetivos</h2></div><div class="button-row"><button class="button button-outline" data-goto="mas">Volver a Más</button><button id="newGoalBtn" class="button button-primary">+ Crear</button></div></div>
       <div id="goalList"></div>
+      <section class="goal-archive-section"><h3>Objetivos archivados</h3><p class="muted">Los objetivos archivados dejan de aparecer entre los activos, pero su ficha y sus movimientos siguen disponibles aquí.</p><div id="archivedGoalList"></div></section>
       <div class="panel"><h3>Gran objetivo</h3><div class="goal-line"><strong>Objetivo personal</strong><span>Patrimonio objetivo configurable</span></div><p class="muted">La aplicación distinguirá patrimonio neto, dinero líquido y cuentas por cobrar. La meta no se considerará alcanzada por sumar ingresos históricos.</p></div>
     </section>
 
@@ -143,11 +144,18 @@
   </dialog>
 
   <dialog id="goalDialog" class="dialog">
-    <form id="goalForm" method="dialog"><div class="dialog-head"><h2>Nuevo objetivo</h2><button type="button" class="close" data-close="goalDialog">×</button></div>
-      <label>Nombre<input id="goalName" required maxlength="80" placeholder="Ej. Fondo de emergencia"></label>
-      <div class="form-grid"><label>Meta<input id="goalTarget" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="goalCurrency"><option>CUP</option><option>EUR</option></select></label></div>
-      <label>Ya ahorrado<input id="goalSaved" type="number" min="0" step="0.01" value="0"></label>
-      <div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalDialog">Cancelar</button><button type="submit" class="button button-primary">Crear objetivo</button></div>
+    <form id="goalForm">
+      <div class="dialog-head"><h2 id="goalDialogTitle">Nuevo objetivo</h2><button type="button" class="close" data-close="goalDialog">×</button></div>
+      <input id="goalEditId" type="hidden">
+      <label>Nombre del objetivo<input id="goalName" required maxlength="80" placeholder="Ej. Comprar una laptop"></label>
+      <div class="form-grid">
+        <label>Meta (0 = sin meta)<input id="goalTarget" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 1500"></label>
+        <label>Moneda<select id="goalCurrency"><option value="CUP">CUP</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label>
+      </div>
+      <label>Prioridad<select id="goalPriority"><option value="alta">Alta</option><option value="media" selected>Media</option><option value="baja">Baja</option></select></label>
+      <p class="muted">El dinero ahorrado se registra mediante aportaciones reales desde la sección Dinero. Crear o editar un objetivo no modifica ningún saldo.</p>
+      <p id="goalError" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalDialog">Cancelar</button><button id="goalSaveButton" type="submit" class="button button-primary">Crear objetivo</button></div>
     </form>
   </dialog>
   <div id="toast" class="toast" role="status"></div>
