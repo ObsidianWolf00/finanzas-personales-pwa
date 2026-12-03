@@ -19,3 +19,25 @@ test('el empaquetado Android incluye todos los scripts locales declarados en ind
   assert.ok(copiedFiles.has('stage-f-engine.js'));
   assert.ok(copiedFiles.has('stage-f-ui.js'));
 });
+
+
+test('el formulario de objetivos permite crear y editar con prioridad seleccionable', () => {
+  const html = readFileSync('index.html', 'utf8');
+  const ui = readFileSync('stage-b-ui.js', 'utf8');
+  assert.match(html, /id="goalDialog"/);
+  assert.match(html, /id="goalPriority"/);
+  assert.match(html, /option value="alta"/);
+  assert.match(html, /option value="media"/);
+  assert.match(html, /option value="baja"/);
+  assert.match(ui, /\$\('goalForm'\)\.onsubmit=submitGoalForm/);
+  assert.match(ui, /prioridad:priority/);
+  assert.doesNotMatch(ui, /prompt\('Nombre del objetivo:'/);
+});
+
+test('los objetivos archivados siguen siendo consultables desde la pantalla de objetivos', () => {
+  const html = readFileSync('index.html', 'utf8');
+  const ui = readFileSync('stage-b-ui.js', 'utf8');
+  assert.match(html, /id="archivedGoalList"/);
+  assert.match(ui, /estado==='archivada'/);
+  assert.match(ui, /m\.asignacion_id===a\.id/);
+});
