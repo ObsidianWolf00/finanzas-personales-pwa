@@ -433,22 +433,12 @@
     const goalList=$('goalList');
     if (goalList && !goalList.dataset.goalActionsBound) {
       goalList.dataset.goalActionsBound='true';
-      const dispatchGoalAction = event => {
-        const target = event.target instanceof Element ? event.target : event.target?.parentElement;
-        const button = target?.closest('[data-goal-action], [data-v2-confirm-saved]');
-        if (!button || !goalList.contains(button)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        handleGoalListClick(button);
-      };
-      if ('PointerEvent' in window) {
-        goalList.addEventListener('pointerup', dispatchGoalAction, true);
-      } else {
-        goalList.addEventListener('touchend', dispatchGoalAction, {capture:true, passive:false});
-      }
       goalList.addEventListener('click', event => {
-        if (event.detail === 0) dispatchGoalAction(event);
-      }, true);
+        const confirmButton=event.target.closest('[data-v2-confirm-saved]');
+        const actionButton=event.target.closest('[data-goal-action]');
+        const button=confirmButton||actionButton;
+        if (button) handleGoalListClick(button);
+      });
     }
     $('v2NewMovement').onclick=()=>openMovement();
     $('quickAdd').onclick=()=>openMovement();
