@@ -74,3 +74,45 @@
 .e-proposal-total{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:12px 0;font-size:12px}
 .e-proposal-total strong{font-size:16px}
 @media(min-width:620px){.e-card{padding:20px}.e-main-value{font-size:42px}}
+
+
+/* Respuesta táctil coherente en Android y navegadores */
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color .12s ease, color .12s ease, transform .12s ease, filter .12s ease, box-shadow .12s ease;
+}
+button:active:not(:disabled) {
+  transform: scale(.97);
+  filter: brightness(.93);
+}
+button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.text-button {
+  cursor: pointer;
+  min-height: 30px;
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+.text-button:active:not(:disabled) {
+  background: #eaf0ff;
+  color: #173f9e;
+  filter: none;
+}
+
+
+/* Historial consultable de objetivos archivados */
+.goal-archive-section{margin:22px 0 30px}
+.goal-archive-section h3{font-size:15px;margin:0 0 5px}
+.goal-archive{background:#fff;border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+.goal-archive summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;cursor:pointer;list-style:none}
+.goal-archive summary::-webkit-details-marker{display:none}
+.goal-archive summary>span:first-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+.goal-archive summary strong{font-size:13px}
+.goal-archive summary small,.goal-archive summary>span:last-child{font-size:11px;color:var(--muted)}
+.goal-archive-body{padding:0 14px 12px;border-top:1px solid var(--line)}
+.goal-archive-body .movement{padding:10px 0}
+#goalDialog label select{display:block;margin-top:6px}
+#goalDialog .muted{margin:10px 0}

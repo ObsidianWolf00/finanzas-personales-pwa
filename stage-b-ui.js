@@ -66,16 +66,30 @@
     $('v2AllocationList').innerHTML = activeAllocations().map(a => {
       const balance = b.asignaciones[a.id] || 0;
       const goal = a.meta_minor ? ' · Meta '+money(a.meta_minor,a.moneda) : '';
-      return '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(a.tipo.replaceAll('_',' '))+' · '+a.moneda+goal+'</small></div><div class="amount">'+money(balance,a.moneda)+'</div></div>';
+      const pct=a.meta_minor?Math.min(100,100*balance/a.meta_minor):0;
+      const progress=a.tipo==='objetivo'&&a.meta_minor>0?'<div class="progress"><span style="width:'+pct+'%"></span></div><small class="muted">'+Math.floor(pct)+' % · '+money(balance,a.moneda)+' / '+money(a.meta_minor,a.moneda)+'</small>':'';
+      return '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(a.tipo.replaceAll('_',' '))+' · '+a.moneda+goal+'</small>'+progress+'</div><div class="amount">'+money(balance,a.moneda)+'</div></div>';
     }).join('') || '<div class="empty">No hay asignaciones.</div>';
-    const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&!['cancelada','archivada'].includes(a.estado));
-    $('goalList').innerHTML=objectives.length?objectives.map(a=>{
+    const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&a.estado!=='archivada');
+    const archivedObjectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&a.estado==='archivada');
+    const renderGoalCard=a=>{
       const balance=b.asignaciones[a.id]||0;
       const pending=(a.legacy_saved_pending_minor||0)>0&&!a.legacy_saved_confirmed;
+      const reached=a.meta_minor>0&&balance>=a.meta_minor;
+      const status=reached&&a.estado==='activa'?'Meta alcanzada':({activa:'Activo',pausada:'Pausado',cumplida:'Cumplido',cancelada:'Cancelado'}[a.estado]||a.estado);
       const pct=a.meta_minor?Math.min(100,100*balance/a.meta_minor):0;
-      return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+ (a.meta_minor?Math.round(pct)+'%':'Sin meta') +'</span></div>'+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' asignados</span>'+(a.meta_minor?'<span>Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+'</article>';
-    }).join(''):'<div class="empty">Aún no has creado objetivos personales.</div>';
-    const movements = [...data.movimientos].sort((a,z)=>z.fecha.localeCompare(a.fecha));
+      const actions=(a.estado==='cancelada'||a.estado==='cumplida'&&balance===0)
+        ? '<div class="v2-actions"><button type="button" class="text-button" data-goal-action="archive" data-goal-id="'+esc(a.id)+'">Archivar</button></div>'
+        : '<div class="v2-actions">'+(a.estado==='activa'?'<button type="button" class="text-button" data-goal-action="pause" data-goal-id="'+esc(a.id)+'">Pausar</button>':'')+(a.estado==='pausada'?'<button type="button" class="text-button" data-goal-action="resume" data-goal-id="'+esc(a.id)+'">Reanudar</button>':'')+(['activa','pausada'].includes(a.estado)?'<button type="button" class="text-button" data-goal-action="edit" data-goal-id="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+(a.estado==='cumplida'&&balance>0?'<button type="button" class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+((reached||a.estado==='cumplida')&&balance>0?'<button type="button" class="text-button" data-goal-action="use" data-goal-id="'+esc(a.id)+'">Usar para el fin</button>':'')+'</div>';
+      return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+status+'</span></div>'+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' reservados</span>'+(a.meta_minor?'<span>'+Math.floor(pct)+' % · Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button type="button" class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+actions+'</article>';
+    };
+    $('goalList').innerHTML=objectives.length?objectives.map(renderGoalCard).join(''):'<div class="empty">Aún no tienes objetivos activos o pendientes.</div>';
+    $('archivedGoalList').innerHTML=archivedObjectives.length?archivedObjectives.map(a=>{
+      const linked=data.movimientos.filter(m=>m.asignacion_id===a.id).sort((x,y)=>y.fecha.localeCompare(x.fecha));
+      const history=linked.length?linked.map(m=>'<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+esc(typeNames[m.tipo]||m.tipo)+' · '+esc(m.estado||'vigente')+'</small></div><div class="amount">'+money(m.importe_minor||0,m.moneda||a.moneda)+'</div></div>').join(''):'<div class="empty">Este objetivo no tuvo movimientos vinculados.</div>';
+      return '<details class="goal-archive"><summary><span><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · Archivado · '+linked.length+' movimientos</small></span><span>Consultar</span></summary><div class="goal-archive-body"><div class="goal-meta"><span>Meta registrada</span><b>'+(a.meta_minor?money(a.meta_minor,a.moneda):'Sin meta')+'</b></div>'+history+'</div></details>';
+    }).join(''):'<div class="empty">Todavía no hay objetivos archivados.</div>';
+    const movements = data.movimientos.map((m,index)=>({...m,_displayOrder:index})).sort((a,z)=>z.fecha.localeCompare(a.fecha)||z._displayOrder-a._displayOrder);
     $('v2MovementList').innerHTML = movements.length ? movements.map(m => {
       const effect = esc(m.estado === 'anulado' ? 'Anulado' : typeNames[m.tipo] || m.tipo);
       const target = m.cuenta_id ? accountName(m.cuenta_id) : m.asignacion_id ? allocationName(m.asignacion_id) : m.cuenta_origen_id ? accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id) : '';
@@ -93,8 +107,9 @@
   function accountOptions(currency) {
     return options(activeAccounts().filter(a=>!currency || a.moneda===currency),a=>a.id,a=>a.nombre+' ('+a.moneda+')');
   }
-  function allocationOptions() {
-    return options(activeAllocations(),a=>a.id,a=>a.nombre+' ('+a.moneda+')');
+  function allocationOptions(type) {
+    const choices=activeAllocations().filter(a=>type!=='aportacion'||!(a.tipo==='objetivo'&&a.estado==='pausada'));
+    return options(choices,a=>a.id,a=>a.nombre+' ('+a.moneda+')');
   }
   function debtOptions() {
     return options(data.deudas.filter(d=>['deuda_real','obligacion_confirmada'].includes(d.tipo)&&!['saldada','cancelada'].includes(d.estado)),d=>d.id,d=>d.acreedor+' ('+d.moneda+')');
@@ -134,7 +149,7 @@
     } else if (type === 'cambio_divisa') {
       html += '<label>Importe entregado<input id="v2Given" type="number" min="0.01" step="0.01" required></label><label>Comisión incluida<input id="v2Fee" type="number" min="0" step="0.01" value="0"></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Importe recibido<input id="v2Received" type="number" min="0.01" step="0.01" required></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label>';
     } else if (type === 'aportacion' || type === 'retirada') {
-      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Asignación<select id="v2Allocation">'+allocationOptions()+'</select></label>';
+      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Asignación<select id="v2Allocation">'+allocationOptions(type)+'</select></label>';
     } else if (type === 'pago_deuda') {
       html += '<label>Deuda<select id="v2Debt">'+debtOptions()+'</select></label><label>Cuenta de pago<select id="v2Account">'+accountOptions()+'</select></label><label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
     } else if (type === 'adelanto') {
@@ -216,16 +231,23 @@
     if (type==='recuperacion_adelanto' && $('v2Advance')?.onchange) $('v2Advance').onchange();
     if (type==='cambio_divisa') updateExchangeRate();
   }
-  function openMovement(existing) {
+  function openMovement(existing, defaults) {
     createDialog();
     $('v2EditId').value = existing?.id || '';
     $('v2DialogTitle').textContent = existing ? 'Editar movimiento' : 'Nuevo movimiento';
     $('v2Type').disabled = Boolean(existing);
-    $('v2Type').value = existing?.tipo || 'gasto';
-    $('v2Date').value = existing?.fecha || new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0');
-    $('v2Description').value = existing?.descripcion || '';
+    $('v2Type').value = existing?.tipo || defaults?.tipo || 'gasto';
+    $('v2Date').value = existing?.fecha || defaults?.fecha || new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0');
+    $('v2Description').value = existing?.descripcion || defaults?.descripcion || '';
     $('v2Error').textContent = '';
     renderFields(existing);
+    if(defaults&&!existing){
+      if($('v2Currency')&&defaults.moneda){$('v2Currency').value=defaults.moneda;$('v2Currency').onchange?.();}
+      if($('v2Amount')&&Number.isSafeInteger(defaults.importe_minor))$('v2Amount').value=defaults.importe_minor/100;
+      if($('v2Account')&&defaults.cuenta_id)$('v2Account').value=defaults.cuenta_id;
+      if($('v2Category')&&defaults.categoria_id)$('v2Category').value=defaults.categoria_id;
+      if($('v2Nature')&&defaults.naturaleza)$('v2Nature').value=defaults.naturaleza;
+    }
     dialog.showModal();
   }
   function minor(id) {
@@ -265,11 +287,22 @@
         }
         if (type === 'aportacion' || type === 'retirada') {
           const allocation=data.asignaciones.find(a=>a.id===$('v2Allocation').value);
+          if(!allocation)throw new Error('Selecciona una asignación válida.');
+          if(type==='aportacion'&&allocation.tipo==='objetivo'&&allocation.estado==='pausada')throw new Error('No se pueden realizar nuevas aportaciones a un objetivo pausado. Reanúdalo primero.');
           const amount=minor('v2Amount');
           if (type === 'retirada') {
             const available=window.FinanzasEngineV2.calculateBalances(data).asignaciones[allocation.id] || 0;
             if (amount>available) throw new Error('La retirada supera el saldo de esta reserva.');
-            if (!confirm('Vas a retirar '+money(amount,allocation.moneda)+' de «'+allocation.nombre+'». El dinero dejará de estar reservado y volverá a contar como operativo si está en CUP. ¿Confirmas?')) return;
+            const operationalAfter=window.FinanzasEngineV2.calculateBalances(data).dinero_operativo_CUP+(allocation.moneda==='CUP'?amount:0);
+            if (!confirm('Vas a retirar '+money(amount,allocation.moneda)+' de «'+allocation.nombre+'». El dinero dejará de estar reservado. '+(allocation.moneda==='CUP'?'El dinero operativo CUP pasará a '+money(operationalAfter,'CUP')+'.':'La reserva en '+allocation.moneda+' se reducirá en '+money(amount,allocation.moneda)+'.')+' ¿Confirmas?')) return;
+            if(allocation.tipo==='fondo_emergencia'&&window.FinanzasStageEEngine){
+              const beforeBalances=window.FinanzasEngineV2.calculateBalances(data);
+              const beforeFund=window.FinanzasStageEEngine.emergencyFund(data,beforeBalances);
+              const afterBalances={...beforeBalances,asignaciones:{...beforeBalances.asignaciones,[allocation.id]:available-amount}};
+              const afterFund=window.FinanzasStageEEngine.emergencyFund(data,afterBalances);
+              const afterMilestone=afterFund.hito_vigente_minor?afterFund.hito_meses+' mes(es) · meta '+money(afterFund.hito_vigente_minor,'CUP'):'sin hito vigente';
+              if(!confirm('SEGUNDA CONFIRMACIÓN — Fondo de emergencia. El saldo reservado bajará de '+money(available,'CUP')+' a '+money(available-amount,'CUP')+'. Hito antes: '+(beforeFund.hito_meses?beforeFund.hito_meses+' mes(es)':'no definido')+'. Hito después: '+afterMilestone+'. Esta retirada reduce tu protección ante imprevistos. ¿Autorizas expresamente?'))return;
+            }
           }
           Object.assign(m,{moneda:allocation.moneda,importe_minor:amount,asignacion_id:allocation.id});
         }
@@ -302,24 +335,48 @@
       $('v2Error').textContent = error.message || 'No se pudo guardar el movimiento.';
     }
   }
-  function createAllocation() {
-    const name=prompt('Nombre del objetivo o asignación:');
-    if (!name || !name.trim()) return;
-    const currencyInput=prompt('Moneda: CUP, EUR o USD','CUP');
-    if (currencyInput===null) return;
-    const currency=currencyInput.toUpperCase();
-    if (!['CUP','EUR','USD'].includes(currency)) { alert('Moneda no válida.'); return; }
-    const target=prompt('Meta (opcional, en '+currency+'). Deja vacío si no tiene meta:','');
-    let meta=0;
-    if (target !== null && target.trim() !== '') {
-      const n=Number(target);
-      if (!Number.isFinite(n)||n<0) { alert('Meta no válida.'); return; }
-      meta=Math.round(n*100);
-    }
-    const priority=(prompt('Prioridad del objetivo: alta, media o baja','media')||'media').toLowerCase();
-    if (!['alta','media','baja'].includes(priority)) { alert('Prioridad no válida.'); return; }
-    data.asignaciones.push({id:uuid(),nombre:name.trim(),moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:meta,fecha_objetivo:null,prioridad:priority,notas:'',creado_en:new Date().toISOString(),actualizado_en:new Date().toISOString()});
-    persist();
+  function openGoalDialog(goal=null) {
+    const form=$('goalForm');
+    if(!form||!$('goalDialog'))return;
+    form.reset();
+    $('goalEditId').value=goal?.id||'';
+    $('goalDialogTitle').textContent=goal?'Editar objetivo':'Nuevo objetivo';
+    $('goalSaveButton').textContent=goal?'Guardar cambios':'Crear objetivo';
+    $('goalName').value=goal?.nombre||'';
+    $('goalTarget').value=goal?.meta_minor?String(goal.meta_minor/100):'';
+    $('goalCurrency').value=goal?.moneda||'CUP';
+    $('goalCurrency').disabled=Boolean(goal);
+    $('goalPriority').value=goal?.prioridad||'media';
+    $('goalError').textContent='';
+    $('goalDialog').showModal();
+    $('goalName').focus();
+  }
+  function createAllocation() { openGoalDialog(); }
+  function submitGoalForm(event) {
+    event.preventDefault();
+    const id=$('goalEditId').value;
+    const name=$('goalName').value.trim();
+    const targetText=$('goalTarget').value.trim();
+    const target=targetText===''?0:Number(targetText);
+    const currency=$('goalCurrency').value;
+    const priority=$('goalPriority').value;
+    const error=$('goalError');
+    error.textContent='';
+    if(!name||name.length>80){error.textContent='El nombre debe contener entre 1 y 80 caracteres.';return;}
+    if(!Number.isFinite(target)||target<0){error.textContent='Introduce una meta válida, igual o mayor que cero.';return;}
+    if(!['CUP','EUR','USD'].includes(currency)){error.textContent='Selecciona una moneda válida.';return;}
+    if(!['alta','media','baja'].includes(priority)){error.textContent='Selecciona una prioridad válida.';return;}
+    try{
+      if(id){
+        data=window.FinanzasStageFEngine.updateGoal(data,id,{nombre:name,meta_minor:Math.round(target*100),prioridad:priority});
+      }else{
+        const now=new Date().toISOString();
+        data.asignaciones.push({id:uuid(),nombre:name,moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:Math.round(target*100),fecha_objetivo:null,prioridad:priority,notas:'',creado_en:now,actualizado_en:now});
+      }
+      persist();
+      $('goalDialog').close();
+      if(window.showToast)window.showToast(id?'Objetivo actualizado':'Objetivo creado');
+    }catch(err){error.textContent=err.message||'No se pudo guardar el objetivo.';}
   }
   function confirmMigratedSaved(id) {
     const allocation=data.asignaciones.find(a=>a.id===id);
@@ -339,15 +396,94 @@
       persist();
     } catch(error) { alert(error.message||'No se pudo confirmar el saldo migrado.'); }
   }
+  function openGoalUseDialog(goal,balance){
+    $('goalUseId').value=goal.id;$('goalUseAmount').value=(balance/100).toFixed(2);$('goalUseAmount').max=(balance/100).toFixed(2);
+    $('goalUseBalance').textContent=money(balance,goal.moneda);$('goalUseCurrency').textContent=goal.moneda;
+    $('goalUseError').textContent='';$('goalUseDialog').showModal();
+  }
+  function submitGoalUse(event){
+    event.preventDefault();const id=$('goalUseId').value,goal=data.asignaciones.find(x=>x.id===id);if(!goal)return;
+    const balance=window.FinanzasEngineV2.calculateBalances(data).asignaciones[id]||0,amount=Math.round(Number($('goalUseAmount').value)*100);
+    if(!Number.isSafeInteger(amount)||amount<=0||amount>balance){$('goalUseError').textContent='Introduce un importe válido que no supere el saldo reservado.';return;}
+    if(!confirm('Retirar '+money(amount,goal.moneda)+' de «'+goal.nombre+'». El dinero volverá a estar disponible en su cuenta de origen. Después podrás registrar el gasto real; no se creará ningún gasto automáticamente. ¿Confirmas?'))return;
+    try{const result=window.FinanzasStageFEngine.useGoalForPurpose(data,id,{importe_minor:amount});data=result.state;persist();$('goalUseDialog').close();
+      const account=data.cuentas.find(x=>x.estado==='activa'&&x.moneda===goal.moneda&&x.operativa),category=data.categorias.find(x=>x.nombre==='Finanzas y patrimonio'&&x.estado==='activa')||data.categorias.find(x=>x.estado==='activa');
+      openMovement(null,{tipo:'gasto',moneda:goal.moneda,importe_minor:amount,cuenta_id:account?.id,categoria_id:category?.id,naturaleza:'importante',descripcion:'Uso del objetivo: '+goal.nombre});
+    }catch(error){$('goalUseError').textContent=error.message||'No se pudo utilizar el objetivo.';}
+  }
+  function openGoalCancelDialog(goal,balance){
+    $('goalCancelId').value=goal.id;$('goalCancelBalance').textContent=money(balance,goal.moneda);
+    const available=type=>data.asignaciones.some(x=>x.tipo===type&&x.moneda===goal.moneda&&!['cancelada','archivada'].includes(x.estado)),choices=[];
+    if(balance===0)choices.push(['liberar','Cerrar objetivo sin saldo']);
+    else{
+      if(available('ahorro_libre'))choices.push(['ahorro_libre','Mantener reservado como ahorro libre']);
+      if(available('fondo_emergencia'))choices.push(['fondo_emergencia','Fondo de emergencia']);
+      if(available('ahorro_largo_plazo'))choices.push(['ahorro_largo_plazo','Ahorro a largo plazo']);
+      if(data.asignaciones.some(x=>x.tipo==='objetivo'&&x.id!==goal.id&&x.estado==='activa'&&x.moneda===goal.moneda))choices.push(['objetivo','Otro objetivo']);
+      choices.push(['liberar','Liberar para uso operativo']);
+    }
+    $('goalCancelDestination').innerHTML=choices.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('');
+    const targets=data.asignaciones.filter(x=>x.tipo==='objetivo'&&x.id!==goal.id&&x.estado==='activa'&&x.moneda===goal.moneda);
+    $('goalCancelTarget').innerHTML=targets.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+'</option>').join('');
+    $('goalCancelTargetWrap').classList.toggle('hidden',$('goalCancelDestination').value!=='objetivo');
+    $('goalCancelDestination').onchange=()=> $('goalCancelTargetWrap').classList.toggle('hidden',$('goalCancelDestination').value!=='objetivo');
+    $('goalCancelError').textContent='';$('goalCancelDialog').showModal();
+  }
+  function submitGoalCancel(event){
+    event.preventDefault();const id=$('goalCancelId').value,goal=data.asignaciones.find(x=>x.id===id);if(!goal)return;
+    const destination=$('goalCancelDestination').value,targetId=$('goalCancelTarget').value||null;
+    if(destination==='objetivo'&&!targetId){$('goalCancelError').textContent='Selecciona el objetivo de destino.';return;}
+    const balance=window.FinanzasEngineV2.calculateBalances(data).asignaciones[id]||0;
+    if(!confirm('Cancelar «'+goal.nombre+'» y '+(balance>0?'mover '+money(balance,goal.moneda)+' al destino seleccionado.':'cerrar el objetivo sin saldo.')+' Esta operación conserva el historial. ¿Continuar?'))return;
+    try{const result=window.FinanzasStageFEngine.cancelGoal(data,id,destination,{target_id:targetId});data=result.state;persist();$('goalCancelDialog').close();}
+    catch(error){$('goalCancelError').textContent=error.message||'No se pudo cancelar el objetivo.';}
+  }
+  function handleGoalListClick(button){
+      if(!button)return;
+      const confirmButton=button.closest('[data-v2-confirm-saved]');
+      if(confirmButton){confirmMigratedSaved(confirmButton.dataset.v2ConfirmSaved);return;}
+      const actionButton=button.closest('[data-goal-action]');
+      if(!actionButton)return;
+      const id=actionButton.dataset.goalId,action=actionButton.dataset.goalAction;
+      const goal=data.asignaciones.find(x=>x.id===id);
+      if(!goal||!window.FinanzasStageFEngine)return;
+      const balances=window.FinanzasEngineV2.calculateBalances(data),balance=balances.asignaciones[id]||0;
+      try{
+        if(action==='pause'||action==='resume'){
+          if(!confirm(action==='pause'?'Pausar este objetivo? El dinero seguirá reservado y no se recomendarán nuevas aportaciones.':'Reanudar este objetivo?'))return;
+          data=window.FinanzasStageFEngine.setGoalStatus(data,id,action==='pause'?'pausada':'activa');persist();return;
+        }
+        if(action==='edit'){ openGoalDialog(goal); return; }
+        if(action==='cancel'){ openGoalCancelDialog(goal,balance); return; }
+        if(action==='archive'){
+          if(!confirm('Archivar este objetivo? Se conservarán sus movimientos e historial. Podrás consultarlo en la sección «Archivados» al final de esta pantalla.'))return;
+          data=window.FinanzasStageFEngine.archiveGoal(data,id);persist();return;
+        }
+        if(action==='use'){
+          if(goal.meta_minor>0&&balance<goal.meta_minor&&goal.estado!=='cumplida'){alert('Aún no has alcanzado la meta.');return;}
+          openGoalUseDialog(goal,balance);
+        }
+      }catch(error){alert(error.message||'No se pudo actualizar el objetivo.');}
+  }
   function bindActions() {
+    const goalList=$('goalList');
+    if (goalList && !goalList.dataset.goalActionsBound) {
+      goalList.dataset.goalActionsBound='true';
+      goalList.addEventListener('click', event => {
+        const confirmButton=event.target.closest('[data-v2-confirm-saved]');
+        const actionButton=event.target.closest('[data-goal-action]');
+        const button=confirmButton||actionButton;
+        if (button) handleGoalListClick(button);
+      });
+    }
     $('v2NewMovement').onclick=()=>openMovement();
     $('quickAdd').onclick=()=>openMovement();
     $('v2NewAllocation').onclick=createAllocation;
     $('newGoalBtn').onclick=createAllocation;
-    $('goalList').addEventListener('click',event=>{
-      const button=event.target.closest('[data-v2-confirm-saved]');
-      if(button) confirmMigratedSaved(button.dataset.v2ConfirmSaved);
-    });
+    $('goalForm').onsubmit=submitGoalForm;
+    $('goalUseForm').onsubmit=submitGoalUse;
+    $('goalCancelForm').onsubmit=submitGoalCancel;
+    document.querySelectorAll('[data-close="goalUseDialog"],[data-close="goalCancelDialog"]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
     $('v2MovementList').addEventListener('click',event=>{
       const edit=event.target.closest('[data-v2-edit]');
       const cancel=event.target.closest('[data-v2-cancel]');
@@ -375,6 +511,8 @@
     try {
       data=window.FinanzasStorageV2.readCurrent();
       if (!data) return;
+      const synchronized=window.FinanzasStageFEngine?.syncGoalCompletion(data);
+      if(synchronized&&synchronized!==data){window.FinanzasStorageV2.saveState(synchronized);data=synchronized;}
       bindActions();
       render();
       window.refreshStageE?.();
@@ -384,7 +522,11 @@
     }
   };
   window.refreshStageB = function () {
-    try { data=window.FinanzasStorageV2.readCurrent(); render(); window.refreshStageE?.(); }
-    catch(error) { console.error(error); }
+    try {
+      data=window.FinanzasStorageV2.readCurrent();
+      const synchronized=window.FinanzasStageFEngine?.syncGoalCompletion(data);
+      if(synchronized&&synchronized!==data){window.FinanzasStorageV2.saveState(synchronized);data=synchronized;}
+      render(); window.refreshStageE?.();
+    } catch(error) { console.error(error); }
   };
 })();

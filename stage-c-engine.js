@@ -93,19 +93,43 @@
   }
   function summarizePeriod(state,periodStart,periodEnd){
     const movements=(state.movimientos||[]).filter(m=>m.estado!=='anulado'&&m.fecha>=periodStart&&m.fecha<periodEnd);
-    const categories={},natures={};let income=0,expenses=0,debtPayments=0,adjustments=0;
+    const incomeByCurrency={},expensesByCurrency={},debtByCurrency={},adjustmentsByCurrency={};
+    const categoriesByCurrency={},naturesByCurrency={};
     for(const m of movements){
-      if(m.tipo==='ingreso')income+=m.importe_minor||0;
+      const currency=m.moneda||'CUP',amount=m.importe_minor||0;
+      if(m.tipo==='ingreso')incomeByCurrency[currency]=(incomeByCurrency[currency]||0)+amount;
       if(m.tipo==='gasto'){
-        expenses+=m.importe_minor||0;
+        expensesByCurrency[currency]=(expensesByCurrency[currency]||0)+amount;
         const cat=(state.categorias||[]).find(c=>c.id===m.categoria_id)?.nombre||'Sin categoría';
-        categories[cat]=(categories[cat]||0)+(m.importe_minor||0);
-        const nature=m.naturaleza||'Sin naturaleza';natures[nature]=(natures[nature]||0)+(m.importe_minor||0);
+        const nature=m.naturaleza||'Sin naturaleza';
+        categoriesByCurrency[currency]??={};naturesByCurrency[currency]??={};
+        categoriesByCurrency[currency][cat]=(categoriesByCurrency[currency][cat]||0)+amount;
+        naturesByCurrency[currency][nature]=(naturesByCurrency[currency][nature]||0)+amount;
       }
-      if(m.tipo==='pago_deuda')debtPayments+=m.importe_minor||0;
-      if(m.tipo==='ajuste_conciliacion')adjustments+=(m.diferencia_minor||0);
+      if(m.tipo==='pago_deuda')debtByCurrency[currency]=(debtByCurrency[currency]||0)+amount;
+      if(m.tipo==='ajuste_conciliacion')adjustmentsByCurrency[currency]=(adjustmentsByCurrency[currency]||0)+(m.diferencia_minor||0);
     }
-    return {desde:periodStart,hasta_exclusiva:periodEnd,ingresos_minor:income,gastos_consumo_minor:expenses,gastos_por_categoria_minor:categories,gastos_por_naturaleza_minor:natures,pagos_deuda_minor:debtPayments,ajustes_minor:adjustments,sobrante_minor:null,plan_aceptado:null};
+    return {
+      desde:periodStart,hasta_exclusiva:periodEnd,
+      ingresos_minor:incomeByCurrency.CUP||0,
+      gastos_consumo_minor:expensesByCurrency.CUP||0,
+      gastos_por_categoria_minor:categoriesByCurrency.CUP||{},
+      gastos_por_naturaleza_minor:naturesByCurrency.CUP||{},
+      pagos_deuda_minor:debtByCurrency.CUP||0,
+      ajustes_minor:adjustmentsByCurrency.CUP||0,
+      ingresos_por_moneda_minor:incomeByCurrency,
+      gastos_consumo_por_moneda_minor:expensesByCurrency,
+      pagos_deuda_por_moneda_minor:debtByCurrency,
+      ajustes_por_moneda_minor:adjustmentsByCurrency,
+      gastos_por_categoria_y_moneda_minor:categoriesByCurrency,
+      gastos_por_naturaleza_y_moneda_minor:naturesByCurrency,
+      sobrante_minor:null,plan_aceptado:null,
+      recurrentes_previsto_vs_real:(state.recurrentes||[]).map(r=>{
+        const paid=movements.filter(m=>m.tipo==='gasto'&&m.recurrente_id===r.id);
+        const estimate=root.FinanzasStageDEngine&&r.estado==='activo'?root.FinanzasStageDEngine.monthlyEstimate(r,state.config||{}):null;
+        return {recurrente_id:r.id,nombre:r.nombre,moneda:r.moneda,estado:r.estado,previsto_mensual_minor:estimate,pagado_en_periodo_minor:paid.reduce((n,m)=>n+(m.importe_minor||0),0),cantidad_pagos:paid.length};
+      }).filter(r=>r.previsto_mensual_minor!==null||r.pagado_en_periodo_minor>0)
+    };
   }
   function registerPrimaryIncome(state,details,engine){
     if(!engine||typeof engine.appendMovement!=='function')throw new Error('No está disponible el motor de movimientos.');
@@ -121,7 +145,14 @@
     if(current&&date<=current.inicio)throw new Error('La fecha del nuevo cobro debe ser posterior al inicio del período actual.');
     let next={...state,periodos:[...(state.periodos||[])]};
     if(current){
-      const closed={...current,cierre:date,resumen:summarizePeriod(state,current.inicio,date),actualizado_en:new Date().toISOString()};
+      const summary=summarizePeriod(state,current.inicio,date);
+      if(root.FinanzasStageEEngine){
+        const previousPlan=root.FinanzasStageEEngine.calculatePlan(state,date);
+        if(previousPlan.configurado)summary.sobrante_minor=Math.max(0,previousPlan.dinero_flexible_minor);
+      }else if(Number.isSafeInteger(details.sobrante_minor))summary.sobrante_minor=Math.max(0,details.sobrante_minor);
+      const accepted=(state.planes||[]).filter(p=>p.tipo==='reparto'&&p.periodo_id===current.id).at(-1);
+      summary.plan_aceptado=accepted?{decision:accepted.decision,fecha:accepted.fecha||null}:null;
+      const closed={...current,cierre:date,resumen:summary,actualizado_en:new Date().toISOString()};
       next.periodos=next.periodos.map(p=>p.id===current.id?closed:p);
     }
     const movement={

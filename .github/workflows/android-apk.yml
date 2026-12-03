@@ -4,7 +4,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/v0.2.0-etapa-a-datos-migracion', 'feature/v0.2.0-navegacion-diaria', 'feature/v0.2.0-etapa-c-cobro-periodo-calendario', 'feature/v0.2.0-etapa-d-recurrentes-deudas', 'feature/v0.2.0-etapa-e-planificador-inicio']
+    branches: [main, 'feature/v0.2.0-etapa-a-datos-migracion', 'feature/v0.2.0-navegacion-diaria', 'feature/v0.2.0-etapa-c-cobro-periodo-calendario', 'feature/v0.2.0-etapa-d-recurrentes-deudas', 'feature/v0.2.0-etapa-e-planificador-inicio', 'feature/v0.2.0-etapa-f-reservas-reparto']
     paths:
       - 'app.js'
       - 'data-layer.js'
@@ -18,6 +18,8 @@ on:
       - 'stage-d-debt-ui.js'
       - 'stage-e-engine.js'
       - 'stage-e-ui.js'
+      - 'stage-f-engine.js'
+      - 'stage-f-ui.js'
       - 'sw.js'
       - 'tests/**'
       - 'DECISIONES.md'
@@ -226,14 +228,14 @@ jobs:
           gradle_file = Path("android/app/build.gradle")
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
-          content, code_count = re.subn(r"""versionCode\s+\d+""", 'versionCode 22', content)
+          content, code_count = re.subn(r"""versionCode\s+\d+""", 'versionCode 29', content)
           if name_count != 1 or code_count != 1:
               raise SystemExit(
                   f"Se esperaba una declaración de cada propiedad; "
                   f"versionName={name_count}, versionCode={code_count}"
               )
           gradle_file.write_text(content)
-          print(f"Versión Android configurada: versionName={version}, versionCode=22")
+          print(f"Versión Android configurada: versionName={version}, versionCode=30")
           PY
 
       - name: Configure persistent debug signing key
@@ -271,6 +273,25 @@ jobs:
       - name: Build APK
         working-directory: android
         run: ./gradlew assembleDebug
+
+      - name: Verify critical Android web assets
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+
+          apk = Path("android/app/build/outputs/apk/debug/app-debug.apk")
+          required = {
+              "assets/public/stage-f-engine.js",
+              "assets/public/stage-f-ui.js",
+          }
+          with ZipFile(apk) as archive:
+              available = set(archive.namelist())
+          missing = sorted(required - available)
+          if missing:
+              raise SystemExit("Faltan recursos críticos en el APK: " + ", ".join(missing))
+          print("Recursos de etapa F presentes en el APK: " + ", ".join(sorted(required)))
+          PY
 
       - name: Verify APK signing certificate
         run: |

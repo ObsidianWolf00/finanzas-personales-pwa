@@ -102,13 +102,14 @@
 
     <section id="view-informes" class="view hidden">
       <div class="section-head"><div><div class="eyebrow">ANÁLISIS FINANCIERO</div><h2>Informes</h2></div></div>
-      <div class="note-card"><strong>Sección en desarrollo</strong><p>Reunirá resúmenes de períodos, ingresos y gastos por categoría y naturaleza, patrimonio neto por moneda y previsto frente a real.</p></div>
+      <div id="stageFReports"></div>
       <button class="button button-outline" data-goto="mas">Volver a Más</button>
     </section>
 
     <section id="view-objetivos" class="view hidden">
       <div class="section-head"><div><div class="eyebrow">AHORRO Y PATRIMONIO</div><h2>Objetivos</h2></div><div class="button-row"><button class="button button-outline" data-goto="mas">Volver a Más</button><button id="newGoalBtn" class="button button-primary">+ Crear</button></div></div>
       <div id="goalList"></div>
+      <section class="goal-archive-section"><h3>Objetivos archivados</h3><p class="muted">Los objetivos archivados dejan de aparecer entre los activos, pero su ficha y sus movimientos siguen disponibles aquí.</p><div id="archivedGoalList"></div></section>
       <div class="panel"><h3>Gran objetivo</h3><div class="goal-line"><strong>Objetivo personal</strong><span>Patrimonio objetivo configurable</span></div><p class="muted">La aplicación distinguirá patrimonio neto, dinero líquido y cuentas por cobrar. La meta no se considerará alcanzada por sumar ingresos históricos.</p></div>
     </section>
 
@@ -118,7 +119,7 @@
       <div class="panel"><h3>Copia de seguridad</h3><p class="muted">Exporta todos tus movimientos, cuentas y objetivos en un archivo JSON. Guárdalo en un lugar seguro.</p><div class="button-row"><button id="exportBtn" class="button button-primary">Exportar copia</button><label class="button button-outline file-button">Importar copia<input id="importFile" type="file" accept="application/json"></label></div></div>
       <div class="panel"><h3>Restablecer datos</h3><p class="muted">Puedes volver a los datos iniciales importados. Esta acción elimina los cambios hechos en este dispositivo.</p><button id="resetBtn" class="button button-danger">Restaurar datos iniciales</button></div>
       <p class="privacy">Los datos se guardan localmente en este dispositivo. Esta versión no envía tus movimientos a ningún servidor.</p>
-      <p class="app-version">Finanzas personales · v0.2.0-alpha.15</p>
+      <p class="app-version">Finanzas personales · v0.2.0-alpha.23</p>
     </section>
   </main>
 
@@ -143,16 +144,37 @@
   </dialog>
 
   <dialog id="goalDialog" class="dialog">
-    <form id="goalForm" method="dialog"><div class="dialog-head"><h2>Nuevo objetivo</h2><button type="button" class="close" data-close="goalDialog">×</button></div>
-      <label>Nombre<input id="goalName" required maxlength="80" placeholder="Ej. Fondo de emergencia"></label>
-      <div class="form-grid"><label>Meta<input id="goalTarget" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="goalCurrency"><option>CUP</option><option>EUR</option></select></label></div>
-      <label>Ya ahorrado<input id="goalSaved" type="number" min="0" step="0.01" value="0"></label>
-      <div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalDialog">Cancelar</button><button type="submit" class="button button-primary">Crear objetivo</button></div>
+    <form id="goalForm">
+      <div class="dialog-head"><h2 id="goalDialogTitle">Nuevo objetivo</h2><button type="button" class="close" data-close="goalDialog">×</button></div>
+      <input id="goalEditId" type="hidden">
+      <label>Nombre del objetivo<input id="goalName" required maxlength="80" placeholder="Ej. Comprar una laptop"></label>
+      <div class="form-grid">
+        <label>Meta (0 = sin meta)<input id="goalTarget" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 1500"></label>
+        <label>Moneda<select id="goalCurrency"><option value="CUP">CUP</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label>
+      </div>
+      <label>Prioridad<select id="goalPriority"><option value="alta">Alta</option><option value="media" selected>Media</option><option value="baja">Baja</option></select></label>
+      <p class="muted">El dinero ahorrado se registra mediante aportaciones reales desde la sección Dinero. Crear o editar un objetivo no modifica ningún saldo.</p>
+      <p id="goalError" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalDialog">Cancelar</button><button id="goalSaveButton" type="submit" class="button button-primary">Crear objetivo</button></div>
     </form>
   </dialog>
+  <dialog id="goalUseDialog" class="dialog"><form id="goalUseForm">
+    <div class="dialog-head"><h2>Usar dinero del objetivo</h2><button type="button" class="close" data-close="goalUseDialog">×</button></div>
+    <input id="goalUseId" type="hidden"><p class="muted">Saldo reservado: <strong id="goalUseBalance"></strong>. La retirada no registra un gasto; podrás registrarlo después.</p>
+    <label>Importe a utilizar (<span id="goalUseCurrency"></span>)<input id="goalUseAmount" type="number" min="0.01" step="0.01" required></label>
+    <p id="goalUseError" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalUseDialog">Cancelar</button><button type="submit" class="button button-primary">Confirmar retirada</button></div>
+  </form></dialog>
+  <dialog id="goalCancelDialog" class="dialog"><form id="goalCancelForm">
+    <div class="dialog-head"><h2>Cancelar objetivo</h2><button type="button" class="close" data-close="goalCancelDialog">×</button></div>
+    <input id="goalCancelId" type="hidden"><p class="muted">Saldo reservado que debe resolverse: <strong id="goalCancelBalance"></strong>. Elige el destino sin alterar el patrimonio neto.</p>
+    <label>Destino del saldo<select id="goalCancelDestination" required></select></label>
+    <label id="goalCancelTargetWrap" class="hidden">Objetivo de destino<select id="goalCancelTarget"></select></label>
+    <p id="goalCancelError" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalCancelDialog">Volver</button><button type="submit" class="button button-primary">Confirmar cancelación</button></div>
+  </form></dialog>
   <div id="toast" class="toast" role="status"></div>
   <script src="data-layer.js"></script>
   <script src="finance-engine.js"></script>
+  <script src="stage-f-engine.js"></script>
   <script src="stage-b-ui.js"></script>
   <script src="stage-c-engine.js"></script>
   <script src="stage-c-ui.js"></script>
@@ -162,6 +184,7 @@
   <script src="stage-d-debt-ui.js"></script>
   <script src="stage-e-engine.js"></script>
   <script src="stage-e-ui.js"></script>
+  <script src="stage-f-ui.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
