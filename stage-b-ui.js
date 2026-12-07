@@ -94,11 +94,17 @@
       const effect = esc(m.estado === 'anulado' ? 'Anulado' : typeNames[m.tipo] || m.tipo);
       const target = m.cuenta_id ? accountName(m.cuenta_id) : m.asignacion_id ? allocationName(m.asignacion_id) : m.cuenta_origen_id ? accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id) : '';
       const alreadyReversed = data.movimientos.some(x=>x.tipo==='reversion'&&x.estado!=='anulado'&&x.reversa_de===m.id);
-      const actions = m.estado === 'anulado' ? '' : '<div class="v2-actions"><button class="text-button" data-v2-edit="'+esc(m.id)+'">Editar</button><button class="text-button" data-v2-cancel="'+esc(m.id)+'">Anular</button>'+(m.tipo!=='reversion'&&!alreadyReversed?'<button class="text-button" data-v2-reverse="'+esc(m.id)+'">Revertir</button>':'')+'</div>';
+      const debtPaymentLocked=m.tipo==='pago_deuda'&&Boolean(m.cuota_proxima_fecha_previa);
+      const actions = m.estado === 'anulado' ? '' : '<div class="v2-actions">'+(!alreadyReversed&&!debtPaymentLocked?'<button class="text-button" data-v2-edit="'+esc(m.id)+'">Editar</button>':'')+(!alreadyReversed?'<button class="text-button" data-v2-cancel="'+esc(m.id)+'">Anular</button>':'')+(m.tipo!=='reversion'&&!alreadyReversed&&!debtPaymentLocked?'<button class="text-button" data-v2-reverse="'+esc(m.id)+'">Revertir</button>':'')+'</div>';
       const destinationCurrency=m.tipo==='cambio_divisa'?(data.cuentas.find(a=>a.id===m.cuenta_destino_id)?.moneda||''):'';
       const exchangeRate=m.tipo==='cambio_divisa'&&m.importe_entregado_minor>(m.comision_minor||0)?' · Tasa 1 '+m.moneda+' = '+(m.importe_recibido_minor/(m.importe_entregado_minor-(m.comision_minor||0))).toFixed(4)+' '+destinationCurrency:'';
       const amountLabel=m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,destinationCurrency):money(m.importe_minor,m.moneda);
-      return '<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+exchangeRate+'</small>'+actions+'</div><div class="amount">'+amountLabel+'</div></div>';
+      const signedTypes={ingreso:1,retirada:1,recuperacion_adelanto:1,gasto:-1,pago_deuda:-1,aportacion:-1,adelanto:-1};
+      let sign=signedTypes[m.tipo]||0;
+      if(m.tipo==='reversion'){const original=data.movimientos.find(x=>x.id===m.reversa_de);sign=-(signedTypes[original?.tipo]||0);}
+      const signedLabel=sign===0||m.tipo==='cambio_divisa'||m.tipo==='transferencia'?'':(sign>0?'+':'−');
+      const amountClass=sign>0?'positive':sign<0?'negative':'';
+      return '<div class="movement" data-v2-detail="'+esc(m.id)+'"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+exchangeRate+'</small>'+actions+'</div><div class="amount '+amountClass+'">'+signedLabel+amountLabel+'</div></div>';
     }).join('') : '<div class="empty">Todavía no hay movimientos v2.0.</div>';
   }
   function options(items, value, label) {
@@ -135,6 +141,7 @@
     const type = $('v2Type').value;
     const editing = Boolean($('v2EditId').value);
     let html = '';
+    if(editing){$('v2DynamicFields').innerHTML='<p class="muted">En esta versión solo puedes modificar la fecha y la descripción. Para cambiar otros datos, anula el movimiento y registra uno nuevo.</p>';return;}
     if (type === 'gasto') {
       html += '<label>Importe realmente pagado<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
       html += '<label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label>';
@@ -505,6 +512,7 @@
       const edit=event.target.closest('[data-v2-edit]');
       const cancel=event.target.closest('[data-v2-cancel]');
       const reverse=event.target.closest('[data-v2-reverse]');
+      const detail=event.target.closest('[data-v2-detail]');
       if (edit) {
         const m=data.movimientos.find(x=>x.id===edit.dataset.v2Edit);
         if (m) openMovement(m);
@@ -521,8 +529,27 @@
           try { data=window.FinanzasEngineV2.reverseMovement(data,m.id,{id:uuid(),fecha:new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0')}); persist(); }
           catch(error) { alert(error.message); }
         }
+      } else if(detail) {
+        const m=data.movimientos.find(x=>x.id===detail.dataset.v2Detail);
+        if(m) openMovementDetail(m);
       }
     });
+  }
+  function openMovementDetail(m){
+    let dlg=document.getElementById('v2MovementDetail');
+    if(!dlg){
+      dlg=document.createElement('dialog');dlg.id='v2MovementDetail';dlg.className='dialog';
+      dlg.innerHTML='<div class="dialog-head"><h2>Detalle del movimiento</h2><button type="button" class="close" data-detail-close>×</button></div><div id="v2MovementDetailBody"></div><div class="dialog-actions"><button type="button" class="button button-outline" data-detail-close>Cerrar</button></div>';
+      document.body.appendChild(dlg);
+      dlg.querySelectorAll('[data-detail-close]').forEach(x=>x.addEventListener('click',()=>dlg.close()));
+    }
+    const original=m.tipo==='reversion'?data.movimientos.find(x=>x.id===m.reversa_de):null;
+    const reversal=data.movimientos.find(x=>x.tipo==='reversion'&&x.estado!=='anulado'&&x.reversa_de===m.id);
+    const rows=[['Tipo',typeNames[m.tipo]||m.tipo],['Estado',m.estado==='anulado'?'Anulado':'Vigente'],['Fecha',formatDate(m.fecha)],['Descripción',m.descripcion],['Importe',m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,data.cuentas.find(a=>a.id===m.cuenta_destino_id)?.moneda||''):money(m.importe_minor,m.moneda)],['Cuenta',m.cuenta_id?accountName(m.cuenta_id):m.cuenta_origen_id?accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id):'—'],['Categoría',m.categoria_id?(data.categorias.find(c=>c.id===m.categoria_id)?.nombre||'Categoría archivada'):'—'],['Naturaleza',m.naturaleza||'—'],['Motivo de anulación',m.motivo_anulacion||'—']];
+    const history=(m.historial_cambios||[]).map(h=>'<li>'+esc(h.campo)+': '+esc(String(h.valor_anterior))+' → '+esc(String(h.valor_nuevo??h.valor_actual??''))+'</li>').join('');
+    const relation=original?'<p><strong>Revierte a:</strong> '+esc(original.descripcion)+' · '+formatDate(original.fecha)+'</p>':reversal?'<p><strong>Revertido por:</strong> '+esc(reversal.descripcion)+' · '+formatDate(reversal.fecha)+'</p>':'';
+    $('v2MovementDetailBody').innerHTML='<dl>'+rows.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(String(v))+'</dd>').join('')+'</dl>'+relation+(history?'<h3>Historial de cambios</h3><ul>'+history+'</ul>':'');
+    dlg.showModal();
   }
   window.initStageB = function () {
     try {
