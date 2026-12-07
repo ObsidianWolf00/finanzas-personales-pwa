@@ -318,10 +318,11 @@
     if (target.recurrente_id && target.proxima_fecha_previa) {
       const recurrent = (state.recurrentes || []).find(r => r.id === target.recurrente_id);
       const linkedPayments = (state.movimientos || []).filter(m => m.tipo === 'gasto' && m.recurrente_id === target.recurrente_id && m.proxima_fecha_previa);
-      const targetCoveredDate = target.proxima_fecha_cubierta || target.fecha;
+      // Solo conservar el avance si queda vigente un pago realizado después
+      // del movimiento anulado. Un anticipo realizado antes para una fecha futura
+      // no debe impedir restaurar una ocurrencia actual que quedó pendiente.
       const hasLaterActivePayment = linkedPayments.some(m =>
-        m.id !== id && m.estado !== 'anulado' &&
-        (m.proxima_fecha_cubierta || m.fecha) > targetCoveredDate
+        m.id !== id && m.estado !== 'anulado' && m.fecha > target.fecha
       );
       const earliest = linkedPayments.map(m => m.proxima_fecha_previa).sort()[0] || target.proxima_fecha_previa;
       const stateAfterCancellation = { ...state, movimientos: state.movimientos.map(m => m.id === id ? updated : m) };
