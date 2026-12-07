@@ -116,3 +116,13 @@ button:focus-visible {
 .goal-archive-body .movement{padding:10px 0}
 #goalDialog label select{display:block;margin-top:6px}
 #goalDialog .muted{margin:10px 0}
+
+/* Ficha de detalle de movimientos */
+#v2MovementDetail{padding:20px;overflow:auto}
+#v2MovementDetail #v2MovementDetailBody{font-size:12px;line-height:1.55}
+#v2MovementDetail dl{display:grid;grid-template-columns:minmax(90px, .7fr) minmax(0,1.3fr);gap:7px 12px;margin:8px 0 16px}
+#v2MovementDetail dt{color:var(--muted);font-weight:700}
+#v2MovementDetail dd{margin:0;overflow-wrap:anywhere}
+#v2MovementDetail h3{font-size:14px;margin:16px 0 8px}
+#v2MovementDetail ul{padding-left:20px;margin:6px 0}
+#v2MovementDetail li{margin:5px 0;overflow-wrap:anywhere}

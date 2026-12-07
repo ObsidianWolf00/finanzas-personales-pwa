@@ -41,12 +41,14 @@ function payment(id){
  try{data=E().applyPayment(data,id,{id:crypto.randomUUID(),fecha:date,hoy:today(),ocurrencia_fecha:occurrence,importe_minor:Math.round(Number(amount)*100),cuenta_id:a.id,descripcion:r.nombre});save()}catch(e){alert(e.message)}
 }
 function linkPayment(id){
- const r=data.recurrentes.find(x=>x.id===id);
- const due=r.frecuencia==='semanal'?E().weeklyDateOnOrAfter(r,r.proxima_fecha):r.proxima_fecha;const candidates=(data.movimientos||[]).filter(m=>m.tipo==='gasto'&&m.estado!=='anulado'&&!m.recurrente_id&&m.moneda===r.moneda&&m.fecha>=due&&m.fecha<=today()).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+ const r=data.recurrentes.find(x=>x.id===id);if(!r)return;
+ const due=['diaria','laboral'].includes(r.frecuencia)?today():(r.frecuencia==='semanal'?E().weeklyDateOnOrAfter(r,r.proxima_fecha):r.proxima_fecha);
+ const candidates=(data.movimientos||[]).filter(m=>m.tipo==='gasto'&&m.estado!=='anulado'&&!m.recurrente_id&&m.moneda===r.moneda&&m.fecha<=today()).sort((a,b)=>b.fecha.localeCompare(a.fecha));
  if(!candidates.length){alert('No hay gastos vigentes sin vincular en '+r.moneda+'.');return}
  const choice=prompt('Selecciona el gasto que ya pagaste:\n'+candidates.map((m,i)=>(i+1)+'. '+m.fecha+' · '+m.descripcion+' · '+money(m.importe_minor,m.moneda)).join('\n')+'\nEscribe el número:','1');
  if(choice===null)return;const m=candidates[Number(choice)-1];if(!m){alert('Selección no válida.');return}
- try{data=E().linkExistingPayment(data,id,m.id,today());save()}catch(e){alert(e.message)}
+ const occurrence=prompt('Fecha de la ocurrencia que cubre este gasto (AAAA-MM-DD). Puedes elegir la próxima o una futura; la fecha del gasto no cambiará:',due);if(!occurrence)return;
+ try{data=E().linkExistingPayment(data,id,m.id,today(),occurrence);save()}catch(e){alert(e.message)}
 }
 function render(){
  if(!data)return;const app=$('stageDRecurringApp');if(!app)return;

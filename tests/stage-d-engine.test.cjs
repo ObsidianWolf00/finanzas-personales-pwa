@@ -65,3 +65,33 @@ test('pagar la ocurrencia actual después de una futura anticipada conserva el h
  n=stage.applyPayment(n,'r1',{id:'current',fecha:'2026-12-10',hoy:'2026-12-10',importe_minor:2000,cuenta_id:'account-cash'});
  assert.deepEqual(stage.calculateOccurrences(n,'2026-12-01','2027-02-28').map(x=>x.fecha),['2027-02-10']);
 });
+
+
+test('vincular gasto existente a una ocurrencia futura conserva la próxima ocurrencia pendiente',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];
+ s.movimientos.push({id:'future-existing-expense',tipo:'gasto',fecha:'2026-12-03',importe_minor:1800,moneda:'CUP',descripcion:'Pago anticipado',cuenta_id:'account-cash',categoria_id:s.recurrentes[0].categoria_id,naturaleza:'esencial',estado:'vigente'});
+ const linked=stage.linkExistingPayment(s,'r1','future-existing-expense','2026-12-03','2027-01-10');
+ assert.equal(linked.movimientos[0].fecha,'2026-12-03');
+ assert.equal(linked.movimientos[0].proxima_fecha_cubierta,'2027-01-10');
+ assert.equal(linked.recurrentes[0].proxima_fecha,'2026-12-10');
+ assert.deepEqual(stage.calculateOccurrences(linked,'2026-12-01','2027-02-28').map(x=>x.fecha),['2026-12-10','2027-02-10']);
+});
+test('vincular primero una ocurrencia futura y después la actual evita duplicar la futura',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];
+ s.movimientos.push(
+  {id:'future-expense',tipo:'gasto',fecha:'2026-12-03',importe_minor:1800,moneda:'CUP',descripcion:'Pago futuro',cuenta_id:'account-cash',categoria_id:s.recurrentes[0].categoria_id,naturaleza:'esencial',estado:'vigente'},
+  {id:'current-expense',tipo:'gasto',fecha:'2026-12-10',importe_minor:1900,moneda:'CUP',descripcion:'Pago actual',cuenta_id:'account-cash',categoria_id:s.recurrentes[0].categoria_id,naturaleza:'esencial',estado:'vigente'}
+ );
+ let n=stage.linkExistingPayment(s,'r1','future-expense','2026-12-03','2027-01-10');
+ n=stage.linkExistingPayment(n,'r1','current-expense','2026-12-10','2026-12-10');
+ assert.equal(n.recurrentes[0].proxima_fecha,'2027-01-10');
+ assert.deepEqual(stage.calculateOccurrences(n,'2026-12-01','2027-02-28').map(x=>x.fecha),['2027-02-10']);
+});
+test('no permite vincular ocurrencia futura que no respeta la frecuencia ni duplicar una ya cubierta',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];
+ s.movimientos.push({id:'existing-future',tipo:'gasto',fecha:'2026-12-03',importe_minor:1800,moneda:'CUP',descripcion:'Pago',cuenta_id:'account-cash',categoria_id:s.recurrentes[0].categoria_id,naturaleza:'esencial',estado:'vigente'});
+ assert.throws(()=>stage.linkExistingPayment(s,'r1','existing-future','2026-12-03','2027-01-11'),/no corresponde/);
+ const linked=stage.linkExistingPayment(s,'r1','existing-future','2026-12-03','2027-01-10');
+ s.movimientos.push({id:'duplicate-expense',tipo:'gasto',fecha:'2026-12-04',importe_minor:1800,moneda:'CUP',descripcion:'Otro pago',cuenta_id:'account-cash',categoria_id:s.recurrentes[0].categoria_id,naturaleza:'esencial',estado:'vigente'});
+ assert.throws(()=>stage.linkExistingPayment(linked,'r1','duplicate-expense','2026-12-04','2027-01-10'),/ya tiene un pago/);
+});
