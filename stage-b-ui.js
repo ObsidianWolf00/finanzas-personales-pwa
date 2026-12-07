@@ -314,7 +314,15 @@
         }
         if (type === 'pago_deuda') {
           const debt=data.deudas.find(d=>d.id===$('v2Debt').value);
-          Object.assign(m,{moneda:debt.moneda,importe_minor:minor('v2Amount'),deuda_id:debt.id,cuenta_id:$('v2Account').value});
+          if(!debt||debt.estado==='cancelada'||debt.tipo==='compromiso_condicionado')throw new Error('Selecciona una deuda activa que admita pagos.');
+          const details={id:m.id,fecha:m.fecha,hoy:today(),importe_minor:minor('v2Amount'),cuenta_id:$('v2Account').value,descripcion:m.descripcion||('Pago a '+debt.acreedor)};
+          let result=window.FinanzasStageDDebtEngine.registerPayment(data,debt.id,details);
+          if(result.requires_installment_confirmation){
+            const cuota=money(result.cuota_minor,debt.moneda);
+            details.cuenta_como_cuota=confirm('El pago es inferior a la cuota de '+cuota+'. ¿Quieres que cuente como cuota pagada y avance la próxima fecha?');
+            result=window.FinanzasStageDDebtEngine.registerPayment(data,debt.id,details);
+          }
+          data=result;
         }
         if (type === 'adelanto') {
           const account=data.cuentas.find(a=>a.id===$('v2Account').value);
@@ -333,7 +341,7 @@
           if (!preview.requiere_confirmacion) { dialog.close(); return; }
           if (!confirm('Saldo registrado: '+money(preview.saldo_registrado_minor,preview.moneda)+'\nSaldo real: '+money(preview.saldo_real_minor,preview.moneda)+'\nDiferencia: '+money(Math.abs(preview.diferencia_minor),preview.moneda)+' ('+(preview.diferencia_minor>0?'a favor':'en contra')+')\n\n¿Crear el ajuste?')) return;
           data=window.FinanzasEngineV2.createReconciliation(data,preview,{id:m.id,fecha:m.fecha,descripcion:m.descripcion,motivo:$('v2Reason').value});
-        } else {
+        } else if(type!=='pago_deuda') {
           data=window.FinanzasEngineV2.appendMovement(data,m);
         }
       }
