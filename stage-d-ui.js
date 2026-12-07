@@ -29,7 +29,17 @@ function evaluateForm(){
   box.innerHTML='<strong>'+labels[result.estado]+'</strong>'+details;
  }catch(error){const box=$('stageDEvaluation');box.classList.remove('hidden');box.innerHTML='<strong>No se pudo evaluar</strong><p>'+esc(error.message)+'</p>'}
 }
-function payment(id){const r=data.recurrentes.find(x=>x.id===id),amount=prompt('Importe realmente pagado ('+r.moneda+'):',String(r.importe_minor/100));if(amount===null)return;const accounts=data.cuentas.filter(a=>a.estado==='activa'&&a.moneda===r.moneda);if(!accounts.length){alert('No hay cuentas activas en '+r.moneda);return}const choice=prompt('Cuenta de pago:\n'+accounts.map((a,i)=>(i+1)+'. '+a.nombre).join('\n')+'\nEscribe el número:', '1');if(choice===null)return;const a=accounts[Number(choice)-1];if(!a){alert('Cuenta no válida');return}const date=prompt('Fecha del pago real (AAAA-MM-DD):',today());if(!date)return;try{data=E().applyPayment(data,id,{id:crypto.randomUUID(),fecha:date,hoy:today(),importe_minor:Math.round(Number(amount)*100),cuenta_id:a.id,descripcion:r.nombre});save()}catch(e){alert(e.message)}}
+function payment(id){
+ const r=data.recurrentes.find(x=>x.id===id);if(!r)return;
+ const amount=prompt('Importe realmente pagado ('+r.moneda+'):',String(r.importe_minor/100));if(amount===null)return;
+ const accounts=data.cuentas.filter(a=>a.estado==='activa'&&a.moneda===r.moneda);if(!accounts.length){alert('No hay cuentas activas en '+r.moneda);return}
+ const choice=prompt('Cuenta de pago:\\n'+accounts.map((a,i)=>(i+1)+'. '+a.nombre).join('\\n')+'\\nEscribe el número:', '1');if(choice===null)return;
+ const a=accounts[Number(choice)-1];if(!a){alert('Cuenta no válida');return}
+ const date=prompt('Fecha del pago real (AAAA-MM-DD):',today());if(!date)return;
+ const due=['diaria','laboral'].includes(r.frecuencia)?today():(r.frecuencia==='semanal'?E().weeklyDateOnOrAfter(r,r.proxima_fecha):r.proxima_fecha);
+ const occurrence=prompt('Fecha de la ocurrencia que cubre este pago (AAAA-MM-DD). Puedes elegir una ocurrencia futura; la fecha del gasto seguirá siendo la fecha real del pago:',due);if(!occurrence)return;
+ try{data=E().applyPayment(data,id,{id:crypto.randomUUID(),fecha:date,hoy:today(),ocurrencia_fecha:occurrence,importe_minor:Math.round(Number(amount)*100),cuenta_id:a.id,descripcion:r.nombre});save()}catch(e){alert(e.message)}
+}
 function linkPayment(id){
  const r=data.recurrentes.find(x=>x.id===id);
  const due=r.frecuencia==='semanal'?E().weeklyDateOnOrAfter(r,r.proxima_fecha):r.proxima_fecha;const candidates=(data.movimientos||[]).filter(m=>m.tipo==='gasto'&&m.estado!=='anulado'&&!m.recurrente_id&&m.moneda===r.moneda&&m.fecha>=due&&m.fecha<=today()).sort((a,b)=>b.fecha.localeCompare(a.fecha));
