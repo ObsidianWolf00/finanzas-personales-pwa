@@ -44,7 +44,7 @@ function validateRecurring(state,r){
 }
 function saveRecurring(state,r){validateRecurring(state,r);const list=state.recurrentes||[],idx=list.findIndex(x=>x.id===r.id),now=new Date().toISOString();if(idx>=0)return {...state,recurrentes:list.map((x,i)=>i===idx?{...x,...r,actualizado_en:now}:x)};return {...state,recurrentes:[...list,{...r,creado_en:r.creado_en||now,actualizado_en:now}]}}
 function setState(state,id,next){if(!STATES.has(next))throw new Error('Estado no válido.');if(!(state.recurrentes||[]).some(x=>x.id===id))throw new Error('Recurrente no encontrado.');return {...state,recurrentes:state.recurrentes.map(x=>x.id===id?{...x,estado:next,actualizado_en:new Date().toISOString()}:x)}}
-function hasPayment(state,r,date){return (state.movimientos||[]).some(m=>m.estado!=='anulado'&&m.tipo==='gasto'&&m.recurrente_id===r.id&&m.fecha===date)}
+function hasPayment(state,r,date){return (state.movimientos||[]).some(m=>m.estado!=='anulado'&&m.tipo==='gasto'&&m.recurrente_id===r.id&&(m.proxima_fecha_cubierta||m.fecha)===date)}
 function occurrence(r,date,overdue){return {recurrente_id:r.id,nombre:r.nombre,fecha:date,importe_minor:Math.round(r.importe_minor*(1+Number(r.variabilidad_pct||0)/100)),importe_base_minor:r.importe_minor,moneda:r.moneda,estado:r.estado,naturaleza:r.naturaleza,categoria_id:r.categoria_id,vencida:Boolean(overdue)}}
 function calculateOccurrences(state,today,horizon){
  parseDate(today);parseDate(horizon);if(horizon<today)throw new Error('El horizonte no puede ser anterior a hoy.');const out=[];
@@ -63,13 +63,22 @@ function applyPayment(state,id,details){
  if(!a||a.moneda!==r.moneda)throw new Error('La cuenta debe estar activa y usar la moneda del recurrente.');
  if(!Number.isSafeInteger(details.importe_minor)||details.importe_minor<=0)throw new Error('El importe pagado debe ser positivo.');
  parseDate(details.fecha);const today=details.hoy||(()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())})();parseDate(today);if(details.fecha>today)throw new Error('No puedes registrar un pago que todavía no has realizado.');
- const m={id:details.id,tipo:'gasto',fecha:details.fecha,importe_minor:details.importe_minor,moneda:r.moneda,descripcion:details.descripcion||r.nombre,cuenta_id:a.id,categoria_id:r.categoria_id,naturaleza:r.naturaleza,estado:'vigente',recurrente_id:r.id};
- if(!['diaria','laboral'].includes(r.frecuencia)){
-  const due=occurrenceDueDate(r);m.proxima_fecha_previa=r.proxima_fecha;
-  m.proxima_fecha_cubierta=due;
+ const daily=['diaria','laboral'].includes(r.frecuencia);
+ const due=daily?today:occurrenceDueDate(r);
+ const covered=details.ocurrencia_fecha||due;
+ parseDate(covered);
+ if(covered<due)throw new Error('La ocurrencia seleccionada ya no está pendiente.');
+ if(daily&&covered!==today)throw new Error('Para este recurrente solo puedes cubrir la ocurrencia de hoy.');
+ if(!daily){
+  let candidate=due,guard=0,found=false;
+  while(candidate<=covered&&guard++<500){if(candidate===covered){found=true;break;}candidate=nextDate(r,candidate);}
+  if(!found)throw new Error('La fecha seleccionada no corresponde a una ocurrencia futura de este recurrente.');
  }
+ if(hasPayment(state,r,covered))throw new Error('Esa ocurrencia ya tiene un pago vinculado.');
+ const m={id:details.id,tipo:'gasto',fecha:details.fecha,importe_minor:details.importe_minor,moneda:r.moneda,descripcion:details.descripcion||r.nombre,cuenta_id:a.id,categoria_id:r.categoria_id,naturaleza:r.naturaleza,estado:'vigente',recurrente_id:r.id,proxima_fecha_cubierta:covered};
+ if(!daily)m.proxima_fecha_previa=r.proxima_fecha;
  let next=root.FinanzasEngineV2.appendMovement(state,m);
- if(m.proxima_fecha_previa)next={...next,recurrentes:next.recurrentes.map(x=>x.id===id?{...x,proxima_fecha:nextDate(x,m.proxima_fecha_cubierta),actualizado_en:new Date().toISOString()}:x)};
+ if(!daily&&covered===due)next={...next,recurrentes:next.recurrentes.map(x=>x.id===id?{...x,proxima_fecha:nextDate(x,covered),actualizado_en:new Date().toISOString()}:x)};
  return next;
 }
 function linkExistingPayment(state,id,movementId,todayValue){

@@ -45,3 +45,23 @@ test('no permite registrar pagos recurrentes con fecha futura',()=>{
  const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];
  assert.throws(()=>stage.applyPayment(s,'r1',{id:'future-pay',fecha:'2026-12-03',hoy:'2026-12-02',importe_minor:2000,cuenta_id:'account-cash'}),/todavía no has realizado/);
 });
+
+test('pago anticipado cubre explícitamente una ocurrencia futura sin ocultar las anteriores',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];
+ const paid=stage.applyPayment(s,'r1',{id:'advance-pay',fecha:'2026-12-03',hoy:'2026-12-03',ocurrencia_fecha:'2027-02-10',importe_minor:2000,cuenta_id:'account-cash'});
+ assert.equal(paid.movimientos[0].fecha,'2026-12-03');
+ assert.equal(paid.movimientos[0].proxima_fecha_cubierta,'2027-02-10');
+ assert.equal(paid.recurrentes[0].proxima_fecha,'2026-12-10');
+ assert.deepEqual(stage.calculateOccurrences(paid,'2026-12-01','2027-03-01').map(x=>x.fecha),['2026-12-10','2027-01-10','2027-03-10']);
+});
+test('pago anticipado no puede duplicar la misma ocurrencia',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];
+ const paid=stage.applyPayment(s,'r1',{id:'advance-pay',fecha:'2026-12-03',hoy:'2026-12-03',ocurrencia_fecha:'2027-01-10',importe_minor:2000,cuenta_id:'account-cash'});
+ assert.throws(()=>stage.applyPayment(paid,'r1',{id:'duplicate',fecha:'2026-12-04',hoy:'2026-12-04',ocurrencia_fecha:'2027-01-10',importe_minor:2000,cuenta_id:'account-cash'}),/ya tiene un pago/);
+});
+test('pagar la ocurrencia actual después de una futura anticipada conserva el hueco pagado',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];
+ let n=stage.applyPayment(s,'r1',{id:'future',fecha:'2026-12-03',hoy:'2026-12-03',ocurrencia_fecha:'2027-01-10',importe_minor:2000,cuenta_id:'account-cash'});
+ n=stage.applyPayment(n,'r1',{id:'current',fecha:'2026-12-10',hoy:'2026-12-10',importe_minor:2000,cuenta_id:'account-cash'});
+ assert.deepEqual(stage.calculateOccurrences(n,'2026-12-01','2027-02-01').map(x=>x.fecha),['2027-02-10']);
+});
