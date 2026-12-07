@@ -50,7 +50,7 @@ function calculateOccurrences(state,today,horizon){
  parseDate(today);parseDate(horizon);if(horizon<today)throw new Error('El horizonte no puede ser anterior a hoy.');const out=[];
  for(const r of state.recurrentes||[]){if(r.estado!=='activo')continue;
   if(r.frecuencia==='diaria'||r.frecuencia==='laboral'){for(let d=today;d<=horizon;d=addDays(d,1)){if(r.frecuencia==='laboral'&&!isWorkDay(state,d))continue;if(!hasPayment(state,r,d))out.push(occurrence(r,d,false))}}
-  else{let due=occurrenceDueDate(r),guard=0;if(due<today){out.push(occurrence(r,today,true));continue}while(due<=horizon&&guard++<500){out.push(occurrence(r,due,false));due=nextDate(r,due)}}
+  else{let due=occurrenceDueDate(r),guard=0;if(due<today){out.push(occurrence(r,today,true));continue}while(due<=horizon&&guard++<500){if(!hasPayment(state,r,due))out.push(occurrence(r,due,false));due=nextDate(r,due)}}
  }
  return out.sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.nombre.localeCompare(b.nombre));
 }
