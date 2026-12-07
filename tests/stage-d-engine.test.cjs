@@ -52,7 +52,7 @@ test('pago anticipado cubre explícitamente una ocurrencia futura sin ocultar la
  assert.equal(paid.movimientos[0].fecha,'2026-12-03');
  assert.equal(paid.movimientos[0].proxima_fecha_cubierta,'2027-02-10');
  assert.equal(paid.recurrentes[0].proxima_fecha,'2026-12-10');
- assert.deepEqual(stage.calculateOccurrences(paid,'2026-12-01','2027-03-01').map(x=>x.fecha),['2026-12-10','2027-01-10','2027-03-10']);
+ assert.deepEqual(stage.calculateOccurrences(paid,'2026-12-01','2027-03-31').map(x=>x.fecha),['2026-12-10','2027-01-10','2027-03-10']);
 });
 test('pago anticipado no puede duplicar la misma ocurrencia',()=>{
  const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];
@@ -63,5 +63,5 @@ test('pagar la ocurrencia actual después de una futura anticipada conserva el h
  const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];
  let n=stage.applyPayment(s,'r1',{id:'future',fecha:'2026-12-03',hoy:'2026-12-03',ocurrencia_fecha:'2027-01-10',importe_minor:2000,cuenta_id:'account-cash'});
  n=stage.applyPayment(n,'r1',{id:'current',fecha:'2026-12-10',hoy:'2026-12-10',importe_minor:2000,cuenta_id:'account-cash'});
- assert.deepEqual(stage.calculateOccurrences(n,'2026-12-01','2027-02-01').map(x=>x.fecha),['2027-02-10']);
+ assert.deepEqual(stage.calculateOccurrences(n,'2026-12-01','2027-02-28').map(x=>x.fecha),['2027-02-10']);
 });
