@@ -2,6 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   let data = null;
+  const movementFilters = { search:'', type:'all', currency:'all', account:'all', category:'all', nature:'all', status:'all' };
   let dialog = null;
   const currencyNames = { CUP: 'CUP', EUR: 'EUR', USD: 'USD' };
   const typeNames = {
@@ -89,8 +90,31 @@
       const history=linked.length?linked.map(m=>'<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+esc(typeNames[m.tipo]||m.tipo)+' · '+esc(m.estado||'vigente')+'</small></div><div class="amount">'+money(m.importe_minor||0,m.moneda||a.moneda)+'</div></div>').join(''):'<div class="empty">Este objetivo no tuvo movimientos vinculados.</div>';
       return '<details class="goal-archive"><summary><span><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · Archivado · '+linked.length+' movimientos</small></span><span>Consultar</span></summary><div class="goal-archive-body"><div class="goal-meta"><span>Meta registrada</span><b>'+(a.meta_minor?money(a.meta_minor,a.moneda):'Sin meta')+'</b></div>'+history+'</div></details>';
     }).join(''):'<div class="empty">Todavía no hay objetivos archivados.</div>';
+    const filterHost=$('v2MovementFilters');
+    if(filterHost){
+      const select=(key,items)=>'<select data-movement-filter="'+key+'">'+items.map(([value,label])=>'<option value="'+esc(value)+'"'+(movementFilters[key]===value?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>';
+      filterHost.innerHTML='<div class="movement-filter-search"><input type="search" data-movement-filter="search" value="'+esc(movementFilters.search)+'" placeholder="Buscar por descripción o detalle" aria-label="Buscar movimientos"></div><div class="movement-filter-grid">'+
+        select('type',[['all','Todos los tipos'],...Object.keys(typeNames).map(k=>[k,typeNames[k]])])+
+        select('currency',[['all','Todas las monedas'],...['CUP','EUR','USD'].map(x=>[x,x])])+
+        select('account',[['all','Todas las cuentas'],...data.cuentas.map(a=>[a.id,a.nombre+' ('+a.moneda+')'])])+
+        select('category',[['all','Todas las categorías'],...data.categorias.map(c=>[c.id,c.nombre])])+
+        select('nature',[['all','Todas las naturalezas'],...['esencial','importante','discrecional','extraordinario'].map(x=>[x,x.charAt(0).toUpperCase()+x.slice(1)])])+
+        select('status',[['all','Todos los estados'],['vigente','Vigentes'],['anulado','Anulados']])+'</div>';
+    }
     const movements = data.movimientos.map((m,index)=>({...m,_displayOrder:index})).sort((a,z)=>z.fecha.localeCompare(a.fecha)||z._displayOrder-a._displayOrder);
-    $('v2MovementList').innerHTML = movements.length ? movements.map(m => {
+    const visibleMovements=movements.filter(m=>{
+      const accountIds=[m.cuenta_id,m.cuenta_origen_id,m.cuenta_destino_id].filter(Boolean);
+      const category=data.categorias.find(c=>c.id===m.categoria_id)?.nombre||'';
+      const searchable=[m.descripcion,typeNames[m.tipo]||m.tipo,m.persona,category,m.naturaleza,m.motivo,m.motivo_anulacion,accountIds.map(accountName).join(' ')].join(' ').toLocaleLowerCase('es');
+      return (!movementFilters.search||searchable.includes(movementFilters.search.toLocaleLowerCase('es')))&&
+        (movementFilters.type==='all'||m.tipo===movementFilters.type)&&
+        (movementFilters.currency==='all'||m.moneda===movementFilters.currency)&&
+        (movementFilters.account==='all'||accountIds.includes(movementFilters.account))&&
+        (movementFilters.category==='all'||m.categoria_id===movementFilters.category)&&
+        (movementFilters.nature==='all'||m.naturaleza===movementFilters.nature)&&
+        (movementFilters.status==='all'||(m.estado||'vigente')===movementFilters.status);
+    });
+    $('v2MovementList').innerHTML = visibleMovements.length ? visibleMovements.map(m => {
       const effect = esc(m.estado === 'anulado' ? 'Anulado' : typeNames[m.tipo] || m.tipo);
       const target = m.cuenta_id ? accountName(m.cuenta_id) : m.asignacion_id ? allocationName(m.asignacion_id) : m.cuenta_origen_id ? accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id) : '';
       const alreadyReversed = data.movimientos.some(x=>x.tipo==='reversion'&&x.estado!=='anulado'&&x.reversa_de===m.id);
@@ -105,7 +129,7 @@
       const signedLabel=sign===0||m.tipo==='cambio_divisa'||m.tipo==='transferencia'?'':(sign>0?'+':'−');
       const amountClass=sign>0?'positive':sign<0?'negative':'';
       return '<div class="movement" data-v2-detail="'+esc(m.id)+'"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+exchangeRate+'</small>'+actions+'</div><div class="amount '+amountClass+'">'+signedLabel+amountLabel+'</div></div>';
-    }).join('') : '<div class="empty">Todavía no hay movimientos v2.0.</div>';
+    }).join('') : '<div class="empty">'+(movements.length?'No hay movimientos que coincidan con los filtros.':'Todavía no hay movimientos v2.0.')+'</div>';
   }
   function options(items, value, label) {
     return items.map(x => '<option value="'+esc(value(x))+'">'+esc(label(x))+'</option>').join('');
@@ -508,6 +532,19 @@
     $('goalUseForm').onsubmit=submitGoalUse;
     $('goalCancelForm').onsubmit=submitGoalCancel;
     document.querySelectorAll('[data-close="goalUseDialog"],[data-close="goalCancelDialog"]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
+    if(!$('v2MovementFilters')){
+      $('v2MovementList').insertAdjacentHTML('beforebegin','<div id="v2MovementFilters" class="movement-filters"></div>');
+    }
+    const filterHost=$('v2MovementFilters');
+    if(!filterHost.dataset.bound){
+      filterHost.dataset.bound='true';
+      filterHost.addEventListener('change',event=>{
+        const control=event.target.closest('[data-movement-filter]');
+        if(!control)return;
+        movementFilters[control.dataset.movementFilter]=control.value;
+        render();
+      });
+    }
     $('v2MovementList').addEventListener('click',event=>{
       const edit=event.target.closest('[data-v2-edit]');
       const cancel=event.target.closest('[data-v2-cancel]');
