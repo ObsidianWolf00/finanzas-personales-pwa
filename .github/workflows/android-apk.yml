@@ -228,7 +228,15 @@ jobs:
           gradle_file = Path("android/app/build.gradle")
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
-          version_code = 29
+          # Android exige un versionCode superior al de cualquier APK instalada.
+          # La alpha.23 anterior utilizaba 29; esta compilación pasa a 30.
+          previous_version_code = 29
+          version_code = 30
+          if version_code <= previous_version_code:
+              raise SystemExit(
+                  f"versionCode debe ser mayor que {previous_version_code}; "
+                  f"se obtuvo {version_code}"
+              )
           content, code_count = re.subn(r"""versionCode\s+\d+""", f'versionCode {version_code}', content)
           if name_count != 1 or code_count != 1:
               raise SystemExit(
