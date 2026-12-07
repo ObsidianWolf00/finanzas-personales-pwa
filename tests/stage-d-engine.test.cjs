@@ -92,8 +92,8 @@ test('no permite vincular ocurrencia futura que no respeta la frecuencia ni dupl
  s.movimientos.push({id:'existing-future',tipo:'gasto',fecha:'2026-12-03',importe_minor:1800,moneda:'CUP',descripcion:'Pago',cuenta_id:'account-cash',categoria_id:s.recurrentes[0].categoria_id,naturaleza:'esencial',estado:'vigente'});
  assert.throws(()=>stage.linkExistingPayment(s,'r1','existing-future','2026-12-03','2027-01-11'),/no corresponde/);
  const linked=stage.linkExistingPayment(s,'r1','existing-future','2026-12-03','2027-01-10');
- s.movimientos.push({id:'duplicate-expense',tipo:'gasto',fecha:'2026-12-04',importe_minor:1800,moneda:'CUP',descripcion:'Otro pago',cuenta_id:'account-cash',categoria_id:s.recurrentes[0].categoria_id,naturaleza:'esencial',estado:'vigente'});
- assert.throws(()=>stage.linkExistingPayment(linked,'r1','duplicate-expense','2026-12-04','2027-01-10'),/ya tiene un pago/);
+ const duplicateState={...linked,movimientos:[...linked.movimientos,{id:'duplicate-expense',tipo:'gasto',fecha:'2026-12-04',importe_minor:1800,moneda:'CUP',descripcion:'Otro pago',cuenta_id:'account-cash',categoria_id:s.recurrentes[0].categoria_id,naturaleza:'esencial',estado:'vigente'}]};
+ assert.throws(()=>stage.linkExistingPayment(duplicateState,'r1','duplicate-expense','2026-12-04','2027-01-10'),/ya tiene un pago/);
 });
 
 

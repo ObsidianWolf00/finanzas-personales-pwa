@@ -318,9 +318,16 @@
     if (target.recurrente_id && target.proxima_fecha_previa) {
       const recurrent = (state.recurrentes || []).find(r => r.id === target.recurrente_id);
       const linkedPayments = (state.movimientos || []).filter(m => m.tipo === 'gasto' && m.recurrente_id === target.recurrente_id && m.proxima_fecha_previa);
+      const targetCoveredDate = target.proxima_fecha_cubierta || target.fecha;
+      const hasLaterActivePayment = linkedPayments.some(m =>
+        m.id !== id && m.estado !== 'anulado' &&
+        (m.proxima_fecha_cubierta || m.fecha) > targetCoveredDate
+      );
       const earliest = linkedPayments.map(m => m.proxima_fecha_previa).sort()[0] || target.proxima_fecha_previa;
       const stateAfterCancellation = { ...state, movimientos: state.movimientos.map(m => m.id === id ? updated : m) };
-      let restoredDate = earliest;
+      // Si se anula un pago antiguo mientras existe otro posterior vigente, no retroceder
+      // el calendario: la próxima fecha ya refleja el avance del pago posterior.
+      let restoredDate = hasLaterActivePayment ? recurrent?.proxima_fecha || earliest : earliest;
       let guard = 0;
       while (recurrent && root.FinanzasStageDEngine && guard++ < 500) {
         const covered = stateAfterCancellation.movimientos.some(m =>
