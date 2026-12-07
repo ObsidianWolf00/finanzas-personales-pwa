@@ -138,12 +138,12 @@
     if (type === 'gasto') {
       html += '<label>Importe realmente pagado<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
       html += '<label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label>';
-      html += '<label>Cuenta<select id="v2Account">'+accountOptions()+'</select></label>';
+      html += '<label>Cuenta<select id="v2Account">'+accountOptions("CUP")+'</select></label>';
       html += '<label>Categoría<select id="v2Category" required>'+options(data.categorias.filter(c=>c.estado==='activa'),c=>c.id,c=>c.nombre)+'</select></label>';
       html += '<div class="form-grid"><label>Precio original (opcional)<input id="v2OriginalPrice" type="number" min="0" step="0.01"></label><label>Descuento (opcional)<input id="v2Discount" type="number" min="0" step="0.01"></label></div>';
       html += '<label>Naturaleza<select id="v2Nature"><option value="esencial">Esencial</option><option value="importante">Importante</option><option value="discrecional" selected>Discrecional</option><option value="extraordinario">Extraordinario</option></select></label>';
     } else if (type === 'ingreso') {
-      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta<select id="v2Account">'+accountOptions()+'</select></label><label>Tipo de ingreso<select id="v2Subtype"><option value="habitual">Habitual</option><option value="extraordinario">Extraordinario</option></select></label><label class="checkline"><input id="v2Principal" type="checkbox"> Es cobro principal</label><label>Mes al que corresponde<input id="v2PayMonth" type="month"></label>';
+      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta<select id="v2Account">'+accountOptions("CUP")+'</select></label><label>Tipo de ingreso<select id="v2Subtype"><option value="habitual">Habitual</option><option value="extraordinario">Extraordinario</option></select></label><label class="checkline"><input id="v2Principal" type="checkbox"> Es cobro principal</label><label>Mes al que corresponde<input id="v2PayMonth" type="month"></label>';
     } else if (type === 'transferencia') {
       html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label>';
     } else if (type === 'cambio_divisa') {
@@ -171,8 +171,9 @@
     const currencySelect=$('v2Currency');
     if (currencySelect) currencySelect.onchange=()=>{
       if (type==='gasto'||type==='ingreso') updateSelect('v2Account',currencySelect.value);
-      if (type==='transferencia') { updateSelect('v2From',currencySelect.value); updateSelect('v2To',currencySelect.value,$('v2From').value); }
+      if (type==='transferencia') { updateSelect('v2From',currencySelect.value); updateSelect('v2To',currencySelect.value,$('v2From').value); if(!$('v2To').value) $('v2To').value=$('v2To').options[0]?.value||''; }
     };
+    if ($('v2From') && type==='transferencia') $('v2From').onchange=()=>{ updateSelect('v2To',$('v2Currency').value,$('v2From').value); if(!$('v2To').value) $('v2To').value=$('v2To').options[0]?.value||''; };
     if ($('v2From') && type==='cambio_divisa') $('v2From').onchange=()=>{
       const from=data.cuentas.find(a=>a.id===$('v2From').value);
       const previous=$('v2To').value;
@@ -180,6 +181,8 @@
       $('v2To').innerHTML=options(choices,a=>a.id,a=>a.nombre+' ('+a.moneda+')');
       if (choices.some(a=>a.id===previous)) $('v2To').value=previous;
     };
+    if ($('v2Subtype') && $('v2Principal')) { const syncPrincipal=()=>{ const extraordinary=$('v2Subtype').value==='extraordinario'; if(extraordinary) $('v2Principal').checked=false; $('v2Principal').disabled=extraordinary; }; $('v2Subtype').onchange=syncPrincipal; syncPrincipal(); }
+    if ($('v2Currency') && (type==='gasto'||type==='ingreso')) $('v2Account').onchange=()=>{ const account=data.cuentas.find(a=>a.id===$('v2Account').value); if(account) $('v2Currency').value=account.moneda; };
     if ($('v2Debt')) $('v2Debt').onchange=()=>{
       const debt=data.deudas.find(d=>d.id===$('v2Debt').value);
       updateSelect('v2Account',debt?.moneda);
@@ -250,6 +253,9 @@
     }
     dialog.showModal();
   }
+  // Compartir el formulario v2 con las acciones rápidas de Inicio.
+  window.openMovement = openMovement;
+  window.openMovementV2 = openMovement;
   function minor(id) {
     const value = Number($(id)?.value);
     if (!Number.isFinite(value) || value < 0) throw new Error('Introduce un importe válido.');
@@ -279,7 +285,7 @@
           const discount=$('v2Discount').value===''?null:minor('v2Discount');
           Object.assign(m,{moneda:$('v2Currency').value,importe_minor:amount,cuenta_id:account.id,categoria_id:$('v2Category').value,naturaleza:$('v2Nature').value,precio_original_minor:original,descuento_minor:discount});
         }
-        if (type === 'ingreso') Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_id:$('v2Account').value,subtipo:$('v2Subtype').value,es_cobro_principal:$('v2Principal').checked,mes_cobro:$('v2PayMonth').value || $('v2Date').value.slice(0,7)});
+        if (type === 'ingreso') { const account=data.cuentas.find(a=>a.id===$('v2Account').value); if(!account||account.estado!=='activa'||account.moneda!==$('v2Currency').value) throw new Error('Selecciona una cuenta activa de la misma moneda.'); const subtype=$('v2Subtype').value; Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_id:account.id,subtipo:subtype,es_cobro_principal:subtype==='habitual'&&$('v2Principal').checked,mes_cobro:$('v2PayMonth').value || $('v2Date').value.slice(0,7)}); }
         if (type === 'transferencia') Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_origen_id:$('v2From').value,cuenta_destino_id:$('v2To').value});
         if (type === 'cambio_divisa') {
           const from = data.cuentas.find(a=>a.id===$('v2From').value);
@@ -312,8 +318,11 @@
         }
         if (type === 'adelanto') {
           const account=data.cuentas.find(a=>a.id===$('v2Account').value);
-          const amount=minor('v2Amount');
-          Object.assign(m,{moneda:account.moneda,importe_minor:amount,importe_por_cobrar_minor:amount,cuenta_id:account.id,persona:$('v2Person').value.trim()});
+          if(!account||account.estado!=='activa'||account.moneda!=='CUP') throw new Error('Selecciona una cuenta CUP activa para entregar el adelanto.');
+          const amount=minor('v2Amount'), receivable=minor('v2Receivable'), person=$('v2Person').value.trim();
+          if(amount<=0||receivable<=0) throw new Error('Los importes entregado y por recuperar deben ser mayores que cero.');
+          if(!person) throw new Error('Indica quién debe devolverte el dinero.');
+          Object.assign(m,{moneda:account.moneda,importe_minor:amount,importe_por_cobrar_minor:receivable,cuenta_id:account.id,persona:person});
         }
         if (type === 'recuperacion_adelanto') {
           const advance=data.movimientos.find(x=>x.id===$('v2Advance').value);
