@@ -95,3 +95,29 @@ test('no permite vincular ocurrencia futura que no respeta la frecuencia ni dupl
  s.movimientos.push({id:'duplicate-expense',tipo:'gasto',fecha:'2026-12-04',importe_minor:1800,moneda:'CUP',descripcion:'Otro pago',cuenta_id:'account-cash',categoria_id:s.recurrentes[0].categoria_id,naturaleza:'esencial',estado:'vigente'});
  assert.throws(()=>stage.linkExistingPayment(linked,'r1','duplicate-expense','2026-12-04','2027-01-10'),/ya tiene un pago/);
 });
+
+
+test('anular la ocurrencia actual no salta una futura que ya estaba pagada',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];
+ s.movimientos.push(
+  {id:'future-first',tipo:'gasto',fecha:'2026-12-03',importe_minor:1800,moneda:'CUP',descripcion:'Pago futuro',cuenta_id:'account-cash',categoria_id:s.recurrentes[0].categoria_id,naturaleza:'esencial',estado:'vigente'},
+  {id:'current-second',tipo:'gasto',fecha:'2026-12-10',importe_minor:1900,moneda:'CUP',descripcion:'Pago actual',cuenta_id:'account-cash',categoria_id:s.recurrentes[0].categoria_id,naturaleza:'esencial',estado:'vigente'}
+ );
+ let n=stage.linkExistingPayment(s,'r1','future-first','2026-12-03','2027-01-10');
+ n=stage.linkExistingPayment(n,'r1','current-second','2026-12-10','2026-12-10');
+ n=require('../finance-engine.js').cancelMovement(n,'current-second','Anulación de prueba');
+ assert.equal(n.recurrentes[0].proxima_fecha,'2026-12-10');
+ assert.deepEqual(stage.calculateOccurrences(n,'2026-12-01','2027-02-28').map(x=>x.fecha),['2026-12-10','2027-02-10']);
+});
+test('anular el pago anticipado mantiene el avance de la ocurrencia actual ya pagada',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-12-10',dia_mes:10})];
+ s.movimientos.push(
+  {id:'future-first',tipo:'gasto',fecha:'2026-12-03',importe_minor:1800,moneda:'CUP',descripcion:'Pago futuro',cuenta_id:'account-cash',categoria_id:s.recurrentes[0].categoria_id,naturaleza:'esencial',estado:'vigente'},
+  {id:'current-second',tipo:'gasto',fecha:'2026-12-10',importe_minor:1900,moneda:'CUP',descripcion:'Pago actual',cuenta_id:'account-cash',categoria_id:s.recurrentes[0].categoria_id,naturaleza:'esencial',estado:'vigente'}
+ );
+ let n=stage.linkExistingPayment(s,'r1','future-first','2026-12-03','2027-01-10');
+ n=stage.linkExistingPayment(n,'r1','current-second','2026-12-10','2026-12-10');
+ n=require('../finance-engine.js').cancelMovement(n,'future-first','Anulación de prueba');
+ assert.equal(n.recurrentes[0].proxima_fecha,'2027-01-10');
+ assert.deepEqual(stage.calculateOccurrences(n,'2026-12-01','2027-02-28').map(x=>x.fecha),['2027-01-10','2027-02-10']);
+});

@@ -318,12 +318,18 @@
     if (target.recurrente_id && target.proxima_fecha_previa) {
       const recurrent = (state.recurrentes || []).find(r => r.id === target.recurrente_id);
       const linkedPayments = (state.movimientos || []).filter(m => m.tipo === 'gasto' && m.recurrente_id === target.recurrente_id && m.proxima_fecha_previa);
-      const activePayments = linkedPayments.filter(m => m.id !== id && m.estado !== 'anulado');
-      const latest = activePayments[activePayments.length - 1];
-      const earliest = linkedPayments.slice().sort((a, b) => a.proxima_fecha_previa.localeCompare(b.proxima_fecha_previa))[0];
-      const restoredDate = latest && root.FinanzasStageDEngine
-        ? root.FinanzasStageDEngine.nextDate(recurrent, latest.proxima_fecha_cubierta || latest.proxima_fecha_previa)
-        : (earliest?.proxima_fecha_previa || target.proxima_fecha_previa);
+      const earliest = linkedPayments.map(m => m.proxima_fecha_previa).sort()[0] || target.proxima_fecha_previa;
+      const stateAfterCancellation = { ...state, movimientos: state.movimientos.map(m => m.id === id ? updated : m) };
+      let restoredDate = earliest;
+      let guard = 0;
+      while (recurrent && root.FinanzasStageDEngine && guard++ < 500) {
+        const covered = stateAfterCancellation.movimientos.some(m =>
+          m.tipo === 'gasto' && m.estado !== 'anulado' && m.recurrente_id === target.recurrente_id &&
+          (m.proxima_fecha_cubierta || m.fecha) === restoredDate
+        );
+        if (!covered) break;
+        restoredDate = root.FinanzasStageDEngine.nextDate(recurrent, restoredDate);
+      }
       recurrentes = (state.recurrentes || []).map(r => r.id === target.recurrente_id
         ? { ...r, proxima_fecha: restoredDate, actualizado_en: new Date().toISOString() } : r);
     }
