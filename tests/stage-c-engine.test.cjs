@@ -4,7 +4,7 @@ const stage=require('../stage-c-engine');
 const storage=require('../data-layer');
 const movement=require('../finance-engine');
 function config(){return {dias_cobro:{min:4,habitual:8,max:10},margen_pct:10,margen_prudente_pct:20,dias_prorroga:7,dias_laborales:[1,2,3,4,5],excepciones_laborales:[]};}
-function state(){return storage.baseState('2026-12-01');}
+function state(){const s=storage.baseState('2026-12-01');s.cuentas=[{id:'account-cash',nombre:'Efectivo',moneda:'CUP',tipo:'efectivo',operativa:true,saldo_inicial_minor:100000,fecha_saldo_inicial:'2026-12-01',estado:'activa'},{id:'account-eur',nombre:'Reserva EUR',moneda:'EUR',tipo:'divisas',operativa:false,saldo_inicial_minor:0,fecha_saldo_inicial:'2026-12-01',estado:'activa'}];return s;}
 test('la ventana de cobro usa el máximo del mes siguiente y cuenta ambos extremos',()=>{
  const p={inicio:'2026-11-08',mes_cobro:'2026-11',cierre:null};
  const result=stage.calculatePayWindow(p,'2026-12-01',config());
