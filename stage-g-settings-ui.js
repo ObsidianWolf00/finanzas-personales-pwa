@@ -117,7 +117,8 @@ function renderWizard(){
   const accounts=data.cuentas.filter(a=>a.moneda==='CUP'&&a.estado==='activa');
   body='<p>Marca las cuentas CUP desde las que normalmente realizas gastos. Las cuentas EUR y USD permanecen separadas y no se convierten.</p>'+
    accounts.map(a=>'<label class="checkline"><input type="checkbox" name="operational" value="'+esc(a.id)+'" '+(a.operativa?'checked':'')+'> '+esc(a.nombre)+'</label>').join('')+
-   '<p class="muted">Solo las cuentas CUP pueden ser operativas para el presupuesto.</p>';
+   '<p class="muted">Solo las cuentas CUP pueden ser operativas para el presupuesto.</p>'+
+   '<article class="goal-card"><h3>Añadir otra cuenta</h3><label>Nombre<input id="gNewAccountName" maxlength="60" placeholder="Ej. Cuenta de ahorro" /></label><div class="form-grid"><label>Moneda<select id="gNewAccountCurrency"><option value="CUP">CUP</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label><label class="checkline" id="gNewAccountOperationalWrap"><input id="gNewAccountOperational" type="checkbox"> Cuenta operativa CUP</label></div><button type="button" class="button button-outline" id="gAddAccount">Añadir cuenta</button><p id="gAddAccountError" class="error" role="alert"></p></article>';
  }else if(step===2){
   if(isFreshInstallation()){
    body='<p>Introduce cuánto dinero tienes actualmente en cada cuenta. Como todavía no hay movimientos registrados, estos importes se guardarán como saldos iniciales, no como ingresos ni ajustes de conciliación.</p>'+
@@ -144,9 +145,19 @@ function renderWizard(){
   const value=data.config.gasto_esencial_mensual_manual_minor;
   body='<p>El fondo de emergencia usa el gasto esencial mensual para calcular sus hitos de 1, 3 y 6 meses. Si no introduces un valor, se calculará a partir de los recurrentes esenciales activos.</p><label>Gasto esencial mensual manual (CUP)<input name="essential" type="number" min="0" step="0.01" value="'+(value==null?'':(value/100).toFixed(2))+'" placeholder="Dejar vacío para calcularlo"></label>';
  }
- host.innerHTML='<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 6</div><h2>'+['','Cuentas operativas','Conciliar saldos','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div><form id="gWizardForm">'+body+'</form><p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===6?'Finalizar':'Continuar')+'</button></div></div>';
+ host.innerHTML='<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 6</div><h2>'+['','Cuentas operativas',isFreshInstallation()?'Saldos iniciales':'Conciliar saldos','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div><form id="gWizardForm">'+body+'</form><p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===6?'Finalizar':'Continuar')+'</button></div></div>';
  $('gWizardExit').onclick=()=>{setWizard(step);root.goto?.('configuracion')};
  $('gWizardAccounts')?.addEventListener('click',()=>{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')});
+ $('gAddAccount')?.addEventListener('click',()=>{
+  const name=$('gNewAccountName').value.trim(),currency=$('gNewAccountCurrency').value;
+  const error=$('gAddAccountError');error.textContent='';
+  if(!name||name.length>60){error.textContent='El nombre debe tener entre 1 y 60 caracteres.';return}
+  if(data.cuentas.some(a=>a.estado!=='archivada'&&a.nombre.trim().toLocaleLowerCase('es')===name.toLocaleLowerCase('es'))){error.textContent='Ya existe una cuenta activa con ese nombre.';return}
+  const now=new Date().toISOString();
+  data={...data,cuentas:[...data.cuentas,{id:crypto.randomUUID(),nombre:name,moneda,tipo:'otra',operativa:currency==='CUP'&&$('gNewAccountOperational').checked,saldo_inicial_minor:0,fecha_saldo_inicial:today(),estado:'activa',creado_en:now,actualizado_en:now}]};
+  save(data);renderWizard();toast('Cuenta añadida. Configura su saldo inicial en el paso siguiente.');
+ });
+ $('gNewAccountCurrency')?.addEventListener('change',ev=>{$('gNewAccountOperationalWrap').classList.toggle('hidden',ev.target.value!=='CUP')});
  $('gWizardAddRecurring')?.addEventListener('click',()=>root.openStageDRecurringFromAssistant?.(host,()=>renderWizard()));
  $('gWizardNext').onclick=()=>advanceWizard(host);
 }
