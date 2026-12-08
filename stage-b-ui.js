@@ -109,15 +109,19 @@
     const visibleObjectives=objectives.filter(a=>{
       const balance=b.asignaciones[a.id]||0,reached=a.meta_minor>0&&balance>=a.meta_minor;
       if(goalStatusFilter==='pausados')return a.estado==='pausada';
-      if(goalStatusFilter==='cumplidos')return a.estado==='cumplida'||reached;
-      return a.estado==='activa';
+      if(goalStatusFilter==='cumplidos')return a.estado==='cumplida'||(reached&&a.estado==='activa');
+      if(goalStatusFilter==='archivados')return false;
+      return a.estado==='activa'&&!reached;
     });
     $('goalList').innerHTML=visibleObjectives.length?visibleObjectives.map(renderGoalCard).join(''):'<div class="empty">No hay objetivos en este filtro.</div>';
+    const archiveSection=$('archivedGoalList')?.closest('.goal-archive-section');
+    if(archiveSection)archiveSection.classList.toggle('hidden',goalStatusFilter!=='archivados');
     $('archivedGoalList').innerHTML=archivedObjectives.length?archivedObjectives.map(a=>{
       const linked=data.movimientos.filter(m=>m.asignacion_id===a.id).sort((x,y)=>y.fecha.localeCompare(x.fecha));
       const history=linked.length?linked.map(m=>'<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+esc(typeNames[m.tipo]||m.tipo)+' · '+esc(m.estado||'vigente')+'</small></div><div class="amount">'+money(m.importe_minor||0,m.moneda||a.moneda)+'</div></div>').join(''):'<div class="empty">Este objetivo no tuvo movimientos vinculados.</div>';
-      return '<details class="goal-archive"><summary><span><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · Archivado · '+linked.length+' movimientos</small></span><span>Consultar</span></summary><div class="goal-archive-body"><div class="goal-meta"><span>Meta registrada</span><b>'+(a.meta_minor?money(a.meta_minor,a.moneda):'Sin meta')+'</b></div>'+history+'</div></details>';
-    }).join(''):'<div class="empty">Todavía no hay objetivos archivados.</div>';
+      const archivedLabel=a.estado==='archivada'?'Archivado':'Cancelado';
+      return '<details class="goal-archive"><summary><span><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · '+archivedLabel+' · '+linked.length+' movimientos</small></span><span>Consultar</span></summary><div class="goal-archive-body"><div class="goal-meta"><span>Estado</span><b>'+archivedLabel+'</b></div><div class="goal-meta"><span>Meta registrada</span><b>'+(a.meta_minor?money(a.meta_minor,a.moneda):'Sin meta')+'</b></div>'+history+'</div></details>';
+    }).join(''):'<div class="empty">Todavía no hay objetivos archivados o cancelados.</div>';
     renderMovementFilters();
     const movements = data.movimientos.map((m,index)=>({...m,_displayOrder:index})).sort((a,z)=>z.fecha.localeCompare(a.fecha)||z._displayOrder-a._displayOrder);
     const visibleMovements=movements.filter(m=>{
