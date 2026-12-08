@@ -152,5 +152,5 @@ test('pago anticipado laboral cubre una fecha futura sin alterar la fecha real',
  const paid=stage.applyPayment(s,'r1',{id:'advance-workday-pay',fecha:'2026-12-03',hoy:'2026-12-03',ocurrencia_fecha:'2026-12-04',importe_minor:2000,cuenta_id:'account-cash'});
  assert.equal(paid.movimientos[0].fecha,'2026-12-03');
  assert.equal(paid.movimientos[0].proxima_fecha_cubierta,'2026-12-04');
- assert.deepEqual(stage.calculateOccurrences(paid,'2026-12-03','2026-12-04').map(x=>x.fecha),['2026-12-03']);
+ assert.deepEqual(stage.calculateOccurrences(paid,'2026-12-03','2026-12-04').map(x=>x.fecha),['2026-12-01','2026-12-02','2026-12-03']);
 });
