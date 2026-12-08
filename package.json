@@ -1,12 +1,12 @@
 {
   "name": "finanzas-personales-android",
-  "version": "0.2.0-alpha.31",
+  "version": "0.2.0-alpha.32",
   "private": true,
   "description": "Empaquetado Android de la PWA Finanzas personales",
   "scripts": {
     "build": "node scripts/prepare-web.mjs",
     "android:sync": "cap sync android",
-    "test": "node --check app.js && node --check data-layer.js && node --check finance-engine.js && node --check stage-b-ui.js && node --check stage-c-engine.js && node --check stage-c-ui.js && node --check stage-d-engine.js && node --check stage-d-ui.js && node --check stage-d-debt-engine.js && node --check stage-d-debt-ui.js && node --check stage-e-engine.js && node --check stage-f-engine.js && node --check stage-f-ui.js && node --check stage-e-ui.js && node --check stage-g-ui.js && node --test"
+    "test": "node --check app.js && node --check data-layer.js && node --check finance-engine.js && node --check stage-b-ui.js && node --check stage-c-engine.js && node --check stage-c-ui.js && node --check stage-d-engine.js && node --check stage-d-ui.js && node --check stage-d-debt-engine.js && node --check stage-d-debt-ui.js && node --check stage-e-engine.js && node --check stage-f-engine.js && node --check stage-f-ui.js && node --check stage-e-ui.js && node --check stage-g-ui.js && node --check stage-g-category-engine.js && node --check stage-g-category-ui.js && node --test"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",

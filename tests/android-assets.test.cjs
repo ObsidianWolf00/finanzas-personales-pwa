@@ -18,6 +18,8 @@ test('el empaquetado Android incluye todos los scripts locales declarados en ind
   }
   assert.ok(copiedFiles.has('stage-f-engine.js'));
   assert.ok(copiedFiles.has('stage-f-ui.js'));
+  assert.ok(copiedFiles.has('stage-g-category-engine.js'));
+  assert.ok(copiedFiles.has('stage-g-category-ui.js'));
 });
 
 
@@ -54,4 +56,12 @@ test('formularios de usar y cancelar objetivo sustituyen los prompts',()=>{
  assert.match(ui,/openGoalUseDialog\(goal,balance\)/);assert.match(ui,/openGoalCancelDialog\(goal,balance\)/);
  assert.match(html,/id="goalUseForm"/);assert.match(html,/id="goalCancelForm"/);
  assert.doesNotMatch(ui,/prompt\('Importe que vas a utilizar/);assert.doesNotMatch(ui,/prompt\('El objetivo tiene/);
+});
+
+
+test('la gestión de categorías está disponible desde Más y se incluye en Android',()=>{
+ const html=readFileSync('index.html','utf8'),prepare=readFileSync('scripts/prepare-web.mjs','utf8');
+ assert.match(html,/data-goto="categorias"/);assert.match(html,/id="stageGCategories"/);
+ assert.match(html,/stage-g-category-engine\.js/);assert.match(html,/stage-g-category-ui\.js/);
+ assert.match(prepare,/'stage-g-category-engine\.js'/);assert.match(prepare,/'stage-g-category-ui\.js'/);
 });

@@ -21,6 +21,8 @@ on:
       - 'stage-f-engine.js'
       - 'stage-f-ui.js'
       - 'stage-g-ui.js'
+      - 'stage-g-category-engine.js'
+      - 'stage-g-category-ui.js'
       - 'sw.js'
       - 'tests/**'
       - 'DECISIONES.md'
@@ -230,9 +232,9 @@ jobs:
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
           # Android exige un versionCode superior al de cualquier APK instalada.
-          # La APK alpha.30 utiliza versionCode 38; esta compilación pasa a 39.
-          previous_version_code = 38
-          version_code = 39
+          # La APK alpha.31 utiliza versionCode 39; esta compilación pasa a 40.
+          previous_version_code = 39
+          version_code = 40
           if version_code <= previous_version_code:
               raise SystemExit(
                   f"versionCode debe ser mayor que {previous_version_code}; "
@@ -294,6 +296,8 @@ jobs:
           required = {
               "assets/public/stage-f-engine.js",
               "assets/public/stage-f-ui.js",
+              "assets/public/stage-g-category-engine.js",
+              "assets/public/stage-g-category-ui.js",
           }
           with ZipFile(apk) as archive:
               available = set(archive.namelist())
