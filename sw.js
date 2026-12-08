@@ -1,4 +1,4 @@
-const CACHE='finanzas-pwa-v25';
+const CACHE='finanzas-pwa-v26';
 const FILES=['./','./index.html','./styles.css','./app.js','./data-layer.js','./finance-engine.js','./stage-b-ui.js','./stage-c-engine.js','./stage-c-ui.js','./stage-d-engine.js','./stage-d-ui.js','./stage-d-debt-engine.js','./stage-d-debt-ui.js','./stage-e-engine.js','./stage-e-ui.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./seed-data.json','./stage-g-ui.js','./stage-g-category-engine.js','./stage-g-category-ui.js','./stage-g-settings-ui.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
