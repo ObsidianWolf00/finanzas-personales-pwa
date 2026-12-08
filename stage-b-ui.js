@@ -615,6 +615,7 @@
       }
     });
   }
+  window.showStageBMovementDetail=function(id){const m=data?.movimientos?.find(x=>x.id===id);if(m)openMovementDetail(m)};
   function openMovementDetail(m){
     let dlg=document.getElementById('v2MovementDetail');
     if(!dlg){
