@@ -1,5 +1,5 @@
 name: Build Android APK
-# Etapa E incluye reparto a demanda, capacidad mensual, evaluación de recurrentes y ajustes manuales.
+# Alpha.35: incluye mejoras de tema, asistente de cuentas/saldos iniciales y recurrentes.
 
 on:
   workflow_dispatch:
