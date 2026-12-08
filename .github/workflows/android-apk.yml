@@ -23,6 +23,7 @@ on:
       - 'stage-g-ui.js'
       - 'stage-g-category-engine.js'
       - 'stage-g-category-ui.js'
+      - 'stage-g-settings-ui.js'
       - 'sw.js'
       - 'tests/**'
       - 'DECISIONES.md'
@@ -232,8 +233,8 @@ jobs:
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
           # Android exige un versionCode superior al de cualquier APK instalada.
-          # La APK alpha.32 utiliza versionCode 40; esta compilación pasa a 41.
-          previous_version_code = 40
+          # La APK alpha.33 utiliza versionCode 41; esta compilación pasa a 42.
+          previous_version_code = 42
           version_code = 41
           if version_code <= previous_version_code:
               raise SystemExit(
