@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),E=()=>root.FinanzasStageGCategoryEngine;
 let state=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function notify(message){if(root.showToast)root.showToast(message);else if(root.alert)root.alert(message)}
-function persist(){try{root.FinanzasStorageV2.saveState(state)}catch(error){state=root.FinanzasStorageV2.readCurrent();render();throw error}render()}
+function persist(){try{root.FinanzasStorageV2.saveState(state)}catch(error){state=root.FinanzasStorageV2.readCurrent();render();throw error}render();root.refreshStageB?.();root.refreshStageGAlerts?.()}
 function render(){
  const host=$('stageGCategories');if(!host)return;
  try{
