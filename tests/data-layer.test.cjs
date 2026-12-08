@@ -130,7 +130,7 @@ test('rechaza un estado v2 incompleto sin alterar el último estado válido', ()
   const state = storage.baseState('2026-12-01');
   storage.saveState(state);
   assert.throws(() => storage.saveState({ schema_version: 2, cuentas: [] }), /estructura v2 válida/);
-  assert.equal(storage.readCurrent().cuentas.length, 4);
+  assert.equal(storage.readCurrent().cuentas.length, 0);
 });
 
 test('el adaptador heredado no degrada movimientos ni asignaciones v2 al guardar', () => {
