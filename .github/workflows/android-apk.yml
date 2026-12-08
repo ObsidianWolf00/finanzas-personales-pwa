@@ -4,7 +4,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/v0.2.0-etapa-a-datos-migracion', 'feature/v0.2.0-navegacion-diaria', 'feature/v0.2.0-etapa-c-cobro-periodo-calendario', 'feature/v0.2.0-etapa-d-recurrentes-deudas', 'feature/v0.2.0-etapa-e-planificador-inicio', 'feature/v0.2.0-etapa-f-reservas-reparto']
+    branches: [main, 'feature/v0.2.0-etapa-a-datos-migracion', 'feature/v0.2.0-navegacion-diaria', 'feature/v0.2.0-etapa-c-cobro-periodo-calendario', 'feature/v0.2.0-etapa-d-recurrentes-deudas', 'feature/v0.2.0-etapa-e-planificador-inicio', 'feature/v0.2.0-etapa-f-reservas-reparto', 'feature/v0.2.0-etapa-g-alertas-configuracion']
     paths:
       - 'app.js'
       - 'data-layer.js'
@@ -20,6 +20,7 @@ on:
       - 'stage-e-ui.js'
       - 'stage-f-engine.js'
       - 'stage-f-ui.js'
+      - 'stage-g-ui.js'
       - 'sw.js'
       - 'tests/**'
       - 'DECISIONES.md'
@@ -229,8 +230,8 @@ jobs:
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
           # Android exige un versionCode superior al de cualquier APK instalada.
-          # La APK alpha.29 utiliza versionCode 37; esta compilación pasa a 38.
-          previous_version_code = 37
+          # La APK alpha.30 utiliza versionCode 38; esta compilación pasa a 39.
+          previous_version_code = 39
           version_code = 38
           if version_code <= previous_version_code:
               raise SystemExit(

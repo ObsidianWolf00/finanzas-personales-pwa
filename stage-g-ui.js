@@ -1,0 +1,36 @@
+(function(root){
+'use strict';
+const $=id=>document.getElementById(id);
+const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const labels={critica:'Crítica',advertencia:'Advertencia',informativa:'Información'};
+const order={critica:0,advertencia:1,informativa:2};
+let filter='todas';
+function destination(alert){
+ const code=alert.codigo||'';
+ if(code.includes('deuda'))root.goto?.('deudas');
+ else if(code.includes('recurrente'))root.goto?.('recurrentes');
+ else if(code.includes('fondo')||code.includes('reserva')||code.includes('objetivo'))root.goto?.('objetivos');
+ else if(code==='periodo_no_configurado')root.goto?.('calendario');
+ else root.goto?.('plan');
+}
+function render(){
+ const host=$('stageGAlerts');if(!host)return;
+ try{
+  const state=root.FinanzasStorageV2.readCurrent();
+  if(!state){host.innerHTML='<div class="empty">No hay datos financieros disponibles.</div>';return;}
+  const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+  const plan=root.FinanzasStageEEngine.calculatePlan(state,today());
+  const alerts=(plan.alertas||[]).slice().sort((a,b)=>(order[a.nivel]??9)-(order[b.nivel]??9));
+  const counts={critica:0,advertencia:0,informativa:0};
+  alerts.forEach(a=>{if(counts[a.nivel]!==undefined)counts[a.nivel]++});
+  const visible=alerts.filter(a=>filter==='todas'||a.nivel===filter);
+  const tabs=[['todas','Todas ('+alerts.length+')'],['critica','Críticas ('+counts.critica+')'],['advertencia','Advertencias ('+counts.advertencia+')'],['informativa','Informativas ('+counts.informativa+')']];
+  const cards=visible.map((a,i)=>'<article class="note-card '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'"><div class="section-head"><strong>'+escapeHtml(labels[a.nivel]||'Aviso')+'</strong></div><p>'+escapeHtml(a.mensaje)+'</p>'+(a.importe_minor!=null?'<p class="muted">Importe relacionado: '+(a.importe_minor/100).toFixed(2)+' CUP</p>':'')+'<button type="button" class="button button-outline" data-alert-index="'+alerts.indexOf(a)+'">Ver sección relacionada</button></article>').join('');
+  host.innerHTML='<div class="stat-grid"><article class="stat"><span>Críticas</span><strong>'+counts.critica+'</strong></article><article class="stat"><span>Advertencias</span><strong>'+counts.advertencia+'</strong></article><article class="stat"><span>Informativas</span><strong>'+counts.informativa+'</strong></article></div><div class="e-tabs">'+tabs.map(([v,l])=>'<button type="button" class="e-tab '+(filter===v?'active':'')+'" data-alert-filter="'+v+'">'+l+'</button>').join('')+'</div>'+(cards||'<div class="panel"><div class="empty">No hay alertas en esta categoría.</div></div>');
+  host.querySelectorAll('[data-alert-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.alertFilter;render()});
+  host.querySelectorAll('[data-alert-index]').forEach(b=>b.onclick=()=>destination(alerts[Number(b.dataset.alertIndex)]));
+ }catch(error){console.error('No se pudo actualizar el centro de alertas:',error);host.innerHTML='<div class="note-card"><strong>No se pudieron calcular las alertas</strong><p>'+escapeHtml(error.message)+'</p></div>';}
+}
+root.initStageGAlerts=render;
+root.refreshStageGAlerts=render;
+})(window);
