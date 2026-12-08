@@ -11,6 +11,7 @@ function destination(alert){
  else if(code.includes('recurrente'))root.goto?.('recurrentes');
  else if(code.includes('fondo')||code.includes('reserva')||code.includes('objetivo'))root.goto?.('objetivos');
  else if(code==='periodo_no_configurado')root.goto?.('calendario');
+ else if(code==='copia_desactualizada')root.goto?.('ajustes');
  else root.goto?.('plan');
 }
 function render(){
@@ -20,7 +21,14 @@ function render(){
   if(!state){host.innerHTML='<div class="empty">No hay datos financieros disponibles.</div>';return;}
   const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
   const plan=root.FinanzasStageEEngine.calculatePlan(state,today());
-  const alerts=(plan.alertas||[]).slice().sort((a,b)=>(order[a.nivel]??9)-(order[b.nivel]??9));
+  const alerts=(plan.alertas||[]).slice();
+  const reminderDays=Number(state.config?.recordatorio_copia_dias??14);
+  const backupDate=state.metadatos?.ultima_exportacion||state.metadatos?.creado_en||state.metadatos?.migrado_en;
+  if(backupDate&&Number.isInteger(reminderDays)&&reminderDays>0){
+   const elapsed=Math.floor((Date.now()-new Date(backupDate).getTime())/86400000);
+   if(Number.isFinite(elapsed)&&elapsed>=reminderDays)alerts.push({codigo:'copia_desactualizada',nivel:'informativa',mensaje:'Han pasado '+elapsed+' días desde la última copia registrada. Exporta una copia reciente para proteger tus datos.'});
+  }
+  alerts.sort((a,b)=>(order[a.nivel]??9)-(order[b.nivel]??9));
   const counts={critica:0,advertencia:0,informativa:0};
   alerts.forEach(a=>{if(counts[a.nivel]!==undefined)counts[a.nivel]++});
   const visible=alerts.filter(a=>filter==='todas'||a.nivel===filter);
