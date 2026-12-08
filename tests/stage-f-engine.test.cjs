@@ -128,3 +128,25 @@ test('un uso parcial conserva el estado cumplido cuando ya se alcanzó la meta',
  assert.equal(stageF.balanceOf(result.state,'goal-trip'),30000);
  assert.equal(result.state.asignaciones.find(x=>x.id==='goal-trip').estado,'cumplida');
 });
+
+test('registra acontecimientos de ciclo de vida sin crear movimientos financieros',()=>{
+ const s=fixture(),paused=stageF.setGoalStatus(s,'goal-trip','pausada');
+ assert.equal(paused.asignaciones.find(x=>x.id==='goal-trip').historial_estado.at(-1).tipo,'pausado');
+ const resumed=stageF.setGoalStatus(paused,'goal-trip','activa');
+ assert.equal(resumed.asignaciones.find(x=>x.id==='goal-trip').historial_estado.at(-1).tipo,'reanudad');
+ assert.equal(resumed.movimientos.length,s.movimientos.length);
+});
+test('archivar conserva el motivo de cancelación como procedencia',()=>{
+ const cancelled=stageF.cancelGoal(fixture(),'goal-trip','liberar',{fecha:'2026-12-01'}).state;
+ const archived=stageF.archiveGoal(cancelled,'goal-trip'),goal=archived.asignaciones.find(x=>x.id==='goal-trip');
+ assert.equal(goal.archive_reason,'cancelled');
+ assert.equal(goal.historial_estado.at(-1).tipo,'archivado');
+});
+test('archivar un objetivo cumplido exige que la reserva se haya utilizado',()=>{
+ let s=stageF.updateGoal(fixture(),'goal-trip',{meta_minor:40000});
+ assert.throws(()=>stageF.archiveGoal(s,'goal-trip'),/utiliza su reserva/);
+ s=stageF.useGoalForPurpose(s,'goal-trip',{fecha:'2026-12-01',importe_minor:40000}).state;
+ const archived=stageF.archiveGoal(s,'goal-trip'),goal=archived.asignaciones.find(x=>x.id==='goal-trip');
+ assert.equal(goal.archive_reason,'completed_used');
+ assert.equal(goal.ultimo_uso.importe_minor,40000);
+});
