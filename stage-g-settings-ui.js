@@ -1,0 +1,181 @@
+/* Etapa G — Configuración centralizada y asistente de primer uso.
+ * La persistencia y los cálculos siguen delegados a los motores existentes.
+ */
+(function(root){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const money=n=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' CUP';
+const DEFAULTS={dias_cobro:{min:4,habitual:8,max:10},margen_pct:10,margen_prudente_pct:20,dias_prorroga:7,pesos_reparto:{flexible:50,fondo:20,deudas:10,objetivos:10,largo_plazo:10,libre:0},flexible_minimo_pct:40,gasto_esencial_mensual_manual_minor:null,ingreso_conservador_manual_minor:null,recordatorio_copia_dias:14,tema:'sistema'};
+const WEIGHTS=[['flexible','Flexible'],['fondo','Fondo de emergencia'],['deudas','Deudas'],['objetivos','Objetivos'],['largo_plazo','Ahorro a largo plazo'],['libre','Ahorro libre']];
+const TEMPLATES=[
+ {key:'lunch',name:'Almuerzo en el trabajo',amount:20,frequency:'laboral',nature:'esencial',status:'activo',category:'Alimentación',notes:'Un ticket diario en el trabajo'},
+ {key:'second-lunch',name:'Segundo ticket de almuerzo',amount:20,frequency:'laboral',nature:'discrecional',status:'previsto',category:'Alimentación',notes:'Mejora opcional'},
+ {key:'data',name:'Paquete de datos',amount:324,frequency:'cada_n_dias',days:15,nature:'importante',status:'activo',category:'Comunicaciones',notes:'Precio original 360 CUP con descuento; frecuencia editable'},
+ {key:'gym',name:'Gimnasio',amount:2000,frequency:'mensual',nature:'importante',status:'previsto',category:'Salud y bienestar',notes:'Evaluar sostenibilidad antes de activarlo'},
+ {key:'peanuts',name:'Maní',amount:230,frequency:'laboral',nature:'discrecional',status:'previsto',category:'Alimentación',notes:'Disponibilidad variable; no asumir que siempre habrá'}
+];
+let data=null,step=1,returnTo='configuracion';
+function toast(s){if(root.showToast)root.showToast(s);else console.info(s)}
+function read(){data=root.FinanzasStorageV2.readCurrent();return data}
+function save(next=data){
+ root.FinanzasStorageV2.saveState(next);data=root.FinanzasStorageV2.readCurrent();
+ root.refreshStageB?.();root.refreshStageC?.();root.refreshStageD?.();root.refreshStageE?.();root.refreshStageDDebt?.();root.refreshStageFReports?.();root.refreshStageGAlerts?.();root.refreshStageGCategories?.();
+ applyTheme();return data;
+}
+function applyTheme(){
+ const theme=data?.config?.tema||'sistema';
+ document.documentElement.dataset.theme=theme;
+}
+function validateSettings(config){
+ root.FinanzasStageCEngine.validateConfig(config);
+ const weights=config.pesos_reparto||{};
+ const values=WEIGHTS.map(([key])=>weights[key]);
+ if(values.some(v=>!Number.isSafeInteger(v)||v<0||v>100))throw new Error('Cada peso del reparto debe ser un entero entre 0 y 100.');
+ if(values.reduce((a,b)=>a+b,0)!==100)throw new Error('Los seis pesos del reparto deben sumar exactamente 100 %.');
+ if(!Number.isInteger(config.flexible_minimo_pct)||config.flexible_minimo_pct<0||config.flexible_minimo_pct>100)throw new Error('El mínimo flexible debe estar entre 0 y 100 %.');
+ for(const key of ['gasto_esencial_mensual_manual_minor','ingreso_conservador_manual_minor']){
+  const v=config[key];if(v!==null&&(!Number.isSafeInteger(v)||v<0))throw new Error('Los datos manuales deben ser importes CUP válidos o quedar vacíos.');
+ }
+ if(!Number.isInteger(config.recordatorio_copia_dias)||config.recordatorio_copia_dias<1||config.recordatorio_copia_dias>365)throw new Error('El recordatorio de copia debe estar entre 1 y 365 días.');
+ if(!['sistema','claro','oscuro'].includes(config.tema))throw new Error('Selecciona un tema válido.');
+ return true;
+}
+function defaults(){return {...data.config,...DEFAULTS,dias_cobro:{...DEFAULTS.dias_cobro},pesos_reparto:{...DEFAULTS.pesos_reparto},dias_laborales:[...(data.config.dias_laborales||[1,2,3,4,5])],excepciones_laborales:[...(data.config.excepciones_laborales||[])]}}
+function renderSettings(){
+ const host=$('stageGSettings');if(!host||!data)return;
+ const c=data.config,w=c.pesos_reparto||DEFAULTS.pesos_reparto;
+ host.innerHTML=
+ '<form id="gSettingsForm">'+
+ '<article class="panel"><h3>Cobro</h3><p class="muted">Define el intervalo habitual. El ingreso solo se suma al saldo cuando registras el importe realmente recibido.</p><div class="form-grid">'+
+ '<label>Día mínimo esperado<input name="payMin" type="number" min="1" max="31" value="'+c.dias_cobro.min+'" required></label>'+
+ '<label>Día habitual<input name="payUsual" type="number" min="1" max="31" value="'+c.dias_cobro.habitual+'" required></label>'+
+ '<label>Día máximo conservador<input name="payMax" type="number" min="1" max="31" value="'+c.dias_cobro.max+'" required></label>'+
+ '<label>Mes del período actual<input value="'+esc(root.FinanzasStageCEngine.currentPeriod(data)?.mes_cobro||'Sin período')+'" disabled></label></div></article>'+
+ '<article class="panel"><h3>Planificador</h3><p class="muted">El margen normal y el prudente se aplican al dinero comprometido. La prórroga se usa si se supera la fecha máxima sin registrar el cobro.</p><div class="form-grid">'+
+ '<label>Margen normal (%)<input name="margin" type="number" min="0" max="100" value="'+c.margen_pct+'" required></label>'+
+ '<label>Margen prudente (%)<input name="prudent" type="number" min="0" max="100" value="'+c.margen_prudente_pct+'" required></label>'+
+ '<label>Días de prórroga<input name="extension" type="number" min="1" max="31" value="'+c.dias_prorroga+'" required></label>'+
+ '<label>Gasto esencial mensual manual (CUP)<input name="essential" type="number" min="0" step="0.01" value="'+(c.gasto_esencial_mensual_manual_minor==null?'':(c.gasto_esencial_mensual_manual_minor/100).toFixed(2))+'" placeholder="Calcular desde recurrentes"></label>'+
+ '<label>Ingreso conservador manual (CUP)<input name="income" type="number" min="0" step="0.01" value="'+(c.ingreso_conservador_manual_minor==null?'':(c.ingreso_conservador_manual_minor/100).toFixed(2))+'" placeholder="Calcular desde cobros"></label></div></article>'+
+ '<article class="panel"><h3>Reparto</h3><p class="muted">Los pesos son preferencias para distribuir el remanente. El total debe sumar 100 %. No modifican dinero ni generan movimientos por sí solos.</p><div class="form-grid">'+
+ WEIGHTS.map(([key,label])=>'<label>'+label+' (%)<input name="weight_'+key+'" type="number" min="0" max="100" value="'+Number(w[key]??0)+'" required></label>').join('')+
+ '<label>Mínimo flexible (%)<input name="flexibleMin" type="number" min="0" max="100" value="'+Number(c.flexible_minimo_pct??40)+'" required></label></div><p id="gWeightTotal" class="muted" aria-live="polite">Total de pesos: '+WEIGHTS.reduce((s,[k])=>s+Number(w[k]||0),0)+' %</p></article>'+
+ '<article class="panel"><h3>Recordatorios</h3><label>Avisar para hacer copia cada<input name="backupDays" type="number" min="1" max="365" value="'+Number(c.recordatorio_copia_dias??14)+'" required> días</label><p class="muted">El recordatorio es local y no envía datos a ningún servicio.</p></article>'+
+ '<article class="panel"><h3>Apariencia</h3><label>Tema<select name="theme"><option value="sistema" '+(c.tema==='sistema'?'selected':'')+'>Seguir el sistema</option><option value="claro" '+(c.tema==='claro'?'selected':'')+'>Claro</option><option value="oscuro" '+(c.tema==='oscuro'?'selected':'')+'>Oscuro</option></select></label></article>'+
+ '<p id="gSettingsError" class="error" role="alert"></p><div class="button-row"><button class="button button-primary" type="submit">Guardar configuración</button><button class="button button-outline" type="button" id="gResetSettings">Restablecer valores iniciales</button></div></form>'+
+ '<article class="panel"><h3>Cuentas</h3><p class="muted">Las cuentas se administran desde Dinero. La configuración no modifica saldos ni crea cuentas.</p><button class="button button-outline" id="gOpenAccounts" type="button">Ir a Dinero → Cuentas</button></article>'+
+ '<article class="panel"><h3>Asistente de primer uso</h3><p class="muted">Puedes volver a revisar la configuración inicial sin borrar movimientos ni saldos.</p><button class="button button-outline" id="gRepeatAssistant" type="button">Repetir asistente de primer uso</button></article>';
+ const form=$('gSettingsForm');
+ const total=()=>{const n=WEIGHTS.reduce((s,[k])=>s+Number(form.elements['weight_'+k].value||0),0);$('gWeightTotal').textContent='Total de pesos: '+n+' %'+(n===100?' · Correcto':' · Debe sumar 100 %');$('gWeightTotal').classList.toggle('error',n!==100)};
+ WEIGHTS.forEach(([k])=>form.elements['weight_'+k].addEventListener('input',total));
+ form.onsubmit=ev=>{ev.preventDefault();const f=form.elements;try{
+  const minor=v=>String(v).trim()===''?null:Math.round(Number(v)*100);
+  const config={...data.config,dias_cobro:{min:Number(f.payMin.value),habitual:Number(f.payUsual.value),max:Number(f.payMax.value)},margen_pct:Number(f.margin.value),margen_prudente_pct:Number(f.prudent.value),dias_prorroga:Number(f.extension.value),gasto_esencial_mensual_manual_minor:minor(f.essential.value),ingreso_conservador_manual_minor:minor(f.income.value),pesos_reparto:Object.fromEntries(WEIGHTS.map(([k])=>[k,Number(f['weight_'+k].value)])),flexible_minimo_pct:Number(f.flexibleMin.value),recordatorio_copia_dias:Number(f.backupDays.value),tema:f.theme.value};
+  validateSettings(config);save({...data,config});renderSettings();toast('Configuración guardada.');
+ }catch(error){$('gSettingsError').textContent=error.message}};
+ $('gResetSettings').onclick=()=>{if(!root.confirm('Se restablecerán las preferencias de cobro, planificador, reparto, recordatorios y apariencia. No se modificarán cuentas, movimientos, deudas ni reservas.'))return;try{const config=defaults();validateSettings(config);save({...data,config});renderSettings();toast('Preferencias restablecidas.')}catch(e){$('gSettingsError').textContent=e.message}};
+ $('gOpenAccounts').onclick=()=>{root.goto?.('cuentas');root.showMoneyTab?.('cuentas')};
+ $('gRepeatAssistant').onclick=()=>startAssistant(true);
+}
+function setWizard(stepNo,completed=false){
+ const meta={...(data.metadatos||{}),asistente_primer_uso:{paso:stepNo,completado:completed,actualizado_en:new Date().toISOString()}};
+ save({...data,metadatos:meta});
+}
+function startAssistant(repeat=false){
+ read();if(!data)return;
+ const progress=data.metadatos?.asistente_primer_uso;
+ if(!repeat&&progress?.completado)return;
+ step=repeat?1:Math.max(1,Math.min(6,Number(progress?.paso||1)));
+ root.goto?.('asistente');renderWizard();
+}
+function categoryId(name){
+ const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
+ return data.categorias.find(c=>c.estado==='activa'&&normalize(c.nombre)===normalize(name))?.id;
+}
+function renderWizard(){
+ const host=$('stageGOnboarding');if(!host||!data)return;
+ const current=root.FinanzasStageCEngine.currentPeriod(data);
+ const progress=Math.round((step-1)/6*100);
+ let body='';
+ if(step===1){
+  const accounts=data.cuentas.filter(a=>a.moneda==='CUP'&&a.estado==='activa');
+  body='<p>Marca las cuentas CUP desde las que normalmente realizas gastos. Las cuentas EUR y USD permanecen separadas y no se convierten.</p>'+
+   accounts.map(a=>'<label class="checkline"><input type="checkbox" name="operational" value="'+esc(a.id)+'" '+(a.operativa?'checked':'')+'> '+esc(a.nombre)+'</label>').join('')+
+   '<p class="muted">Solo las cuentas CUP pueden ser operativas para el presupuesto.</p>';
+ }else if(step===2){
+  body='<p>Si los saldos de tus cuentas no coinciden con lo que tienes realmente, puedes conciliarlos ahora. La conciliación registra un ajuste trazable; no modifica ni borra movimientos anteriores.</p>'+
+   '<button type="button" class="button button-outline" id="gWizardAccounts">Ir a Dinero → Cuentas</button><p class="muted">Puedes volver al asistente desde Más → Configuración. Este paso es opcional.</p>';
+ }else if(step===3){
+  const latest=[...(data.movimientos||[])].filter(m=>m.tipo==='ingreso'&&m.moneda==='CUP'&&m.estado!=='anulado').sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
+  const suggested=latest?.fecha||data.metadatos?.periodo_inicial_pendiente?.fecha_candidata||today();
+  body=(current?'<p>Ya existe un período abierto desde <strong>'+esc(current.inicio)+'</strong>, correspondiente al mes <strong>'+esc(current.mes_cobro)+'</strong>. No se creará otro período.</p>':'<p>Indica cuándo recibiste el último cobro principal. Confirmar este período no registra un ingreso ni modifica tus saldos.</p>'+
+   '<div class="form-grid"><label>Fecha del último cobro<input name="payDate" type="date" value="'+esc(suggested)+'" required></label><label>Mes al que corresponde<input name="payMonth" type="month" value="'+esc(root.FinanzasStageCEngine.suggestPayMonth(suggested))+'" required></label></div>')+
+   '<div class="form-grid"><label>Día mínimo<input name="payMin" type="number" min="1" max="31" value="'+data.config.dias_cobro.min+'" required></label><label>Día habitual<input name="payUsual" type="number" min="1" max="31" value="'+data.config.dias_cobro.habitual+'" required></label><label>Día máximo<input name="payMax" type="number" min="1" max="31" value="'+data.config.dias_cobro.max+'" required></label></div>';
+ }else if(step===4){
+  const names=root.FinanzasStageCEngine.DAYS;
+  body='<p>Selecciona los días que normalmente trabajas. Podrás añadir vacaciones, feriados y excepciones después en Calendario laboral.</p><div class="form-grid">'+names.map((name,i)=>'<label class="checkline"><input type="checkbox" name="workday" value="'+(i+1)+'" '+(data.config.dias_laborales.includes(i+1)?'checked':'')+'> '+name[0].toUpperCase()+name.slice(1)+'</label>').join('')+'</div>';
+ }else if(step===5){
+  body='<p>Estas plantillas son ejemplos opcionales y editables. No se crea ningún gasto real: solo previsiones para el planificador. Selecciona las que quieras incorporar.</p>'+
+   TEMPLATES.map(t=>'<article class="goal-card"><label class="checkline"><input type="checkbox" name="template" value="'+t.key+'"> <strong>'+esc(t.name)+'</strong></label><div class="form-grid"><label>Importe (CUP)<input name="amount_'+t.key+'" type="number" min="0.01" step="0.01" value="'+t.amount+'"></label><label>Estado<select name="status_'+t.key+'"><option value="activo" '+(t.status==='activo'?'selected':'')+'>Activo</option><option value="previsto" '+(t.status==='previsto'?'selected':'')+'>Previsto</option></select></label></div><small class="muted">'+esc(t.frequency==='laboral'?'Cada día laboral':t.frequency==='cada_n_dias'?'Cada '+t.days+' días':'Mensual')+' · '+esc(t.nature)+' · '+esc(t.notes)+'</small></article>').join('');
+ }else{
+  const value=data.config.gasto_esencial_mensual_manual_minor;
+  body='<p>El fondo de emergencia usa el gasto esencial mensual para calcular sus hitos de 1, 3 y 6 meses. Si no introduces un valor, se calculará a partir de los recurrentes esenciales activos.</p><label>Gasto esencial mensual manual (CUP)<input name="essential" type="number" min="0" step="0.01" value="'+(value==null?'':(value/100).toFixed(2))+'" placeholder="Dejar vacío para calcularlo"></label>';
+ }
+ host.innerHTML='<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 6</div><h2>'+['','Cuentas operativas','Conciliar saldos','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div>'+body+'<p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===6?'Finalizar':'Continuar')+'</button></div></div>';
+ $('gWizardExit').onclick=()=>{setWizard(step);root.goto?.('configuracion')};
+ $('gWizardAccounts')?.addEventListener('click',()=>{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')});
+ $('gWizardNext').onclick=()=>advanceWizard(host);
+}
+function advanceWizard(host){
+ const f=host.querySelector('form')||host,err=$('gWizardError');
+ try{
+  if(step===1){
+   const selected=[...host.querySelectorAll('input[name="operational"]:checked')].map(x=>x.value);
+   if(!selected.length)throw new Error('Selecciona al menos una cuenta operativa CUP.');
+   data={...data,cuentas:data.cuentas.map(a=>a.moneda==='CUP'&&a.estado==='activa'?{...a,operativa:selected.includes(a.id)}:a)};
+  }else if(step===3){
+   const fd=new FormData(host),config={...data.config,dias_cobro:{min:Number(fd.get('payMin')),habitual:Number(fd.get('payUsual')),max:Number(fd.get('payMax'))}};
+   root.FinanzasStageCEngine.validateConfig(config);
+   data={...data,config};
+   if(!root.FinanzasStageCEngine.currentPeriod(data)){
+    const date=fd.get('payDate'),month=fd.get('payMonth');
+    data=root.FinanzasStageCEngine.initializePeriod(data,{inicio:date,mes_cobro:month,hoy:today()});
+   }
+  }else if(step===4){
+   const days=[...host.querySelectorAll('input[name="workday"]:checked')].map(x=>Number(x.value));
+   if(!days.length)throw new Error('Selecciona al menos un día laboral.');
+   const config={...data.config,dias_laborales:days};root.FinanzasStageCEngine.validateConfig(config);data={...data,config};
+  }else if(step===5){
+   const selected=[...host.querySelectorAll('input[name="template"]:checked')].map(x=>x.value);
+   for(const key of selected){
+    const t=TEMPLATES.find(x=>x.key===key),category=categoryId(t.category);
+    if(!category)throw new Error('No se encontró la categoría activa «'+t.category+'».');
+    const amount=Number(host.querySelector('[name="amount_'+key+'"]').value);
+    if(!Number.isFinite(amount)||amount<=0)throw new Error('El importe de «'+t.name+'» debe ser mayor que cero.');
+    const status=host.querySelector('[name="status_'+key+'"]').value;
+    const recurring={id:crypto.randomUUID(),nombre:t.name,importe_minor:Math.round(amount*100),moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:today(),n_dias:t.days||15,dia_semana:1,dia_mes:Number(today().slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
+    data=root.FinanzasStageDEngine.saveRecurring(data,recurring);
+   }
+  }else if(step===6){
+   const raw=host.querySelector('[name="essential"]').value.trim();
+   const amount=raw===''?null:Number(raw);
+   if(amount!==null&&(!Number.isFinite(amount)||amount<0))throw new Error('Introduce un importe CUP válido o deja el campo vacío.');
+   data={...data,config:{...data.config,gasto_esencial_mensual_manual_minor:amount===null?null:Math.round(amount*100)}};
+  }
+  if(step<6){step++;setWizard(step);renderWizard()}else{
+   data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:6,completado:true,actualizado_en:new Date().toISOString()}}};
+   save(data);root.goto?.('inicio');toast('Configuración inicial completada.');
+  }
+  if(step!==6||!data.metadatos?.asistente_primer_uso?.completado)save(data);
+ }catch(error){err.textContent=error.message}
+}
+function init(){
+ read();if(!data)return;applyTheme();renderSettings();
+ const progress=data.metadatos?.asistente_primer_uso;
+ if(!progress?.completado&&!root.FinanzasStageCEngine.currentPeriod(data))startAssistant(false);
+}
+function refresh(){read();if(!data)return;applyTheme();if($('view-configuracion')&&!$('view-configuracion').classList.contains('hidden'))renderSettings();if($('view-asistente')&&!$('view-asistente').classList.contains('hidden'))renderWizard()}
+root.initStageGSettings=init;root.refreshStageGSettings=refresh;root.startStageGAssistant=()=>startAssistant(true);
+})(typeof window!=='undefined'?window:globalThis);
