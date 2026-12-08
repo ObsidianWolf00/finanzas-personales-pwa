@@ -2,6 +2,8 @@
   'use strict';
   const $ = id => document.getElementById(id);
   let data = null;
+  let goalStatusFilter = 'activos';
+  const movementFilters = { search:'', type:'all', currency:'all', account:'all', category:'all', nature:'all', status:'all' };
   let dialog = null;
   const currencyNames = { CUP: 'CUP', EUR: 'EUR', USD: 'USD' };
   const typeNames = {
@@ -63,29 +65,123 @@
     $('v2AccountList').innerHTML = activeAccounts().map(a =>
       '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · '+(a.operativa?'Operativa':'No operativa')+'</small></div><div class="amount">'+money(b.cuentas[a.id] || 0,a.moneda)+'</div></div>'
     ).join('') || '<div class="empty">No hay cuentas activas.</div>';
-    $('v2AllocationList').innerHTML = activeAllocations().map(a => {
+    $('v2AllocationList').innerHTML = activeAllocations().filter(a=>a.tipo!=='objetivo').map(a => {
       const balance = b.asignaciones[a.id] || 0;
       const goal = a.meta_minor ? ' · Meta '+money(a.meta_minor,a.moneda) : '';
-      return '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(a.tipo.replaceAll('_',' '))+' · '+a.moneda+goal+'</small></div><div class="amount">'+money(balance,a.moneda)+'</div></div>';
-    }).join('') || '<div class="empty">No hay asignaciones.</div>';
-    const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&!['cancelada','archivada'].includes(a.estado));
-    $('goalList').innerHTML=objectives.length?objectives.map(a=>{
-      const balance=b.asignaciones[a.id]||0;
-      const pending=(a.legacy_saved_pending_minor||0)>0&&!a.legacy_saved_confirmed;
       const pct=a.meta_minor?Math.min(100,100*balance/a.meta_minor):0;
-      return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+ (a.meta_minor?Math.round(pct)+'%':'Sin meta') +'</span></div>'+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' asignados</span>'+(a.meta_minor?'<span>Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+'</article>';
-    }).join(''):'<div class="empty">Aún no has creado objetivos personales.</div>';
-    const movements = [...data.movimientos].sort((a,z)=>z.fecha.localeCompare(a.fecha));
-    $('v2MovementList').innerHTML = movements.length ? movements.map(m => {
+      const progress=a.tipo==='objetivo'&&a.meta_minor>0?'<div class="progress"><span style="width:'+pct+'%"></span></div><small class="muted">'+Math.floor(pct)+' % · '+money(balance,a.moneda)+' / '+money(a.meta_minor,a.moneda)+'</small>':'';
+      const typeLabels={fondo_emergencia:'Fondo de emergencia',ahorro_largo_plazo:'Ahorro a largo plazo',ahorro_libre:'Ahorro libre',objetivo:'Objetivo'};
+      let emergencyProgress='';
+      if(a.tipo==='fondo_emergencia'&&a.moneda==='CUP'&&window.FinanzasStageEEngine){
+        const fund=window.FinanzasStageEEngine.emergencyFund(data,b);
+        if(fund.datos_insuficientes){
+          emergencyProgress='<p class="muted">Define el gasto esencial mensual en Plan para calcular los hitos de 1, 3 y 6 meses.</p>';
+        }else if(fund.completo){
+          emergencyProgress='<div class="emergency-milestones"><small class="muted">Fondo completo · 6 meses de gasto esencial</small><div class="goal-meta"><span>Meta final alcanzada</span><b>'+money(balance,'CUP')+'</b></div><div class="progress"><span style="width:100%"></span></div><p class="muted">No se recomiendan más aportaciones al fondo de emergencia.</p></div>';
+        }else{
+          const target=fund.hito_vigente_minor,months=fund.hito_meses,pctMilestone=target>0?Math.min(100,100*balance/target):0;
+          emergencyProgress='<div class="emergency-milestones"><small class="muted">Progreso hacia el siguiente hito · gasto esencial mensual '+money(fund.gasto_esencial_mensual_minor,'CUP')+'</small><div class="goal-meta"><span>Hito actual: '+months+' '+(months===1?'mes':'meses')+'</span><b>'+money(Math.min(balance,target),'CUP')+' / '+money(target,'CUP')+'</b></div><div class="progress"><span style="width:'+pctMilestone+'%"></span></div><p class="muted">Faltan '+money(fund.necesidad_minor,'CUP')+' para alcanzar el hito de '+months+' '+(months===1?'mes':'meses')+'.</p></div>';
+        }
+      }
+      return '<div class="movement allocation-item"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(typeLabels[a.tipo]||a.tipo.replaceAll('_',' '))+' · '+a.moneda+goal+'</small>'+progress+emergencyProgress+'<div class="v2-actions"><button type="button" class="text-button" data-reserve-action="aportacion" data-allocation-id="'+esc(a.id)+'">Aportar</button><button type="button" class="text-button" data-reserve-action="retirada" data-allocation-id="'+esc(a.id)+'"'+(balance<=0?' disabled':'')+'>Retirar</button></div></div><div class="amount">'+money(balance,a.moneda)+'</div></div>';
+    }).join('') || '<div class="empty">No hay fondos o ahorros configurados.</div>';
+    $('v2ReserveSummary').innerHTML=[['Reservado en CUP',money(b.reservado_por_moneda.CUP,'CUP')],['Dinero operativo',money(b.dinero_operativo_CUP,'CUP')]].map(([label,value])=>'<article class="stat"><span>'+label+'</span><strong>'+value+'</strong></article>').join('');
+    const foreignAccounts=activeAccounts().filter(a=>!a.operativa&&['EUR','USD'].includes(a.moneda));
+    $('v2ForeignReserves').innerHTML=foreignAccounts.length?foreignAccounts.map(a=>{
+      const goals=data.asignaciones.filter(x=>x.tipo==='objetivo'&&x.moneda===a.moneda&&!['cancelada','archivada'].includes(x.estado));
+      return '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · Reserva en divisas'+(goals.length?' · '+goals.length+' objetivo(s)':'')+'</small></div><div class="amount">'+money(b.cuentas[a.id]||0,a.moneda)+'</div></div>';
+    }).join(''):'<div class="empty">No hay cuentas de reserva en divisas.</div>';
+    const receivables=data.movimientos.filter(m=>m.tipo==='adelanto'&&m.estado!=='anulado').map(m=>({movement:m,remaining:window.FinanzasEngineV2.advanceOutstanding(data,m.id)})).filter(x=>x.remaining>0);
+    $('v2ReceivableList').innerHTML=receivables.length?receivables.map(x=>'<div class="movement"><div class="movement-main"><strong>'+esc(x.movement.persona||x.movement.descripcion||'Adelanto')+'</strong><small>Entregado '+formatDate(x.movement.fecha)+' · Original '+money(x.movement.importe_por_cobrar_minor||x.movement.importe_minor,x.movement.moneda)+'</small></div><div class="amount">'+money(x.remaining,x.movement.moneda)+' pendiente</div></div>').join(''):'<div class="empty">No hay adelantos pendientes por recuperar.</div>';
+    const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo');
+    const renderGoalCard=a=>{
+      const balance=b.asignaciones[a.id]||0,pending=(a.legacy_saved_pending_minor||0)>0&&!a.legacy_saved_confirmed,reached=a.meta_minor>0&&balance>=a.meta_minor;
+      const archiveReason=a.archive_reason||(a.cancelacion?'cancelled':a.ultimo_uso?'completed_used':null);
+      const status=a.estado==='archivada'?(archiveReason==='cancelled'?'Cancelado':archiveReason==='completed_used'?'Cumplido y utilizado':'Archivado · origen no registrado'):(reached&&a.estado==='activa'?'Meta alcanzada':({activa:'Activo',pausada:'Pausado',cumplida:'Cumplido',cancelada:'Cancelado'}[a.estado]||a.estado));
+      const pct=a.meta_minor?Math.min(100,100*balance/a.meta_minor):0;
+      let actions='';
+      if(a.estado==='cancelada')actions='<div class="v2-actions"><button type="button" class="text-button" data-goal-action="archive" data-goal-id="'+esc(a.id)+'">Archivar</button></div>';
+      else if(a.estado!=='archivada')actions='<div class="v2-actions">'+(a.estado==='activa'?'<button type="button" class="text-button" data-goal-action="contribute" data-goal-id="'+esc(a.id)+'">Aportar</button><button type="button" class="text-button" data-goal-action="withdraw" data-goal-id="'+esc(a.id)+'">Retirar</button><button type="button" class="text-button" data-goal-action="pause" data-goal-id="'+esc(a.id)+'">Pausar</button>':'')+(a.estado==='pausada'?'<button type="button" class="text-button" data-goal-action="withdraw" data-goal-id="'+esc(a.id)+'">Retirar</button><button type="button" class="text-button" data-goal-action="resume" data-goal-id="'+esc(a.id)+'">Reanudar</button>':'')+(['activa','pausada'].includes(a.estado)?'<button type="button" class="text-button" data-goal-action="edit" data-goal-id="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+(a.estado==='cumplida'&&balance>0?'<button type="button" class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+((reached||a.estado==='cumplida')&&balance>0?'<button type="button" class="text-button" data-goal-action="use" data-goal-id="'+esc(a.id)+'">Usar para el fin</button>':'')+(a.estado==='cumplida'&&balance===0&&a.ultimo_uso?'<button type="button" class="text-button" data-goal-action="archive" data-goal-id="'+esc(a.id)+'">Archivar</button>':'')+'</div>';
+      const linked=data.movimientos.filter(m=>m.asignacion_id===a.id).sort((x,y)=>y.fecha.localeCompare(x.fecha));
+      const movementHistory=linked.length?linked.map(m=>{
+        let sign=m.tipo==='aportacion'?'+':m.tipo==='retirada'?'−':'';
+        if(m.tipo==='reversion'){const original=data.movimientos.find(x=>x.id===m.reversa_de);sign=original?.tipo==='aportacion'?'−':original?.tipo==='retirada'?'+':'';}
+        const stateLabel=m.estado==='anulado'?'Anulado':(m.estado||'Vigente');
+        return '<div class="goal-history-row"><div><strong>'+esc(typeNames[m.tipo]||m.tipo)+'</strong><small>'+formatDate(m.fecha)+' · '+esc(m.descripcion||'Sin descripción')+' · '+stateLabel+'</small></div><b class="'+(sign==='+'?'positive':sign==='−'?'negative':'')+'">'+sign+money(m.importe_minor||0,m.moneda||a.moneda)+'</b></div>';
+      }).join(''):'<p class="muted">Este objetivo todavía no tiene movimientos vinculados.</p>';
+      let events=[...(a.historial_estado||[])];
+      if(a.cancelacion&&!events.some(e=>e.tipo==='cancelado'))events.push({tipo:'cancelado',fecha:a.cancelacion.fecha,...a.cancelacion});
+      const eventNames={creado:'Objetivo creado',pausado:'Objetivo pausado',reanudad:'Objetivo reanudado',cumplido:'Objetivo cumplido',editado:'Objetivo editado',cancelado:'Objetivo cancelado',archivado:'Objetivo archivado',uso:'Reserva utilizada para el fin'};
+      const eventHistory=events.length?events.sort((x,y)=>(y.fecha||'').localeCompare(x.fecha||'')).map(e=>{
+        const detail=e.tipo==='cancelado'&&e.importe_minor>0?' · '+money(e.importe_minor,a.moneda)+' · destino: '+(e.destino||'no especificado'):e.tipo==='uso'?' · '+money(e.importe_minor||0,a.moneda):'';
+        return '<div class="goal-history-row"><div><strong>'+esc(eventNames[e.tipo]||'Cambio de estado')+'</strong><small>'+(e.fecha?formatDate(String(e.fecha).slice(0,10)):'Fecha no disponible')+detail+'</small></div></div>';
+      }).join(''):'<p class="muted">No hay cambios de estado registrados.</p>';
+      const provenance=a.estado==='archivada'?(archiveReason==='cancelled'?'Se archivó después de cancelar el objetivo y resolver su saldo.':archiveReason==='completed_used'?'Se archivó después de cumplir la meta y utilizar la reserva.':'El registro no conserva información suficiente para identificar cómo se archivó.'):'';
+      return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+status+'</span></div>'+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' reservados</span>'+(a.meta_minor?'<span>'+Math.floor(pct)+' % · Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(provenance?'<p class="muted">'+provenance+'</p>':'')+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button type="button" class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+actions+'<details class="goal-history"><summary>Ver historial · '+linked.length+' movimientos · '+events.length+' acontecimientos</summary><div class="goal-history-body"><h4>Movimientos financieros</h4>'+movementHistory+'<h4>Actividad del objetivo</h4>'+eventHistory+'</div></details></article>';
+    };
+    const visibleObjectives=objectives.filter(a=>{
+      const balance=b.asignaciones[a.id]||0,reached=a.meta_minor>0&&balance>=a.meta_minor;
+      if(goalStatusFilter==='pausados')return a.estado==='pausada';
+      if(goalStatusFilter==='cumplidos')return a.estado==='cumplida'||(reached&&a.estado==='activa');
+      if(goalStatusFilter==='archivados')return a.estado==='archivada'||a.estado==='cancelada';
+      return a.estado==='activa'&&!reached;
+    });
+    $('goalList').innerHTML=visibleObjectives.length?visibleObjectives.map(renderGoalCard).join(''):'<div class="empty">No hay objetivos en este filtro.</div>';
+    renderMovementFilters();
+    const movements = data.movimientos.map((m,index)=>({...m,_displayOrder:index})).sort((a,z)=>z.fecha.localeCompare(a.fecha)||z._displayOrder-a._displayOrder);
+    const visibleMovements=movements.filter(m=>{
+      const accountIds=[m.cuenta_id,m.cuenta_origen_id,m.cuenta_destino_id].filter(Boolean);
+      const category=data.categorias.find(c=>c.id===m.categoria_id)?.nombre||'';
+      const searchable=[m.descripcion,typeNames[m.tipo]||m.tipo,m.persona,category,m.naturaleza,m.motivo,m.motivo_anulacion,accountIds.map(accountName).join(' ')].join(' ').toLocaleLowerCase('es');
+      return (!movementFilters.search||searchable.includes(movementFilters.search.toLocaleLowerCase('es')))&&
+        (movementFilters.type==='all'||m.tipo===movementFilters.type)&&
+        (movementFilters.currency==='all'||m.moneda===movementFilters.currency)&&
+        (movementFilters.account==='all'||accountIds.includes(movementFilters.account))&&
+        (movementFilters.category==='all'||m.categoria_id===movementFilters.category)&&
+        (movementFilters.nature==='all'||m.naturaleza===movementFilters.nature)&&
+        (movementFilters.status==='all'||(m.estado||'vigente')===movementFilters.status);
+    });
+    $('v2MovementList').innerHTML = visibleMovements.length ? visibleMovements.map(m => {
       const effect = esc(m.estado === 'anulado' ? 'Anulado' : typeNames[m.tipo] || m.tipo);
       const target = m.cuenta_id ? accountName(m.cuenta_id) : m.asignacion_id ? allocationName(m.asignacion_id) : m.cuenta_origen_id ? accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id) : '';
       const alreadyReversed = data.movimientos.some(x=>x.tipo==='reversion'&&x.estado!=='anulado'&&x.reversa_de===m.id);
-      const actions = m.estado === 'anulado' ? '' : '<div class="v2-actions"><button class="text-button" data-v2-edit="'+esc(m.id)+'">Editar</button><button class="text-button" data-v2-cancel="'+esc(m.id)+'">Anular</button>'+(m.tipo!=='reversion'&&!alreadyReversed?'<button class="text-button" data-v2-reverse="'+esc(m.id)+'">Revertir</button>':'')+'</div>';
+      const debtPaymentLocked=m.tipo==='pago_deuda'&&Boolean(m.cuota_proxima_fecha_previa);
+      const actions = m.estado === 'anulado' ? '' : '<div class="v2-actions">'+(!alreadyReversed&&!debtPaymentLocked?'<button class="text-button" data-v2-edit="'+esc(m.id)+'">Editar</button>':'')+(!alreadyReversed?'<button class="text-button" data-v2-cancel="'+esc(m.id)+'">Anular</button>':'')+(m.tipo!=='reversion'&&!alreadyReversed&&!debtPaymentLocked?'<button class="text-button" data-v2-reverse="'+esc(m.id)+'">Revertir</button>':'')+'</div>';
       const destinationCurrency=m.tipo==='cambio_divisa'?(data.cuentas.find(a=>a.id===m.cuenta_destino_id)?.moneda||''):'';
       const exchangeRate=m.tipo==='cambio_divisa'&&m.importe_entregado_minor>(m.comision_minor||0)?' · Tasa 1 '+m.moneda+' = '+(m.importe_recibido_minor/(m.importe_entregado_minor-(m.comision_minor||0))).toFixed(4)+' '+destinationCurrency:'';
       const amountLabel=m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,destinationCurrency):money(m.importe_minor,m.moneda);
-      return '<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+exchangeRate+'</small>'+actions+'</div><div class="amount">'+amountLabel+'</div></div>';
-    }).join('') : '<div class="empty">Todavía no hay movimientos v2.0.</div>';
+      const signedTypes={ingreso:1,retirada:1,recuperacion_adelanto:1,gasto:-1,pago_deuda:-1,aportacion:-1,adelanto:-1};
+      let sign=signedTypes[m.tipo]||0;
+      if(m.tipo==='reversion'){const original=data.movimientos.find(x=>x.id===m.reversa_de);sign=-(signedTypes[original?.tipo]||0);}
+      const signedLabel=sign===0||m.tipo==='cambio_divisa'||m.tipo==='transferencia'?'':(sign>0?'+':'−');
+      const amountClass=sign>0?'positive':sign<0?'negative':'';
+      return '<div class="movement" data-v2-detail="'+esc(m.id)+'"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+exchangeRate+'</small>'+actions+'</div><div class="amount '+amountClass+'">'+signedLabel+amountLabel+'</div></div>';
+    }).join('') : '<div class="empty">'+(movements.length?'No hay movimientos que coincidan con los filtros.':'Todavía no hay movimientos v2.0.')+'</div>';
+  }
+  function renderMovementFilters() {
+    const host=$('v2MovementFilters');
+    if(!host)return;
+    const select=(key,items)=>'<label class="movement-filter-field">'+esc(({type:'Tipo',currency:'Moneda',account:'Cuenta',category:'Categoría',nature:'Naturaleza',status:'Estado'})[key]||key)+'<select data-movement-filter-draft="'+key+'">'+items.map(([value,label])=>'<option value="'+esc(value)+'"'+(movementFilters[key]===value?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>';
+    const definitions=[
+      ['type','Tipo',Object.keys(typeNames).map(k=>[k,typeNames[k]])],
+      ['currency','Moneda',['CUP','EUR','USD'].map(x=>[x,x])],
+      ['account','Cuenta',data.cuentas.map(a=>[a.id,a.nombre+' ('+a.moneda+')'])],
+      ['category','Categoría',data.categorias.map(c=>[c.id,c.nombre])],
+      ['nature','Naturaleza',['esencial','importante','discrecional','extraordinario'].map(x=>[x,x.charAt(0).toUpperCase()+x.slice(1)])],
+      ['status','Estado',[['vigente','Vigentes'],['anulado','Anulados']]]
+    ];
+    const active=definitions.filter(([key])=>movementFilters[key]!=='all');
+    const chips=active.map(([key,label,items])=>{
+      const selected=items.find(([value])=>value===movementFilters[key]);
+      return '<button type="button" class="movement-filter-chip" data-clear-movement-filter="'+key+'" aria-label="Quitar filtro '+esc(label)+'">'+esc(label)+': '+esc(selected?.[1]||'Seleccionado')+' <span aria-hidden="true">×</span></button>';
+    }).join('');
+    host.innerHTML='<div class="movement-filter-toolbar"><div class="movement-filter-search"><input type="search" data-movement-filter="search" value="'+esc(movementFilters.search)+'" placeholder="Buscar movimientos..." aria-label="Buscar movimientos"></div><button type="button" class="button button-outline movement-filter-open" data-open-movement-filters><span aria-hidden="true">☷</span> Filtros'+(active.length?' ('+active.length+')':'')+'</button></div>'+
+      (active.length?'<div class="movement-filter-active">'+chips+'<button type="button" class="movement-filter-clear" data-clear-all-movement-filters>Limpiar todo</button></div>':'');
+    const dialog=$('v2MovementFilterDialog');
+    if(dialog){
+      const body=$('v2MovementFilterDialogBody');
+      body.innerHTML='<div class="movement-filter-dialog-grid">'+definitions.map(([key,,items])=>select(key,[['all',({type:'Todos los tipos',currency:'Todas las monedas',account:'Todas las cuentas',category:'Todas las categorías',nature:'Todas las naturalezas',status:'Todos los estados'})[key]],...items])).join('')+'</div>';
+    }
   }
   function options(items, value, label) {
     return items.map(x => '<option value="'+esc(value(x))+'">'+esc(label(x))+'</option>').join('');
@@ -93,8 +189,9 @@
   function accountOptions(currency) {
     return options(activeAccounts().filter(a=>!currency || a.moneda===currency),a=>a.id,a=>a.nombre+' ('+a.moneda+')');
   }
-  function allocationOptions() {
-    return options(activeAllocations(),a=>a.id,a=>a.nombre+' ('+a.moneda+')');
+  function allocationOptions(type) {
+    const choices=activeAllocations().filter(a=>type!=='aportacion'||!(a.tipo==='objetivo'&&a.estado==='pausada'));
+    return options(choices,a=>a.id,a=>a.nombre+' ('+a.moneda+')');
   }
   function debtOptions() {
     return options(data.deudas.filter(d=>['deuda_real','obligacion_confirmada'].includes(d.tipo)&&!['saldada','cancelada'].includes(d.estado)),d=>d.id,d=>d.acreedor+' ('+d.moneda+')');
@@ -120,21 +217,22 @@
     const type = $('v2Type').value;
     const editing = Boolean($('v2EditId').value);
     let html = '';
+    if(editing){$('v2DynamicFields').innerHTML='<p class="muted">En esta versión solo puedes modificar la fecha y la descripción. Para cambiar otros datos, anula el movimiento y registra uno nuevo.</p>';return;}
     if (type === 'gasto') {
       html += '<label>Importe realmente pagado<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
       html += '<label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label>';
-      html += '<label>Cuenta<select id="v2Account">'+accountOptions()+'</select></label>';
+      html += '<label>Cuenta<select id="v2Account">'+accountOptions("CUP")+'</select></label>';
       html += '<label>Categoría<select id="v2Category" required>'+options(data.categorias.filter(c=>c.estado==='activa'),c=>c.id,c=>c.nombre)+'</select></label>';
       html += '<div class="form-grid"><label>Precio original (opcional)<input id="v2OriginalPrice" type="number" min="0" step="0.01"></label><label>Descuento (opcional)<input id="v2Discount" type="number" min="0" step="0.01"></label></div>';
       html += '<label>Naturaleza<select id="v2Nature"><option value="esencial">Esencial</option><option value="importante">Importante</option><option value="discrecional" selected>Discrecional</option><option value="extraordinario">Extraordinario</option></select></label>';
     } else if (type === 'ingreso') {
-      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta<select id="v2Account">'+accountOptions()+'</select></label><label>Tipo de ingreso<select id="v2Subtype"><option value="habitual">Habitual</option><option value="extraordinario">Extraordinario</option></select></label><label class="checkline"><input id="v2Principal" type="checkbox"> Es cobro principal</label><label>Mes al que corresponde<input id="v2PayMonth" type="month"></label>';
+      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta<select id="v2Account">'+accountOptions("CUP")+'</select></label><label>Tipo de ingreso<select id="v2Subtype"><option value="habitual">Habitual</option><option value="extraordinario">Extraordinario</option></select></label><label class="checkline"><input id="v2Principal" type="checkbox"> Es cobro principal</label><label>Mes al que corresponde<input id="v2PayMonth" type="month"></label>';
     } else if (type === 'transferencia') {
       html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label>';
     } else if (type === 'cambio_divisa') {
       html += '<label>Importe entregado<input id="v2Given" type="number" min="0.01" step="0.01" required></label><label>Comisión incluida<input id="v2Fee" type="number" min="0" step="0.01" value="0"></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Importe recibido<input id="v2Received" type="number" min="0.01" step="0.01" required></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label>';
     } else if (type === 'aportacion' || type === 'retirada') {
-      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Asignación<select id="v2Allocation">'+allocationOptions()+'</select></label>';
+      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Asignación<select id="v2Allocation">'+allocationOptions(type)+'</select></label>';
     } else if (type === 'pago_deuda') {
       html += '<label>Deuda<select id="v2Debt">'+debtOptions()+'</select></label><label>Cuenta de pago<select id="v2Account">'+accountOptions()+'</select></label><label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
     } else if (type === 'adelanto') {
@@ -156,8 +254,9 @@
     const currencySelect=$('v2Currency');
     if (currencySelect) currencySelect.onchange=()=>{
       if (type==='gasto'||type==='ingreso') updateSelect('v2Account',currencySelect.value);
-      if (type==='transferencia') { updateSelect('v2From',currencySelect.value); updateSelect('v2To',currencySelect.value,$('v2From').value); }
+      if (type==='transferencia') { updateSelect('v2From',currencySelect.value); updateSelect('v2To',currencySelect.value,$('v2From').value); if(!$('v2To').value) $('v2To').value=$('v2To').options[0]?.value||''; }
     };
+    if ($('v2From') && type==='transferencia') $('v2From').onchange=()=>{ updateSelect('v2To',$('v2Currency').value,$('v2From').value); if(!$('v2To').value) $('v2To').value=$('v2To').options[0]?.value||''; };
     if ($('v2From') && type==='cambio_divisa') $('v2From').onchange=()=>{
       const from=data.cuentas.find(a=>a.id===$('v2From').value);
       const previous=$('v2To').value;
@@ -165,6 +264,8 @@
       $('v2To').innerHTML=options(choices,a=>a.id,a=>a.nombre+' ('+a.moneda+')');
       if (choices.some(a=>a.id===previous)) $('v2To').value=previous;
     };
+    if ($('v2Subtype') && $('v2Principal')) { const syncPrincipal=()=>{ const extraordinary=$('v2Subtype').value==='extraordinario'; if(extraordinary) $('v2Principal').checked=false; $('v2Principal').disabled=extraordinary; }; $('v2Subtype').onchange=syncPrincipal; syncPrincipal(); }
+    if ($('v2Currency') && (type==='gasto'||type==='ingreso')) $('v2Account').onchange=()=>{ const account=data.cuentas.find(a=>a.id===$('v2Account').value); if(account) $('v2Currency').value=account.moneda; };
     if ($('v2Debt')) $('v2Debt').onchange=()=>{
       const debt=data.deudas.find(d=>d.id===$('v2Debt').value);
       updateSelect('v2Account',debt?.moneda);
@@ -216,18 +317,29 @@
     if (type==='recuperacion_adelanto' && $('v2Advance')?.onchange) $('v2Advance').onchange();
     if (type==='cambio_divisa') updateExchangeRate();
   }
-  function openMovement(existing) {
+  function openMovement(existing, defaults) {
     createDialog();
     $('v2EditId').value = existing?.id || '';
     $('v2DialogTitle').textContent = existing ? 'Editar movimiento' : 'Nuevo movimiento';
     $('v2Type').disabled = Boolean(existing);
-    $('v2Type').value = existing?.tipo || 'gasto';
-    $('v2Date').value = existing?.fecha || new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0');
-    $('v2Description').value = existing?.descripcion || '';
+    $('v2Type').value = existing?.tipo || defaults?.tipo || 'gasto';
+    $('v2Date').value = existing?.fecha || defaults?.fecha || new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0');
+    $('v2Description').value = existing?.descripcion || defaults?.descripcion || '';
     $('v2Error').textContent = '';
     renderFields(existing);
+    if(defaults&&!existing){
+      if($('v2Currency')&&defaults.moneda){$('v2Currency').value=defaults.moneda;$('v2Currency').onchange?.();}
+      if($('v2Amount')&&Number.isSafeInteger(defaults.importe_minor))$('v2Amount').value=defaults.importe_minor/100;
+      if($('v2Account')&&defaults.cuenta_id)$('v2Account').value=defaults.cuenta_id;
+      if($('v2Category')&&defaults.categoria_id)$('v2Category').value=defaults.categoria_id;
+      if($('v2Nature')&&defaults.naturaleza)$('v2Nature').value=defaults.naturaleza;
+      if($('v2Allocation')&&defaults.asignacion_id)$('v2Allocation').value=defaults.asignacion_id;
+    }
     dialog.showModal();
   }
+  // Compartir el formulario v2 con las acciones rápidas de Inicio.
+  window.openMovement = openMovement;
+  window.openMovementV2 = openMovement;
   function minor(id) {
     const value = Number($(id)?.value);
     if (!Number.isFinite(value) || value < 0) throw new Error('Introduce un importe válido.');
@@ -257,7 +369,7 @@
           const discount=$('v2Discount').value===''?null:minor('v2Discount');
           Object.assign(m,{moneda:$('v2Currency').value,importe_minor:amount,cuenta_id:account.id,categoria_id:$('v2Category').value,naturaleza:$('v2Nature').value,precio_original_minor:original,descuento_minor:discount});
         }
-        if (type === 'ingreso') Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_id:$('v2Account').value,subtipo:$('v2Subtype').value,es_cobro_principal:$('v2Principal').checked,mes_cobro:$('v2PayMonth').value || $('v2Date').value.slice(0,7)});
+        if (type === 'ingreso') { const account=data.cuentas.find(a=>a.id===$('v2Account').value); if(!account||account.estado!=='activa'||account.moneda!==$('v2Currency').value) throw new Error('Selecciona una cuenta activa de la misma moneda.'); const subtype=$('v2Subtype').value; Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_id:account.id,subtipo:subtype,es_cobro_principal:subtype==='habitual'&&$('v2Principal').checked,mes_cobro:$('v2PayMonth').value || $('v2Date').value.slice(0,7)}); }
         if (type === 'transferencia') Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_origen_id:$('v2From').value,cuenta_destino_id:$('v2To').value});
         if (type === 'cambio_divisa') {
           const from = data.cuentas.find(a=>a.id===$('v2From').value);
@@ -265,22 +377,44 @@
         }
         if (type === 'aportacion' || type === 'retirada') {
           const allocation=data.asignaciones.find(a=>a.id===$('v2Allocation').value);
+          if(!allocation)throw new Error('Selecciona una asignación válida.');
+          if(type==='aportacion'&&allocation.tipo==='objetivo'&&allocation.estado==='pausada')throw new Error('No se pueden realizar nuevas aportaciones a un objetivo pausado. Reanúdalo primero.');
           const amount=minor('v2Amount');
           if (type === 'retirada') {
             const available=window.FinanzasEngineV2.calculateBalances(data).asignaciones[allocation.id] || 0;
             if (amount>available) throw new Error('La retirada supera el saldo de esta reserva.');
-            if (!confirm('Vas a retirar '+money(amount,allocation.moneda)+' de «'+allocation.nombre+'». El dinero dejará de estar reservado y volverá a contar como operativo si está en CUP. ¿Confirmas?')) return;
+            const operationalAfter=window.FinanzasEngineV2.calculateBalances(data).dinero_operativo_CUP+(allocation.moneda==='CUP'?amount:0);
+            if (!confirm('Vas a retirar '+money(amount,allocation.moneda)+' de «'+allocation.nombre+'». El dinero dejará de estar reservado. '+(allocation.moneda==='CUP'?'El dinero operativo CUP pasará a '+money(operationalAfter,'CUP')+'.':'La reserva en '+allocation.moneda+' se reducirá en '+money(amount,allocation.moneda)+'.')+' ¿Confirmas?')) return;
+            if(allocation.tipo==='fondo_emergencia'&&window.FinanzasStageEEngine){
+              const beforeBalances=window.FinanzasEngineV2.calculateBalances(data);
+              const beforeFund=window.FinanzasStageEEngine.emergencyFund(data,beforeBalances);
+              const afterBalances={...beforeBalances,asignaciones:{...beforeBalances.asignaciones,[allocation.id]:available-amount}};
+              const afterFund=window.FinanzasStageEEngine.emergencyFund(data,afterBalances);
+              const afterMilestone=afterFund.hito_vigente_minor?afterFund.hito_meses+' mes(es) · meta '+money(afterFund.hito_vigente_minor,'CUP'):'sin hito vigente';
+              if(!confirm('SEGUNDA CONFIRMACIÓN — Fondo de emergencia. El saldo reservado bajará de '+money(available,'CUP')+' a '+money(available-amount,'CUP')+'. Hito antes: '+(beforeFund.hito_meses?beforeFund.hito_meses+' mes(es)':'no definido')+'. Hito después: '+afterMilestone+'. Esta retirada reduce tu protección ante imprevistos. ¿Autorizas expresamente?'))return;
+            }
           }
           Object.assign(m,{moneda:allocation.moneda,importe_minor:amount,asignacion_id:allocation.id});
         }
         if (type === 'pago_deuda') {
           const debt=data.deudas.find(d=>d.id===$('v2Debt').value);
-          Object.assign(m,{moneda:debt.moneda,importe_minor:minor('v2Amount'),deuda_id:debt.id,cuenta_id:$('v2Account').value});
+          if(!debt||debt.estado==='cancelada'||debt.tipo==='compromiso_condicionado')throw new Error('Selecciona una deuda activa que admita pagos.');
+          const details={id:m.id,fecha:m.fecha,hoy:today(),importe_minor:minor('v2Amount'),cuenta_id:$('v2Account').value,descripcion:m.descripcion||('Pago a '+debt.acreedor)};
+          let result=window.FinanzasStageDDebtEngine.registerPayment(data,debt.id,details);
+          if(result.requires_installment_confirmation){
+            const cuota=money(result.cuota_minor,debt.moneda);
+            details.cuenta_como_cuota=confirm('El pago es inferior a la cuota de '+cuota+'. ¿Quieres que cuente como cuota pagada y avance la próxima fecha?');
+            result=window.FinanzasStageDDebtEngine.registerPayment(data,debt.id,details);
+          }
+          data=result;
         }
         if (type === 'adelanto') {
           const account=data.cuentas.find(a=>a.id===$('v2Account').value);
-          const amount=minor('v2Amount');
-          Object.assign(m,{moneda:account.moneda,importe_minor:amount,importe_por_cobrar_minor:amount,cuenta_id:account.id,persona:$('v2Person').value.trim()});
+          if(!account||account.estado!=='activa'||account.moneda!=='CUP') throw new Error('Selecciona una cuenta CUP activa para entregar el adelanto.');
+          const amount=minor('v2Amount'), receivable=minor('v2Receivable'), person=$('v2Person').value.trim();
+          if(amount<=0||receivable<=0) throw new Error('Los importes entregado y por recuperar deben ser mayores que cero.');
+          if(!person) throw new Error('Indica quién debe devolverte el dinero.');
+          Object.assign(m,{moneda:account.moneda,importe_minor:amount,importe_por_cobrar_minor:receivable,cuenta_id:account.id,persona:person});
         }
         if (type === 'recuperacion_adelanto') {
           const advance=data.movimientos.find(x=>x.id===$('v2Advance').value);
@@ -291,7 +425,7 @@
           if (!preview.requiere_confirmacion) { dialog.close(); return; }
           if (!confirm('Saldo registrado: '+money(preview.saldo_registrado_minor,preview.moneda)+'\nSaldo real: '+money(preview.saldo_real_minor,preview.moneda)+'\nDiferencia: '+money(Math.abs(preview.diferencia_minor),preview.moneda)+' ('+(preview.diferencia_minor>0?'a favor':'en contra')+')\n\n¿Crear el ajuste?')) return;
           data=window.FinanzasEngineV2.createReconciliation(data,preview,{id:m.id,fecha:m.fecha,descripcion:m.descripcion,motivo:$('v2Reason').value});
-        } else {
+        } else if(type!=='pago_deuda') {
           data=window.FinanzasEngineV2.appendMovement(data,m);
         }
       }
@@ -302,24 +436,48 @@
       $('v2Error').textContent = error.message || 'No se pudo guardar el movimiento.';
     }
   }
-  function createAllocation() {
-    const name=prompt('Nombre del objetivo o asignación:');
-    if (!name || !name.trim()) return;
-    const currencyInput=prompt('Moneda: CUP, EUR o USD','CUP');
-    if (currencyInput===null) return;
-    const currency=currencyInput.toUpperCase();
-    if (!['CUP','EUR','USD'].includes(currency)) { alert('Moneda no válida.'); return; }
-    const target=prompt('Meta (opcional, en '+currency+'). Deja vacío si no tiene meta:','');
-    let meta=0;
-    if (target !== null && target.trim() !== '') {
-      const n=Number(target);
-      if (!Number.isFinite(n)||n<0) { alert('Meta no válida.'); return; }
-      meta=Math.round(n*100);
-    }
-    const priority=(prompt('Prioridad del objetivo: alta, media o baja','media')||'media').toLowerCase();
-    if (!['alta','media','baja'].includes(priority)) { alert('Prioridad no válida.'); return; }
-    data.asignaciones.push({id:uuid(),nombre:name.trim(),moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:meta,fecha_objetivo:null,prioridad:priority,notas:'',creado_en:new Date().toISOString(),actualizado_en:new Date().toISOString()});
-    persist();
+  function openGoalDialog(goal=null) {
+    const form=$('goalForm');
+    if(!form||!$('goalDialog'))return;
+    form.reset();
+    $('goalEditId').value=goal?.id||'';
+    $('goalDialogTitle').textContent=goal?'Editar objetivo':'Nuevo objetivo';
+    $('goalSaveButton').textContent=goal?'Guardar cambios':'Crear objetivo';
+    $('goalName').value=goal?.nombre||'';
+    $('goalTarget').value=goal?.meta_minor?String(goal.meta_minor/100):'';
+    $('goalCurrency').value=goal?.moneda||'CUP';
+    $('goalCurrency').disabled=Boolean(goal);
+    $('goalPriority').value=goal?.prioridad||'media';
+    $('goalError').textContent='';
+    $('goalDialog').showModal();
+    $('goalName').focus();
+  }
+  function createAllocation() { openGoalDialog(); }
+  function submitGoalForm(event) {
+    event.preventDefault();
+    const id=$('goalEditId').value;
+    const name=$('goalName').value.trim();
+    const targetText=$('goalTarget').value.trim();
+    const target=targetText===''?0:Number(targetText);
+    const currency=$('goalCurrency').value;
+    const priority=$('goalPriority').value;
+    const error=$('goalError');
+    error.textContent='';
+    if(!name||name.length>80){error.textContent='El nombre debe contener entre 1 y 80 caracteres.';return;}
+    if(!Number.isFinite(target)||target<0){error.textContent='Introduce una meta válida, igual o mayor que cero.';return;}
+    if(!['CUP','EUR','USD'].includes(currency)){error.textContent='Selecciona una moneda válida.';return;}
+    if(!['alta','media','baja'].includes(priority)){error.textContent='Selecciona una prioridad válida.';return;}
+    try{
+      if(id){
+        data=window.FinanzasStageFEngine.updateGoal(data,id,{nombre:name,meta_minor:Math.round(target*100),prioridad:priority});
+      }else{
+        const now=new Date().toISOString();
+        data.asignaciones.push({id:uuid(),nombre:name,moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:Math.round(target*100),fecha_objetivo:null,prioridad:priority,notas:'',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:now.slice(0,10)}]});
+      }
+      persist();
+      $('goalDialog').close();
+      if(window.showToast)window.showToast(id?'Objetivo actualizado':'Objetivo creado');
+    }catch(err){error.textContent=err.message||'No se pudo guardar el objetivo.';}
   }
   function confirmMigratedSaved(id) {
     const allocation=data.asignaciones.find(a=>a.id===id);
@@ -339,19 +497,169 @@
       persist();
     } catch(error) { alert(error.message||'No se pudo confirmar el saldo migrado.'); }
   }
+  function openGoalUseDialog(goal,balance){
+    $('goalUseId').value=goal.id;$('goalUseAmount').value=(balance/100).toFixed(2);$('goalUseAmount').max=(balance/100).toFixed(2);
+    $('goalUseBalance').textContent=money(balance,goal.moneda);$('goalUseCurrency').textContent=goal.moneda;
+    $('goalUseError').textContent='';$('goalUseDialog').showModal();
+  }
+  function submitGoalUse(event){
+    event.preventDefault();const id=$('goalUseId').value,goal=data.asignaciones.find(x=>x.id===id);if(!goal)return;
+    const balance=window.FinanzasEngineV2.calculateBalances(data).asignaciones[id]||0,amount=Math.round(Number($('goalUseAmount').value)*100);
+    if(!Number.isSafeInteger(amount)||amount<=0||amount>balance){$('goalUseError').textContent='Introduce un importe válido que no supere el saldo reservado.';return;}
+    if(!confirm('Retirar '+money(amount,goal.moneda)+' de «'+goal.nombre+'». El dinero volverá a estar disponible en su cuenta de origen. Después podrás registrar el gasto real; no se creará ningún gasto automáticamente. ¿Confirmas?'))return;
+    try{const result=window.FinanzasStageFEngine.useGoalForPurpose(data,id,{importe_minor:amount});data=result.state;persist();$('goalUseDialog').close();
+      const account=data.cuentas.find(x=>x.estado==='activa'&&x.moneda===goal.moneda&&x.operativa),category=data.categorias.find(x=>x.nombre==='Finanzas y patrimonio'&&x.estado==='activa')||data.categorias.find(x=>x.estado==='activa');
+      openMovement(null,{tipo:'gasto',moneda:goal.moneda,importe_minor:amount,cuenta_id:account?.id,categoria_id:category?.id,naturaleza:'importante',descripcion:'Uso del objetivo: '+goal.nombre});
+    }catch(error){$('goalUseError').textContent=error.message||'No se pudo utilizar el objetivo.';}
+  }
+  function openGoalCancelDialog(goal,balance){
+    $('goalCancelId').value=goal.id;$('goalCancelBalance').textContent=money(balance,goal.moneda);
+    const available=type=>data.asignaciones.some(x=>x.tipo===type&&x.moneda===goal.moneda&&!['cancelada','archivada'].includes(x.estado)),choices=[];
+    if(balance===0)choices.push(['liberar','Cerrar objetivo sin saldo']);
+    else{
+      if(available('ahorro_libre'))choices.push(['ahorro_libre','Mantener reservado como ahorro libre']);
+      if(available('fondo_emergencia'))choices.push(['fondo_emergencia','Fondo de emergencia']);
+      if(available('ahorro_largo_plazo'))choices.push(['ahorro_largo_plazo','Ahorro a largo plazo']);
+      if(data.asignaciones.some(x=>x.tipo==='objetivo'&&x.id!==goal.id&&x.estado==='activa'&&x.moneda===goal.moneda))choices.push(['objetivo','Otro objetivo']);
+      choices.push(['liberar','Liberar para uso operativo']);
+    }
+    $('goalCancelDestination').innerHTML=choices.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('');
+    const targets=data.asignaciones.filter(x=>x.tipo==='objetivo'&&x.id!==goal.id&&x.estado==='activa'&&x.moneda===goal.moneda);
+    $('goalCancelTarget').innerHTML=targets.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+'</option>').join('');
+    const updateDestinationHelp=()=>{
+      const destination=$('goalCancelDestination').value,help=$('goalCancelDescription');
+      $('goalCancelTargetWrap').classList.toggle('hidden',destination!=='objetivo');
+      if(!help)return;
+      if(balance===0)help.textContent='No queda dinero reservado. El objetivo se cerrará conservando su historial.';
+      else if(destination==='liberar')help.textContent='El saldo dejará de estar reservado y volverá al dinero operativo de la cuenta.';
+      else if(destination==='objetivo')help.textContent='El saldo se retirará de este objetivo y se aportará al objetivo seleccionado. El dinero seguirá reservado.';
+      else help.textContent='El saldo se trasladará a '+(choices.find(x=>x[0]===destination)?.[1]||'la reserva seleccionada').toLowerCase()+'. Seguirá reservado y no pasará a dinero disponible.';
+    };
+    $('goalCancelDestination').onchange=updateDestinationHelp;
+    updateDestinationHelp();
+    $('goalCancelError').textContent='';$('goalCancelDialog').showModal();
+  }
+  function submitGoalCancel(event){
+    event.preventDefault();const id=$('goalCancelId').value,goal=data.asignaciones.find(x=>x.id===id);if(!goal)return;
+    const destination=$('goalCancelDestination').value,targetId=$('goalCancelTarget').value||null;
+    if(destination==='objetivo'&&!targetId){$('goalCancelError').textContent='Selecciona el objetivo de destino.';return;}
+    const balance=window.FinanzasEngineV2.calculateBalances(data).asignaciones[id]||0;
+    if(!confirm('Cancelar «'+goal.nombre+'» y '+(balance>0?'mover '+money(balance,goal.moneda)+' al destino seleccionado.':'cerrar el objetivo sin saldo.')+' Esta operación conserva el historial. ¿Continuar?'))return;
+    try{const result=window.FinanzasStageFEngine.cancelGoal(data,id,destination,{target_id:targetId});data=result.state;persist();$('goalCancelDialog').close();}
+    catch(error){$('goalCancelError').textContent=error.message||'No se pudo cancelar el objetivo.';}
+  }
+  function handleGoalListClick(button){
+      if(!button)return;
+      const confirmButton=button.closest('[data-v2-confirm-saved]');
+      if(confirmButton){confirmMigratedSaved(confirmButton.dataset.v2ConfirmSaved);return;}
+      const actionButton=button.closest('[data-goal-action]');
+      if(!actionButton)return;
+      const id=actionButton.dataset.goalId,action=actionButton.dataset.goalAction;
+      const goal=data.asignaciones.find(x=>x.id===id);
+      if(!goal||!window.FinanzasStageFEngine)return;
+      const balances=window.FinanzasEngineV2.calculateBalances(data),balance=balances.asignaciones[id]||0;
+      try{
+        if(action==='pause'||action==='resume'){
+          if(!confirm(action==='pause'?'Pausar este objetivo? El dinero seguirá reservado y no se recomendarán nuevas aportaciones.':'Reanudar este objetivo?'))return;
+          data=window.FinanzasStageFEngine.setGoalStatus(data,id,action==='pause'?'pausada':'activa');persist();return;
+        }
+        if(action==='edit'){ openGoalDialog(goal); return; }
+        if(action==='contribute'||action==='withdraw'){
+          if(action==='contribute'&&goal.estado==='pausada'){alert('Reanuda el objetivo antes de aportar.');return;}
+          openMovement(null,{tipo:action==='contribute'?'aportacion':'retirada',moneda:goal.moneda,asignacion_id:goal.id,descripcion:(action==='contribute'?'Aportación a objetivo: ':'Retirada de objetivo: ')+goal.nombre});
+          return;
+        }
+        if(action==='cancel'){ openGoalCancelDialog(goal,balance); return; }
+        if(action==='archive'){
+          if(!confirm('Archivar este objetivo? Se conservarán sus movimientos y acontecimientos. Podrás consultarlos en su historial desde el filtro «Archivados».'))return;
+          data=window.FinanzasStageFEngine.archiveGoal(data,id);persist();return;
+        }
+        if(action==='use'){
+          if(goal.meta_minor>0&&balance<goal.meta_minor&&goal.estado!=='cumplida'){alert('Aún no has alcanzado la meta.');return;}
+          openGoalUseDialog(goal,balance);
+        }
+      }catch(error){alert(error.message||'No se pudo actualizar el objetivo.');}
+  }
+  function showMoneyTab(tab){
+    const selected=['cuentas','reservas','deudas'].includes(tab)?tab:'cuentas';
+    document.querySelectorAll('[data-money-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.moneyPanel!==selected));
+    document.querySelectorAll('[data-money-tab]').forEach(button=>{
+      const active=button.dataset.moneyTab===selected;
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-selected',String(active));
+    });
+    if(selected==='deudas')window.refreshStageDDebt?.();
+  }
+  window.showMoneyTab=showMoneyTab;
   function bindActions() {
+    document.querySelectorAll('[data-money-tab]').forEach(button=>{if(!button.dataset.moneyTabBound){button.dataset.moneyTabBound='true';button.addEventListener('click',()=>showMoneyTab(button.dataset.moneyTab));}});
+    const reserveList=$('v2AllocationList');
+    if(reserveList&&!reserveList.dataset.reserveActionsBound){reserveList.dataset.reserveActionsBound='true';reserveList.addEventListener('click',event=>{const button=event.target.closest('[data-reserve-action]');if(!button)return;const allocation=data.asignaciones.find(x=>x.id===button.dataset.allocationId);if(!allocation)return;openMovement(null,{tipo:button.dataset.reserveAction,moneda:allocation.moneda,asignacion_id:allocation.id,descripcion:(button.dataset.reserveAction==='aportacion'?'Aportación a ':'Retirada de ')+allocation.nombre});});}
+    const goalList=$('goalList');
+    if (goalList && !goalList.dataset.goalActionsBound) {
+      goalList.dataset.goalActionsBound='true';
+      goalList.addEventListener('click', event => {
+        const confirmButton=event.target.closest('[data-v2-confirm-saved]');
+        const actionButton=event.target.closest('[data-goal-action]');
+        const button=confirmButton||actionButton;
+        if (button) handleGoalListClick(button);
+      });
+    }
     $('v2NewMovement').onclick=()=>openMovement();
     $('quickAdd').onclick=()=>openMovement();
     $('v2NewAllocation').onclick=createAllocation;
-    $('newGoalBtn').onclick=createAllocation;
-    $('goalList').addEventListener('click',event=>{
-      const button=event.target.closest('[data-v2-confirm-saved]');
-      if(button) confirmMigratedSaved(button.dataset.v2ConfirmSaved);
-    });
+    const goalFilter=$('v2GoalFilter');
+    if(goalFilter){goalFilter.value=goalStatusFilter;goalFilter.onchange=()=>{goalStatusFilter=goalFilter.value;render();};}
+    $('goalForm').onsubmit=submitGoalForm;
+    $('goalUseForm').onsubmit=submitGoalUse;
+    $('goalCancelForm').onsubmit=submitGoalCancel;
+    document.querySelectorAll('[data-close="goalUseDialog"],[data-close="goalCancelDialog"]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
+    if(!$('v2MovementFilters')){
+      $('v2MovementList').insertAdjacentHTML('beforebegin','<div id="v2MovementFilters" class="movement-filters"></div>');
+    }
+    const filterHost=$('v2MovementFilters');
+    if(!$('v2MovementFilterDialog')){
+      const filterDialog=document.createElement('dialog');
+      filterDialog.id='v2MovementFilterDialog';
+      filterDialog.className='dialog movement-filter-dialog';
+      filterDialog.innerHTML='<div class="dialog-head"><h2>Filtrar movimientos</h2><button type="button" class="close" data-close-movement-filters aria-label="Cerrar">×</button></div><p class="muted">Combina los criterios que necesites. Los cambios se aplican al confirmar.</p><div id="v2MovementFilterDialogBody"></div><div class="dialog-actions"><button type="button" class="button button-outline" data-reset-movement-filters>Limpiar</button><button type="button" class="button button-primary" data-apply-movement-filters>Aplicar filtros</button></div>';
+      document.body.appendChild(filterDialog);
+      filterDialog.addEventListener('click',event=>{
+        if(event.target.closest('[data-close-movement-filters]'))filterDialog.close();
+        if(event.target.closest('[data-reset-movement-filters]')){
+          ['type','currency','account','category','nature','status'].forEach(key=>movementFilters[key]='all');
+          movementFilters.search='';
+          filterDialog.close();render();
+        }
+        if(event.target.closest('[data-apply-movement-filters]')){
+          filterDialog.querySelectorAll('[data-movement-filter-draft]').forEach(control=>movementFilters[control.dataset.movementFilterDraft]=control.value);
+          filterDialog.close();render();
+        }
+      });
+    }
+    if(!filterHost.dataset.bound){
+      filterHost.dataset.bound='true';
+      filterHost.addEventListener('change',event=>{
+        const control=event.target.closest('[data-movement-filter="search"]');
+        if(!control)return;
+        movementFilters.search=control.value.trim();
+        render();
+      });
+      filterHost.addEventListener('click',event=>{
+        if(event.target.closest('[data-open-movement-filters]')){$('v2MovementFilterDialog').showModal();return;}
+        const clear=event.target.closest('[data-clear-movement-filter]');
+        if(clear){movementFilters[clear.dataset.clearMovementFilter]='all';render();return;}
+        if(event.target.closest('[data-clear-all-movement-filters]')){
+          ['type','currency','account','category','nature','status'].forEach(key=>movementFilters[key]='all');
+          movementFilters.search='';render();
+        }
+      });
+    }
     $('v2MovementList').addEventListener('click',event=>{
       const edit=event.target.closest('[data-v2-edit]');
       const cancel=event.target.closest('[data-v2-cancel]');
       const reverse=event.target.closest('[data-v2-reverse]');
+      const detail=event.target.closest('[data-v2-detail]');
       if (edit) {
         const m=data.movimientos.find(x=>x.id===edit.dataset.v2Edit);
         if (m) openMovement(m);
@@ -368,13 +676,35 @@
           try { data=window.FinanzasEngineV2.reverseMovement(data,m.id,{id:uuid(),fecha:new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0')}); persist(); }
           catch(error) { alert(error.message); }
         }
+      } else if(detail) {
+        const m=data.movimientos.find(x=>x.id===detail.dataset.v2Detail);
+        if(m) openMovementDetail(m);
       }
     });
+  }
+  window.showStageBMovementDetail=function(id){const m=data?.movimientos?.find(x=>x.id===id);if(m)openMovementDetail(m)};
+  function openMovementDetail(m){
+    let dlg=document.getElementById('v2MovementDetail');
+    if(!dlg){
+      dlg=document.createElement('dialog');dlg.id='v2MovementDetail';dlg.className='dialog';
+      dlg.innerHTML='<div class="dialog-head"><h2>Detalle del movimiento</h2><button type="button" class="close" data-detail-close>×</button></div><div id="v2MovementDetailBody"></div><div class="dialog-actions"><button type="button" class="button button-outline" data-detail-close>Cerrar</button></div>';
+      document.body.appendChild(dlg);
+      dlg.querySelectorAll('[data-detail-close]').forEach(x=>x.addEventListener('click',()=>dlg.close()));
+    }
+    const original=m.tipo==='reversion'?data.movimientos.find(x=>x.id===m.reversa_de):null;
+    const reversal=data.movimientos.find(x=>x.tipo==='reversion'&&x.estado!=='anulado'&&x.reversa_de===m.id);
+    const rows=[['Tipo',typeNames[m.tipo]||m.tipo],['Estado',m.estado==='anulado'?'Anulado':'Vigente'],['Fecha',formatDate(m.fecha)],['Descripción',m.descripcion],['Importe',m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,data.cuentas.find(a=>a.id===m.cuenta_destino_id)?.moneda||''):money(m.importe_minor,m.moneda)],['Cuenta',m.cuenta_id?accountName(m.cuenta_id):m.cuenta_origen_id?accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id):'—'],['Categoría',m.categoria_id?(data.categorias.find(c=>c.id===m.categoria_id)?.nombre||'Categoría archivada'):'—'],['Naturaleza',m.naturaleza||'—'],['Motivo de anulación',m.motivo_anulacion||'—']];
+    const history=(m.historial_cambios||[]).map(h=>{const isAmount=h.campo==='importe_minor';const label=isAmount?'Importe':h.campo;const before=isAmount?money(Number(h.valor_anterior),m.moneda):String(h.valor_anterior);const after=isAmount?money(Number(h.valor_nuevo??h.valor_actual??0),m.moneda):String(h.valor_nuevo??h.valor_actual??'');return '<li>'+esc(label)+': '+esc(before)+' → '+esc(after)+'</li>'}).join('');
+    const relation=original?'<p><strong>Revierte a:</strong> '+esc(original.descripcion)+' · '+formatDate(original.fecha)+'</p>':reversal?'<p><strong>Revertido por:</strong> '+esc(reversal.descripcion)+' · '+formatDate(reversal.fecha)+'</p>':'';
+    $('v2MovementDetailBody').innerHTML='<dl>'+rows.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(String(v))+'</dd>').join('')+'</dl>'+relation+(history?'<h3>Historial de cambios</h3><ul>'+history+'</ul>':'');
+    dlg.showModal();
   }
   window.initStageB = function () {
     try {
       data=window.FinanzasStorageV2.readCurrent();
       if (!data) return;
+      const synchronized=window.FinanzasStageFEngine?.syncGoalCompletion(data);
+      if(synchronized&&synchronized!==data){window.FinanzasStorageV2.saveState(synchronized);data=synchronized;}
       bindActions();
       render();
       window.refreshStageE?.();
@@ -384,7 +714,11 @@
     }
   };
   window.refreshStageB = function () {
-    try { data=window.FinanzasStorageV2.readCurrent(); render(); window.refreshStageE?.(); }
-    catch(error) { console.error(error); }
+    try {
+      data=window.FinanzasStorageV2.readCurrent();
+      const synchronized=window.FinanzasStageFEngine?.syncGoalCompletion(data);
+      if(synchronized&&synchronized!==data){window.FinanzasStorageV2.saveState(synchronized);data=synchronized;}
+      render(); window.refreshStageE?.();
+    } catch(error) { console.error(error); }
   };
 })();

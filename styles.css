@@ -74,3 +74,84 @@
 .e-proposal-total{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:12px 0;font-size:12px}
 .e-proposal-total strong{font-size:16px}
 @media(min-width:620px){.e-card{padding:20px}.e-main-value{font-size:42px}}
+
+
+/* Respuesta táctil coherente en Android y navegadores */
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color .12s ease, color .12s ease, transform .12s ease, filter .12s ease, box-shadow .12s ease;
+}
+button:active:not(:disabled) {
+  transform: scale(.97);
+  filter: brightness(.93);
+}
+button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.text-button {
+  cursor: pointer;
+  min-height: 30px;
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+.text-button:active:not(:disabled) {
+  background: #eaf0ff;
+  color: #173f9e;
+  filter: none;
+}
+
+
+/* Historial financiero y de ciclo de vida de todos los objetivos */
+.goal-history{border-top:1px solid var(--line);margin-top:12px;padding-top:9px}
+.goal-history>summary{cursor:pointer;color:var(--blue);font-size:11px;font-weight:750;padding:5px 2px;list-style:none}
+.goal-history>summary::-webkit-details-marker{display:none}
+.goal-history-body{padding:8px 0 2px}
+.goal-history-body h4{font-size:12px;margin:12px 0 7px}
+.goal-history-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:9px 0;font-size:11px}
+.goal-history-row>div{min-width:0;display:flex;flex-direction:column;gap:4px}
+.goal-history-row small{color:var(--muted);line-height:1.4}
+.goal-history-row>b{white-space:nowrap}
+#goalDialog label select{display:block;margin-top:6px}
+#goalDialog .muted{margin:10px 0}
+
+/* Ficha de detalle de movimientos */
+#v2MovementDetail{padding:20px;overflow:auto}
+#v2MovementDetail #v2MovementDetailBody{font-size:12px;line-height:1.55}
+#v2MovementDetail dl{display:grid;grid-template-columns:minmax(90px, .7fr) minmax(0,1.3fr);gap:7px 12px;margin:8px 0 16px}
+#v2MovementDetail dt{color:var(--muted);font-weight:700}
+#v2MovementDetail dd{margin:0;overflow-wrap:anywhere}
+#v2MovementDetail h3{font-size:14px;margin:16px 0 8px}
+#v2MovementDetail ul{padding-left:20px;margin:6px 0}
+#v2MovementDetail li{margin:5px 0;overflow-wrap:anywhere}
+
+/* Filtros de movimientos: búsqueda visible y criterios secundarios en diálogo */
+.movement-filters{margin:10px 0 12px}
+.movement-filter-toolbar{display:flex;align-items:center;gap:8px}
+.movement-filter-search{flex:1;min-width:0}
+.movement-filter-search input{width:100%;min-width:0;border:1px solid var(--border,#dce2eb);border-radius:12px;padding:12px;background:var(--surface,#fff);color:var(--text,#25344d);font:inherit;font-size:14px}
+.movement-filter-open{white-space:nowrap;min-height:42px;padding:8px 12px}
+.movement-filter-active{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:9px}
+.movement-filter-chip{border:1px solid var(--accent,#6b8fd6);border-radius:999px;background:var(--surface,#fff);color:var(--text,#25344d);padding:5px 9px;font:inherit;font-size:12px}
+.movement-filter-chip span{font-size:15px;margin-left:3px}
+.movement-filter-clear{border:0;background:transparent;color:var(--muted,#68758a);font:inherit;font-size:12px;text-decoration:underline;padding:5px}
+.movement-filter-dialog{width:min(520px,calc(100% - 28px));max-height:min(80vh,680px);overflow:auto}
+.movement-filter-dialog>p{margin:0 0 14px}
+.movement-filter-dialog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.movement-filter-field{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:13px;font-weight:600}
+.movement-filter-field select{width:100%;min-width:0;border:1px solid var(--border,#dce2eb);border-radius:10px;padding:11px;background:var(--surface,#fff);color:var(--text,#25344d);font:inherit;font-size:13px}
+@media(max-width:420px){.movement-filter-toolbar{align-items:stretch;flex-direction:column}.movement-filter-open{width:100%}.movement-filter-dialog-grid{grid-template-columns:1fr}}
+
+/* Ocurrencias recurrentes: pestañas y formularios integrados */
+.recurring-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.recurring-tabs .button{flex:1 1 auto;min-width:0}.recurring-action-form{border:1px solid #b9c9e8;background:#f8faff;padding:20px}.recurring-action-form label{display:flex;flex-direction:column;gap:6px;min-width:0;margin:10px 0;font-size:12px;font-weight:700}.recurring-action-form .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.recurring-action-form .section-head{margin:0 0 8px}@media(max-width:420px){.recurring-action-form .form-grid{grid-template-columns:1fr}}
+.movement-filter-dialog{padding:24px}.movement-filter-dialog .dialog-head{margin-bottom:14px}.movement-filter-dialog .dialog-actions{margin-top:20px;gap:10px}.movement-filter-dialog-grid{row-gap:16px;column-gap:14px}.movement-filter-field select{margin-top:2px}
+
+/* Estados deshabilitados: deben distinguirse visualmente de las acciones disponibles. */
+.button:disabled,.button[disabled]{opacity:.48;cursor:not-allowed;filter:grayscale(.35);box-shadow:none;transform:none}
+.button:disabled:hover,.button[disabled]:hover{filter:grayscale(.35)}
+.emergency-milestones{margin-top:10px}
+.emergency-milestone{margin-top:7px}
+.allocation-item{align-items:flex-start}
+
+.goal-filter-label{display:block;max-width:240px;margin:10px 0 14px}.money-tabs{margin-bottom:16px}

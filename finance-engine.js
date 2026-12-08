@@ -123,6 +123,9 @@
       case 'retirada': {
         const allocation = allocationById(state, m.asignacion_id);
         if (allocation.moneda !== m.moneda) throw new Error('La moneda del movimiento no coincide con la asignación.');
+        if (m.tipo === 'aportacion' && allocation.tipo === 'objetivo' && allocation.estado === 'pausada') {
+          throw new Error('No se pueden realizar nuevas aportaciones a un objetivo pausado. Reanúdalo primero.');
+        }
         if (m.tipo === 'retirada' && m.importe_minor > (calculateBalances(state).asignaciones[allocation.id] || 0)) {
           throw new Error('La retirada supera el saldo disponible de la asignación.');
         }
@@ -315,12 +318,26 @@
     if (target.recurrente_id && target.proxima_fecha_previa) {
       const recurrent = (state.recurrentes || []).find(r => r.id === target.recurrente_id);
       const linkedPayments = (state.movimientos || []).filter(m => m.tipo === 'gasto' && m.recurrente_id === target.recurrente_id && m.proxima_fecha_previa);
-      const activePayments = linkedPayments.filter(m => m.id !== id && m.estado !== 'anulado');
-      const latest = activePayments[activePayments.length - 1];
-      const earliest = linkedPayments.slice().sort((a, b) => a.proxima_fecha_previa.localeCompare(b.proxima_fecha_previa))[0];
-      const restoredDate = latest && root.FinanzasStageDEngine
-        ? root.FinanzasStageDEngine.nextDate(recurrent, latest.proxima_fecha_cubierta || latest.proxima_fecha_previa)
-        : (earliest?.proxima_fecha_previa || target.proxima_fecha_previa);
+      // Solo conservar el avance si queda vigente un pago realizado después
+      // del movimiento anulado. Un anticipo realizado antes para una fecha futura
+      // no debe impedir restaurar una ocurrencia actual que quedó pendiente.
+      const hasLaterActivePayment = linkedPayments.some(m =>
+        m.id !== id && m.estado !== 'anulado' && m.fecha > target.fecha
+      );
+      const earliest = linkedPayments.map(m => m.proxima_fecha_previa).sort()[0] || target.proxima_fecha_previa;
+      const stateAfterCancellation = { ...state, movimientos: state.movimientos.map(m => m.id === id ? updated : m) };
+      // Si se anula un pago antiguo mientras existe otro posterior vigente, no retroceder
+      // el calendario: la próxima fecha ya refleja el avance del pago posterior.
+      let restoredDate = hasLaterActivePayment ? recurrent?.proxima_fecha || earliest : earliest;
+      let guard = 0;
+      while (recurrent && root.FinanzasStageDEngine && guard++ < 500) {
+        const covered = stateAfterCancellation.movimientos.some(m =>
+          m.tipo === 'gasto' && m.estado !== 'anulado' && m.recurrente_id === target.recurrente_id &&
+          (m.proxima_fecha_cubierta || m.fecha) === restoredDate
+        );
+        if (!covered) break;
+        restoredDate = root.FinanzasStageDEngine.nextDate(recurrent, restoredDate);
+      }
       recurrentes = (state.recurrentes || []).map(r => r.id === target.recurrente_id
         ? { ...r, proxima_fecha: restoredDate, actualizado_en: new Date().toISOString() } : r);
     }

@@ -63,10 +63,27 @@
 
     <section id="view-cuentas" class="view hidden">
       <div class="section-head"><div><div class="eyebrow">DINERO REAL</div><h2>Dinero</h2></div></div>
-      <div id="v2BalanceSummary" class="stat-grid"></div>
-      <div class="panel"><h3>Cuentas</h3><div id="v2AccountList" class="list-card"></div></div>
-      <div class="panel"><div class="section-head"><h3>Asignaciones y reservas</h3><button id="v2NewAllocation" class="button button-outline">+ Objetivo</button></div><div id="v2AllocationList" class="list-card"></div></div>
-      <div class="panel"><h3>Deudas y obligaciones</h3><div id="stageDDebtApp"></div></div>
+      <div class="e-tabs money-tabs" role="tablist" aria-label="Secciones de Dinero">
+        <button type="button" class="e-tab active" data-money-tab="cuentas" role="tab" aria-selected="true">Cuentas</button>
+        <button type="button" class="e-tab" data-money-tab="reservas" role="tab" aria-selected="false">Reservas</button>
+        <button type="button" class="e-tab" data-money-tab="deudas" role="tab" aria-selected="false">Deudas</button>
+      </div>
+      <section class="money-panel" data-money-panel="cuentas">
+        <div id="v2BalanceSummary" class="stat-grid"></div>
+        <div class="panel"><h3>Cuentas</h3><div id="v2AccountList" class="list-card"></div></div>
+        <div class="panel"><h3>Por cobrar</h3><p class="muted">Los adelantos pendientes se muestran aquí como dinero que te deben; no están disponibles para gastar.</p><div id="v2ReceivableList" class="list-card"></div></div>
+      </section>
+      <section class="money-panel hidden" data-money-panel="reservas">
+        <div id="v2ReserveSummary" class="stat-grid"></div>
+        <div class="panel"><h3>Fondo y ahorros</h3><div id="v2AllocationList" class="list-card"></div></div>
+        <div class="panel">
+          <div class="section-head"><h3>Objetivos personales</h3><button id="v2NewAllocation" class="button button-primary">+ Nuevo objetivo</button></div>
+          <label class="goal-filter-label">Mostrar<select id="v2GoalFilter"><option value="activos">Activos</option><option value="pausados">Pausados</option><option value="cumplidos">Cumplidos</option><option value="archivados">Archivados</option></select></label>
+          <div id="goalList"></div>
+        </div>
+        <div class="panel"><h3>Reservas en divisas</h3><div id="v2ForeignReserves" class="list-card"></div></div>
+      </section>
+      <section class="money-panel hidden" data-money-panel="deudas"><div id="stageDDebtApp"></div></section>
     </section>
 
     <section id="view-plan" class="view hidden">
@@ -79,9 +96,6 @@
     <section id="view-mas" class="view hidden">
       <div class="section-head"><div><div class="eyebrow">HERRAMIENTAS Y GESTIÓN</div><h2>Más secciones</h2></div></div>
       <div class="more-grid">
-        <button class="more-link" data-goto="deudas"><span class="more-icon">↗</span><strong>Deudas</strong><small>Obligaciones y pagos</small></button>
-        <button class="more-link" data-goto="recurrentes"><span class="more-icon">⟳</span><strong>Recurrentes</strong><small>Gastos periódicos</small></button>
-        <button class="more-link" data-goto="objetivos"><span class="more-icon">◎</span><strong>Objetivos</strong><small>Ahorro y metas</small></button>
         <button class="more-link" data-goto="calendario"><span class="more-icon">▦</span><strong>Cobro y calendario</strong><small>Períodos, cobros y días laborales</small></button>
         <button class="more-link" data-goto="informes"><span class="more-icon">▥</span><strong>Informes</strong><small>Períodos y patrimonio</small></button>
         <button class="more-link" data-goto="ajustes"><span class="more-icon">⚙</span><strong>Datos y copias</strong><small>Configuración y seguridad</small></button>
@@ -102,14 +116,8 @@
 
     <section id="view-informes" class="view hidden">
       <div class="section-head"><div><div class="eyebrow">ANÁLISIS FINANCIERO</div><h2>Informes</h2></div></div>
-      <div class="note-card"><strong>Sección en desarrollo</strong><p>Reunirá resúmenes de períodos, ingresos y gastos por categoría y naturaleza, patrimonio neto por moneda y previsto frente a real.</p></div>
+      <div id="stageFReports"></div>
       <button class="button button-outline" data-goto="mas">Volver a Más</button>
-    </section>
-
-    <section id="view-objetivos" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">AHORRO Y PATRIMONIO</div><h2>Objetivos</h2></div><div class="button-row"><button class="button button-outline" data-goto="mas">Volver a Más</button><button id="newGoalBtn" class="button button-primary">+ Crear</button></div></div>
-      <div id="goalList"></div>
-      <div class="panel"><h3>Gran objetivo</h3><div class="goal-line"><strong>Objetivo personal</strong><span>Patrimonio objetivo configurable</span></div><p class="muted">La aplicación distinguirá patrimonio neto, dinero líquido y cuentas por cobrar. La meta no se considerará alcanzada por sumar ingresos históricos.</p></div>
     </section>
 
     <section id="view-ajustes" class="view hidden">
@@ -118,7 +126,7 @@
       <div class="panel"><h3>Copia de seguridad</h3><p class="muted">Exporta todos tus movimientos, cuentas y objetivos en un archivo JSON. Guárdalo en un lugar seguro.</p><div class="button-row"><button id="exportBtn" class="button button-primary">Exportar copia</button><label class="button button-outline file-button">Importar copia<input id="importFile" type="file" accept="application/json"></label></div></div>
       <div class="panel"><h3>Restablecer datos</h3><p class="muted">Puedes volver a los datos iniciales importados. Esta acción elimina los cambios hechos en este dispositivo.</p><button id="resetBtn" class="button button-danger">Restaurar datos iniciales</button></div>
       <p class="privacy">Los datos se guardan localmente en este dispositivo. Esta versión no envía tus movimientos a ningún servidor.</p>
-      <p class="app-version">Finanzas personales · v0.2.0-alpha.15</p>
+      <p class="app-version">Finanzas personales · v0.2.0-alpha.28</p>
     </section>
   </main>
 
@@ -143,16 +151,37 @@
   </dialog>
 
   <dialog id="goalDialog" class="dialog">
-    <form id="goalForm" method="dialog"><div class="dialog-head"><h2>Nuevo objetivo</h2><button type="button" class="close" data-close="goalDialog">×</button></div>
-      <label>Nombre<input id="goalName" required maxlength="80" placeholder="Ej. Fondo de emergencia"></label>
-      <div class="form-grid"><label>Meta<input id="goalTarget" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="goalCurrency"><option>CUP</option><option>EUR</option></select></label></div>
-      <label>Ya ahorrado<input id="goalSaved" type="number" min="0" step="0.01" value="0"></label>
-      <div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalDialog">Cancelar</button><button type="submit" class="button button-primary">Crear objetivo</button></div>
+    <form id="goalForm">
+      <div class="dialog-head"><h2 id="goalDialogTitle">Nuevo objetivo</h2><button type="button" class="close" data-close="goalDialog">×</button></div>
+      <input id="goalEditId" type="hidden">
+      <label>Nombre del objetivo<input id="goalName" required maxlength="80" placeholder="Ej. Comprar una laptop"></label>
+      <div class="form-grid">
+        <label>Meta (0 = sin meta)<input id="goalTarget" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 1500"></label>
+        <label>Moneda<select id="goalCurrency"><option value="CUP">CUP</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label>
+      </div>
+      <label>Prioridad<select id="goalPriority"><option value="alta">Alta</option><option value="media" selected>Media</option><option value="baja">Baja</option></select></label>
+      <p class="muted">El dinero ahorrado se registra mediante aportaciones reales desde la sección Dinero. Crear o editar un objetivo no modifica ningún saldo.</p>
+      <p id="goalError" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalDialog">Cancelar</button><button id="goalSaveButton" type="submit" class="button button-primary">Crear objetivo</button></div>
     </form>
   </dialog>
+  <dialog id="goalUseDialog" class="dialog"><form id="goalUseForm">
+    <div class="dialog-head"><h2>Usar dinero del objetivo</h2><button type="button" class="close" data-close="goalUseDialog">×</button></div>
+    <input id="goalUseId" type="hidden"><p class="muted">Saldo reservado: <strong id="goalUseBalance"></strong>. La retirada no registra un gasto; podrás registrarlo después.</p>
+    <label>Importe a utilizar (<span id="goalUseCurrency"></span>)<input id="goalUseAmount" type="number" min="0.01" step="0.01" required></label>
+    <p id="goalUseError" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalUseDialog">Cancelar</button><button type="submit" class="button button-primary">Confirmar retirada</button></div>
+  </form></dialog>
+  <dialog id="goalCancelDialog" class="dialog"><form id="goalCancelForm">
+    <div class="dialog-head"><h2>Cancelar objetivo</h2><button type="button" class="close" data-close="goalCancelDialog">×</button></div>
+    <input id="goalCancelId" type="hidden"><p class="muted">Saldo reservado que debe resolverse: <strong id="goalCancelBalance"></strong>. <span id="goalCancelDescription">Elige el destino del saldo.</span></p>
+    <label>Destino del saldo<select id="goalCancelDestination" required></select></label>
+    <label id="goalCancelTargetWrap" class="hidden">Objetivo de destino<select id="goalCancelTarget"></select></label>
+    <p id="goalCancelError" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalCancelDialog">Volver</button><button type="submit" class="button button-primary">Confirmar cancelación</button></div>
+  </form></dialog>
   <div id="toast" class="toast" role="status"></div>
   <script src="data-layer.js"></script>
   <script src="finance-engine.js"></script>
+  <script src="stage-f-engine.js"></script>
   <script src="stage-b-ui.js"></script>
   <script src="stage-c-engine.js"></script>
   <script src="stage-c-ui.js"></script>
@@ -162,6 +191,7 @@
   <script src="stage-d-debt-ui.js"></script>
   <script src="stage-e-engine.js"></script>
   <script src="stage-e-ui.js"></script>
+  <script src="stage-f-ui.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
