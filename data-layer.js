@@ -424,8 +424,15 @@
     const validated = await validateBackup(content);
     const current = readCurrent();
     if (current) createSnapshot(current, 'Antes de importar una copia');
-    writeAtomic(validated.data);
-    return { legacy: legacyView(validated.data), summary: validated.summary, migrated: validated.migrated };
+    const importedData = {
+      ...validated.data,
+      metadatos: {
+        ...(validated.data.metadatos || {}),
+        ultima_exportacion: validated.summary.copia_creada_en || validated.data.metadatos?.ultima_exportacion || null
+      }
+    };
+    writeAtomic(importedData);
+    return { legacy: legacyView(importedData), summary: validated.summary, migrated: validated.migrated };
   }
   const api = {
     SCHEMA_VERSION, KEYS, toMinor, fromMinor, baseState, migrateLegacy,
