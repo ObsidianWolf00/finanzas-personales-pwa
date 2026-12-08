@@ -105,6 +105,7 @@ function startAssistant(repeat=false){
  step=repeat?1:Math.max(1,Math.min(6,Number(progress?.paso||1)));
  root.goto?.('asistente');renderWizard();
 }
+function isFreshInstallation(){return (data.movimientos||[]).length===0&&(data.periodos||[]).length===0;}
 function categoryId(name){
  const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
  return data.categorias.find(c=>c.estado==='activa'&&normalize(c.nombre)===normalize(name))?.id;
@@ -120,10 +121,16 @@ function renderWizard(){
    accounts.map(a=>'<label class="checkline"><input type="checkbox" name="operational" value="'+esc(a.id)+'" '+(a.operativa?'checked':'')+'> '+esc(a.nombre)+'</label>').join('')+
    '<p class="muted">Solo las cuentas CUP pueden ser operativas para el presupuesto.</p>';
  }else if(step===2){
-  body='<p>Si los saldos de tus cuentas no coinciden con lo que tienes realmente, puedes conciliarlos ahora. La conciliación registra un ajuste trazable; no modifica ni borra movimientos anteriores.</p>'+
-   '<button type="button" class="button button-outline" id="gWizardAccounts">Ir a Dinero → Cuentas</button><p class="muted">Puedes volver al asistente desde Más → Configuración. Este paso es opcional.</p>';
+  if(isFreshInstallation()){
+   body='<p>Introduce cuánto dinero tienes actualmente en cada cuenta. Como todavía no hay movimientos registrados, estos importes se guardarán como saldos iniciales, no como ingresos ni ajustes de conciliación.</p>'+
+    data.cuentas.filter(a=>a.estado==='activa').map(a=>'<label>'+esc(a.nombre)+' ('+a.moneda+')<input name="opening_'+esc(a.id)+'" type="number" min="0" step="0.01" value="'+(Number(a.saldo_inicial_minor||0)/100).toFixed(2)+'" required></label>').join('')+
+    '<p class="muted">Puedes dejar una cuenta en cero. CUP, EUR y USD se mantienen independientes.</p>';
+  }else{
+   body='<p>La aplicación ya contiene movimientos. Para mantener la trazabilidad, las diferencias deben registrarse mediante una conciliación, no cambiando los saldos iniciales.</p>'+
+    '<button type="button" class="button button-outline" id="gWizardAccounts">Ir a Dinero → Cuentas</button><p class="muted">Desde Cuentas podrás revisar el saldo y registrar un ajuste de conciliación. Este paso es opcional.</p>';
+  }
  }else if(step===3){
-  const latest=[...(data.movimientos||[])].filter(m=>m.tipo==='ingreso'&&m.moneda==='CUP'&&m.estado!=='anulado').sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
+  const latest=[...(data.movimientos||[])].filter(m=>m.tipo==='ingreso'&&m.es_cobro_principal&&m.moneda==='CUP'&&m.estado!=='anulado').sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
   const suggested=latest?.fecha||data.metadatos?.periodo_inicial_pendiente?.fecha_candidata||today();
   body=(current?'<p>Ya existe un período abierto desde <strong>'+esc(current.inicio)+'</strong>, correspondiente al mes <strong>'+esc(current.mes_cobro)+'</strong>. No se creará otro período.</p>':'<p>Indica cuándo recibiste el último cobro principal. Confirmar este período no registra un ingreso ni modifica tus saldos.</p>'+
    '<div class="form-grid"><label>Fecha del último cobro<input name="payDate" type="date" value="'+esc(suggested)+'" required></label><label>Mes al que corresponde<input name="payMonth" type="month" value="'+esc(root.FinanzasStageCEngine.suggestPayMonth(suggested))+'" required></label></div>')+
@@ -150,6 +157,14 @@ function advanceWizard(host){
    const selected=[...host.querySelectorAll('input[name="operational"]:checked')].map(x=>x.value);
    if(!selected.length)throw new Error('Selecciona al menos una cuenta operativa CUP.');
    data={...data,cuentas:data.cuentas.map(a=>a.moneda==='CUP'&&a.estado==='activa'?{...a,operativa:selected.includes(a.id)}:a)};
+  }else if(step===2&&isFreshInstallation()){
+   const updates={};
+   for(const account of data.cuentas.filter(a=>a.estado==='activa')){
+    const amount=Number(f.elements['opening_'+account.id]?.value);
+    if(!Number.isFinite(amount)||amount<0)throw new Error('Introduce un saldo inicial válido para «'+account.nombre+'».');
+    updates[account.id]=Math.round(amount*100);
+   }
+   data={...data,cuentas:data.cuentas.map(a=>Object.prototype.hasOwnProperty.call(updates,a.id)?{...a,saldo_inicial_minor:updates[a.id],fecha_saldo_inicial:today()}:a)};
   }else if(step===3){
    const fd=new FormData(f),config={...data.config,dias_cobro:{min:Number(fd.get('payMin')),habitual:Number(fd.get('payUsual')),max:Number(fd.get('payMax'))}};
    root.FinanzasStageCEngine.validateConfig(config);
