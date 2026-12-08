@@ -158,7 +158,7 @@ button:focus-visible {
 
 
 /* Etapa G — tema configurable y asistente */
-:root[data-theme="oscuro"]{color-scheme:dark;--navy:#0b1422;--blue:#83a7ff;--muted:#a4b0c2;--line:#344154;background:#111a28;color:#e6edf7}
+:root[data-theme="oscuro"]{color-scheme:dark;--navy:#0b1422;--blue:#285bd6;--muted:#a4b0c2;--line:#344154;background:#111a28;color:#e6edf7}
 :root[data-theme="oscuro"] body{background:#111a28;color:#e6edf7}
 :root[data-theme="oscuro"] .topbar{background:#080f1a}
 :root[data-theme="oscuro"] .panel,:root[data-theme="oscuro"] .stat,:root[data-theme="oscuro"] .note-card,:root[data-theme="oscuro"] .list-card,:root[data-theme="oscuro"] .goal-card,:root[data-theme="oscuro"] .more-link,:root[data-theme="oscuro"] .tabs,:root[data-theme="oscuro"] .e-card{background:#1b2738;border-color:#344154;color:#e6edf7}
