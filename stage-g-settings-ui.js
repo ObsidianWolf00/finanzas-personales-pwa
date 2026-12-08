@@ -9,6 +9,12 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const money=n=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' CUP';
 const DEFAULTS={dias_cobro:{min:4,habitual:8,max:10},margen_pct:10,margen_prudente_pct:20,dias_prorroga:7,pesos_reparto:{flexible:50,fondo:20,deudas:10,objetivos:10,largo_plazo:10,libre:0},flexible_minimo_pct:40,gasto_esencial_mensual_manual_minor:null,ingreso_conservador_manual_minor:null,recordatorio_copia_dias:14,tema:'sistema'};
 const WEIGHTS=[['flexible','Flexible'],['fondo','Fondo de emergencia'],['deudas','Deudas'],['objetivos','Objetivos'],['largo_plazo','Ahorro a largo plazo'],['libre','Ahorro libre']];
+const ACCOUNT_TEMPLATES=[
+  {key:'cash',name:'Efectivo',currency:'CUP',type:'efectivo',operational:true},
+  {key:'card',name:'Tarjeta',currency:'CUP',type:'tarjeta',operational:true},
+  {key:'eur',name:'Reserva EUR',currency:'EUR',type:'divisas',operational:false},
+  {key:'usd',name:'Reserva USD',currency:'USD',type:'divisas',operational:false}
+ ];
 const TEMPLATES=[
  {key:'housing',name:'Vivienda',frequency:'mensual',nature:'esencial',status:'previsto',category:'Vivienda',notes:'Ejemplo genérico de gasto periódico'},
  {key:'home-services',name:'Servicios del hogar',frequency:'mensual',nature:'esencial',status:'previsto',category:'Hogar y vida cotidiana',notes:'Ejemplo genérico; importe editable'},
@@ -116,11 +122,12 @@ function renderWizard(){
  let body='';
  if(step===1){
   const accounts=data.cuentas.filter(a=>a.estado==='activa');
-  body='<p>Las cuentas operativas son aquellas que utilizas habitualmente para tus gastos y movimientos frecuentes. Las cuentas no operativas se consideran reservas o fondos que prefieres mantener separados.</p>'+
-   '<p class="muted">Puedes marcar como operativa una cuenta de cualquier moneda. El planificador de presupuesto en CUP solo calcula con cuentas operativas CUP; las monedas EUR y USD se mantienen siempre separadas.</p>'+
+  body='<p>Las cuentas operativas son las que utilizas habitualmente para tus gastos y movimientos frecuentes. Las cuentas clasificadas como reserva se mantienen separadas y no forman parte del dinero operativo.</p>'+
    '<h3>Cuentas registradas ('+accounts.length+')</h3>'+
-   (accounts.map(a=>'<label class="checkline"><input type="checkbox" name="operational" value="'+esc(a.id)+'" '+(a.operativa?'checked':'')+'> <strong>'+esc(a.nombre)+'</strong> · '+esc(a.moneda)+' <small> '+(a.operativa?'Operativa':'Reserva')+'</small></label>').join('')||'<p class="empty">Todavía no hay cuentas registradas.</p>')+
-   '<article class="goal-card"><h3>Añadir cuenta</h3><label>Nombre<input id="gNewAccountName" maxlength="60" placeholder="Ej. Cuenta de ahorro" /></label><div class="form-grid"><label>Moneda<select id="gNewAccountCurrency"><option value="CUP">CUP</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label><label class="checkline"><input id="gNewAccountOperational" type="checkbox"> Marcar como operativa</label></div><button type="button" class="button button-outline" id="gAddAccount">Añadir cuenta</button><p id="gAddAccountError" class="error" role="alert"></p></article>';
+   (accounts.map(a=>'<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(a.moneda)+' · '+(a.operativa?'Operativa':'Reserva')+'</small></div></div>').join('')||'<p class="empty">Todavía no hay cuentas registradas. Puedes elegir una plantilla o crear una cuenta desde cero.</p>')+
+   '<h3>Plantillas disponibles</h3><p class="muted">Puedes añadir cualquiera, personalizar sus campos antes de guardarla o no utilizarla.</p>'+
+   ACCOUNT_TEMPLATES.map(t=>'<article class="goal-card"><div class="goal-line"><strong>'+esc(t.name)+'</strong><span>'+esc(t.currency)+' · '+(t.operational?'Operativa':'Reserva')+'</span></div><button type="button" class="button button-outline" data-wizard-account-template="'+esc(t.key)+'">Personalizar y añadir</button></article>').join('')+
+   '<button type="button" class="button button-primary" id="gWizardCreateAccount">+ Crear cuenta desde cero</button>';
  }else if(step===2){
   if(isFreshInstallation()){
    body='<p>Introduce cuánto dinero tienes actualmente en cada cuenta. Como todavía no hay movimientos registrados, estos importes se guardarán como saldos iniciales, no como ingresos ni ajustes de conciliación.</p>'+
@@ -150,18 +157,42 @@ function renderWizard(){
  host.innerHTML='<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 6</div><h2>'+['','Cuentas operativas',isFreshInstallation()?'Saldos iniciales':'Conciliar saldos','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div><form id="gWizardForm">'+body+'</form><p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===6?'Finalizar':'Continuar')+'</button></div></div>';
  $('gWizardExit').onclick=()=>{setWizard(step);root.goto?.('configuracion')};
  $('gWizardAccounts')?.addEventListener('click',()=>{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')});
- $('gAddAccount')?.addEventListener('click',()=>{
-  const name=$('gNewAccountName').value.trim(),currency=$('gNewAccountCurrency').value;
-  const error=$('gAddAccountError');error.textContent='';
-  if(!name||name.length>60){error.textContent='El nombre debe tener entre 1 y 60 caracteres.';return}
-  if(data.cuentas.some(a=>a.estado!=='archivada'&&a.nombre.trim().toLocaleLowerCase('es')===name.toLocaleLowerCase('es'))){error.textContent='Ya existe una cuenta activa con ese nombre.';return}
-  const now=new Date().toISOString();
-  data={...data,cuentas:[...data.cuentas,{id:crypto.randomUUID(),nombre:name,moneda,tipo:'otra',operativa:$('gNewAccountOperational').checked,saldo_inicial_minor:0,fecha_saldo_inicial:today(),estado:'activa',creado_en:now,actualizado_en:now}]};
-  save(data);renderWizard();toast('Cuenta añadida y guardada. Ya aparece en la lista.');
- });
+ $('gWizardCreateAccount')?.addEventListener('click',()=>openWizardAccountEditor(null));
+ host.querySelectorAll('[data-wizard-account-template]').forEach(button=>button.addEventListener('click',()=>{
+  const template=ACCOUNT_TEMPLATES.find(t=>t.key===button.dataset.wizardAccountTemplate);
+  if(template)openWizardAccountEditor(template);
+ }));
  $('gWizardAddRecurring')?.addEventListener('click',()=>root.openStageDRecurringFromAssistant?.(host,()=>{read();renderWizard()}));
  $('gWizardNext').onclick=()=>advanceWizard(host);
 }
+function openWizardAccountEditor(template){
+  let dlg=$('gWizardAccountDialog');
+  if(!dlg){
+   dlg=document.createElement('dialog');dlg.id='gWizardAccountDialog';dlg.className='dialog';
+   dlg.innerHTML='<div class="dialog-head"><h2 id="gWizardAccountTitle">Nueva cuenta</h2><button type="button" class="close" data-account-editor-close>×</button></div><form id="gWizardAccountForm"><label>Nombre<input name="name" maxlength="60" required></label><div class="form-grid"><label>Moneda<select name="currency"><option value="CUP">CUP</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label><label>Tipo<select name="type"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="banco">Cuenta bancaria</option><option value="billetera">Billetera digital</option><option value="divisas">Cuenta de divisas</option><option value="otra">Otra</option></select></label></div><label>Clasificación<select name="classification"><option value="operativa">Operativa</option><option value="reserva">Reserva</option></select></label><p class="muted">Operativa: se utiliza habitualmente para gastos y movimientos. Reserva: se mantiene separada del dinero operativo.</p><p id="gWizardAccountError" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="button button-outline" data-account-editor-close>Cancelar</button><button type="submit" class="button button-primary">Añadir cuenta</button></div></form>';
+   document.body.appendChild(dlg);
+   dlg.querySelectorAll('[data-account-editor-close]').forEach(x=>x.addEventListener('click',()=>dlg.close()));
+   $('gWizardAccountForm').addEventListener('submit',event=>{
+    event.preventDefault();read();
+    const form=event.currentTarget,fd=new FormData(form),name=String(fd.get('name')||'').trim(),currency=String(fd.get('currency')),type=String(fd.get('type')),operational=fd.get('classification')==='operativa';
+    const error=$('gWizardAccountError');error.textContent='';
+    if(!name||name.length>60){error.textContent='El nombre debe tener entre 1 y 60 caracteres.';return}
+    if(!['CUP','EUR','USD'].includes(currency)){error.textContent='Selecciona una moneda válida.';return}
+    if(data.cuentas.some(a=>a.estado!=='archivada'&&a.nombre.trim().toLocaleLowerCase('es')===name.toLocaleLowerCase('es'))){error.textContent='Ya existe una cuenta con ese nombre.';return}
+    const now=new Date().toISOString();
+    const account={id:crypto.randomUUID(),nombre:name,moneda:currency,tipo,operativa:operational,saldo_inicial_minor:0,fecha_saldo_inicial:today(),estado:'activa',creado_en:now,actualizado_en:now};
+    try{save({...data,cuentas:[...data.cuentas,account]});dlg.close();renderWizard();toast('Cuenta añadida. Aparece en la lista y podrás indicar su saldo inicial en el siguiente paso.')}
+    catch(e){error.textContent=e.message}
+   });
+  }
+  const form=$('gWizardAccountForm');
+  form.elements.name.value=template?.name||'';
+  form.elements.currency.value=template?.currency||'CUP';
+  form.elements.type.value=template?.type||'otra';
+  form.elements.classification.value=template?.operational?'operativa':'reserva';
+  $('gWizardAccountTitle').textContent=template?'Personalizar plantilla':'Crear cuenta desde cero';
+  dlg.showModal();
+ }
 function advanceWizard(host){
  // Recupera el estado persistido más reciente para no sobrescribir cambios
  // realizados desde otro módulo (por ejemplo, el formulario recurrente).
