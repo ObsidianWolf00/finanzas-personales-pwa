@@ -144,7 +144,8 @@ test('archivar conserva el motivo de cancelación como procedencia',()=>{
 });
 test('archivar un objetivo cumplido exige que la reserva se haya utilizado',()=>{
  let s=stageF.updateGoal(fixture(),'goal-trip',{meta_minor:40000});
- assert.throws(()=>stageF.archiveGoal(s,'goal-trip'),/utiliza su reserva/);
+ const withoutFunds={...s,movimientos:s.movimientos.filter(m=>m.asignacion_id!=='goal-trip')};
+ assert.throws(()=>stageF.archiveGoal(withoutFunds,'goal-trip'),/utiliza su reserva/);
  s=stageF.useGoalForPurpose(s,'goal-trip',{fecha:'2026-12-01',importe_minor:40000}).state;
  const archived=stageF.archiveGoal(s,'goal-trip'),goal=archived.asignaciones.find(x=>x.id==='goal-trip');
  assert.equal(goal.archive_reason,'completed_used');
