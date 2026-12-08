@@ -154,3 +154,10 @@ test('pago anticipado laboral cubre una fecha futura sin alterar la fecha real',
  assert.equal(paid.movimientos[0].proxima_fecha_cubierta,'2026-12-04');
  assert.deepEqual(stage.calculateOccurrences(paid,'2026-12-03','2026-12-04').map(x=>x.fecha),['2026-12-01','2026-12-02','2026-12-03']);
 });
+
+test('omitir ocurrencia semanal vencida avanza desde el día programado',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'semanal',proxima_fecha:'2026-12-02',dia_semana:1})];
+ const skipped=stage.skipOccurrence(s,'r1','2026-12-10','2026-12-07');
+ assert.equal(skipped.recurrentes[0].proxima_fecha,'2026-12-14');
+ assert.equal(skipped.historial_recurrentes[0].fecha,'2026-12-07');
+});
