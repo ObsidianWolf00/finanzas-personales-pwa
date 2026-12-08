@@ -63,7 +63,7 @@
       ['Patrimonio neto USD', money(b.patrimonio_neto.USD,'USD')]
     ].map(([label,value]) => '<article class="stat"><span>'+label+'</span><strong>'+value+'</strong></article>').join('');
     $('v2AccountList').innerHTML = activeAccounts().map(a =>
-      '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · '+(a.operativa?'Operativa':'No operativa')+'</small></div><div class="amount">'+money(b.cuentas[a.id] || 0,a.moneda)+'</div></div>'
+      '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · '+(a.operativa?'Operativa':'Reserva')+' · '+esc(a.tipo||'otra')+'</small><div class="v2-actions"><button type="button" class="text-button" data-account-edit="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-account-archive="'+esc(a.id)+'" '+((b.cuentas[a.id]||0)!==0?'disabled':'')+'>Archivar</button></div></div><div class="amount">'+money(b.cuentas[a.id] || 0,a.moneda)+'</div></div>'
     ).join('') || '<div class="empty">No hay cuentas activas.</div>';
     $('v2AllocationList').innerHTML = activeAllocations().filter(a=>a.tipo!=='objetivo').map(a => {
       const balance = b.asignaciones[a.id] || 0;
@@ -591,6 +591,63 @@
     if(selected==='deudas')window.refreshStageDDebt?.();
   }
   window.showMoneyTab=showMoneyTab;
+  function openAccountEditor(account=null){
+    let dlg=$('v2AccountDialog');
+    if(!dlg){
+      dlg=document.createElement('dialog');dlg.id='v2AccountDialog';dlg.className='dialog';
+      dlg.innerHTML='<div class="dialog-head"><h2 id="v2AccountDialogTitle">Nueva cuenta</h2><button type="button" class="close" data-account-close>×</button></div><form id="v2AccountForm"><label>Nombre<input name="name" maxlength="60" required></label><div class="form-grid"><label>Moneda<select name="currency"><option value="CUP">CUP</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label><label>Tipo<select name="type"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="banco">Cuenta bancaria</option><option value="billetera">Billetera digital</option><option value="divisas">Cuenta de divisas</option><option value="otra">Otra</option></select></label></div><label>Clasificación<select name="classification"><option value="operativa">Operativa</option><option value="reserva">Reserva</option></select></label><div id="v2AccountOpeningFields"><div class="form-grid"><label>Saldo inicial<input name="opening" type="number" min="0" step="0.01" value="0"></label><label>Fecha del saldo inicial<input name="openingDate" type="date"></label></div></div><p class="muted">Operativa: cuenta que utilizas habitualmente. Reserva: cuenta cuyo dinero mantienes separado.</p><p id="v2AccountFormError" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="button button-outline" data-account-close>Cancelar</button><button type="submit" class="button button-primary">Guardar cuenta</button></div></form>';
+      document.body.appendChild(dlg);
+      dlg.querySelectorAll('[data-account-close]').forEach(x=>x.addEventListener('click',()=>dlg.close()));
+      $('v2AccountForm').addEventListener('submit',event=>{
+        event.preventDefault();
+        const form=event.currentTarget,fd=new FormData(form),id=form.dataset.accountId||null;
+        const name=String(fd.get('name')||'').trim(),currency=String(fd.get('currency')),type=String(fd.get('type')),operational=fd.get('classification')==='operativa';
+        const opening=Number(fd.get('opening')),openingDate=String(fd.get('openingDate')||'');
+        const error=$('v2AccountFormError');error.textContent='';
+        if(!name||name.length>60){error.textContent='El nombre debe tener entre 1 y 60 caracteres.';return}
+        if(!['CUP','EUR','USD'].includes(currency)){error.textContent='Selecciona una moneda válida.';return}
+        if(!Number.isFinite(opening)||opening<0){error.textContent='Introduce un saldo inicial válido.';return}
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(openingDate)){error.textContent='Selecciona la fecha del saldo inicial.';return}
+        const duplicate=data.cuentas.find(a=>a.estado!=='archivada'&&a.id!==id&&a.nombre.trim().toLocaleLowerCase('es')===name.toLocaleLowerCase('es'));
+        if(duplicate){error.textContent='Ya existe una cuenta con ese nombre.';return}
+        const current=id?data.cuentas.find(a=>a.id===id):null;
+        const hasMovements=current&&data.movimientos.some(m=>m.cuenta_id===id||m.cuenta_origen_id===id||m.cuenta_destino_id===id);
+        if(current&&hasMovements&&currency!==current.moneda){error.textContent='No puedes cambiar la moneda de una cuenta que ya tiene movimientos.';return}
+        const now=new Date().toISOString();
+        const nextAccount=current?{...current,nombre,moneda:current.moneda,tipo,operativa:operational,actualizado_en:now}:{id:uuid(),nombre,moneda:currency,tipo,operativa:operational,saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate,estado:'activa',creado_en:now,actualizado_en:now};
+        const next={...data,cuentas:current?data.cuentas.map(a=>a.id===id?nextAccount:a):[...data.cuentas,nextAccount]};
+        try{data=next;persist();dlg.close();if(window.showToast)window.showToast(current?'Cuenta actualizada.':'Cuenta creada.')}
+        catch(e){error.textContent=e.message}
+      });
+    }
+    data=window.FinanzasStorageV2.readCurrent();
+    const form=$('v2AccountForm'),current=account?data.cuentas.find(a=>a.id===account.id):null;
+    form.dataset.accountId=current?.id||'';
+    form.elements.name.value=current?.nombre||'';
+    form.elements.currency.value=current?.moneda||'CUP';
+    form.elements.type.value=current?.tipo||'otra';
+    form.elements.classification.value=current?.operativa?'operativa':'reserva';
+    form.elements.opening.value=((current?.saldo_inicial_minor||0)/100).toFixed(2);
+    form.elements.openingDate.value=current?.fecha_saldo_inicial||new Date().toISOString().slice(0,10);
+    const hasMovements=current&&data.movimientos.some(m=>m.cuenta_id===current.id||m.cuenta_origen_id===current.id||m.cuenta_destino_id===current.id);
+    form.elements.currency.disabled=!!hasMovements;
+    $('v2AccountOpeningFields').classList.toggle('hidden',!!current);
+    $('v2AccountDialogTitle').textContent=current?'Editar cuenta':'Nueva cuenta';
+    dlg.showModal();
+  }
+  function handleAccountListClick(event){
+    const edit=event.target.closest('[data-account-edit]');
+    const archive=event.target.closest('[data-account-archive]');
+    if(edit){const account=data.cuentas.find(a=>a.id===edit.dataset.accountEdit);if(account)openAccountEditor(account);return}
+    if(archive){
+      const account=data.cuentas.find(a=>a.id===archive.dataset.accountArchive);if(!account)return;
+      const balance=window.FinanzasEngineV2.calculateBalances(data).cuentas[account.id]||0;
+      if(balance!==0){alert('Solo puedes archivar una cuenta con saldo cero.');return}
+      if(!confirm('¿Archivar «'+account.nombre+'»? Se conservará su historial y dejará de aparecer en los selectores de nuevos movimientos.'))return;
+      data={...data,cuentas:data.cuentas.map(a=>a.id===account.id?{...a,estado:'archivada',actualizado_en:new Date().toISOString()}:a)};
+      try{persist()}catch(e){alert(e.message)}
+    }
+  }
   function bindActions() {
     document.querySelectorAll('[data-money-tab]').forEach(button=>{if(!button.dataset.moneyTabBound){button.dataset.moneyTabBound='true';button.addEventListener('click',()=>showMoneyTab(button.dataset.moneyTab));}});
     const reserveList=$('v2AllocationList');
@@ -606,6 +663,9 @@
       });
     }
     $('v2NewMovement').onclick=()=>openMovement();
+    $('v2NewAccount')?.addEventListener('click',()=>openAccountEditor());
+    const accountList=$('v2AccountList');
+    if(accountList&&!accountList.dataset.accountActionsBound){accountList.dataset.accountActionsBound='true';accountList.addEventListener('click',handleAccountListClick);}
     $('quickAdd').onclick=()=>openMovement();
     $('v2NewAllocation').onclick=createAllocation;
     const goalFilter=$('v2GoalFilter');
