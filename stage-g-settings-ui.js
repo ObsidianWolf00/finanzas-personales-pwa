@@ -123,7 +123,7 @@ function renderWizard(){
   const value=data.config.gasto_esencial_mensual_manual_minor;
   body='<p>El fondo de emergencia usa el gasto esencial mensual para calcular sus hitos de 1, 3 y 6 meses. Si no introduces un valor, se calculará a partir de los recurrentes esenciales activos.</p><label>Gasto esencial mensual manual (CUP)<input name="essential" type="number" min="0" step="0.01" value="'+(value==null?'':(value/100).toFixed(2))+'" placeholder="Dejar vacío para calcularlo"></label>';
  }
- host.innerHTML='<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 6</div><h2>'+['','Cuentas operativas','Conciliar saldos','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div>'+body+'<p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===6?'Finalizar':'Continuar')+'</button></div></div>';
+ host.innerHTML='<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 6</div><h2>'+['','Cuentas operativas','Conciliar saldos','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div><form id="gWizardForm">'+body+'</form><p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===6?'Finalizar':'Continuar')+'</button></div></div>';
  $('gWizardExit').onclick=()=>{setWizard(step);root.goto?.('configuracion')};
  $('gWizardAccounts')?.addEventListener('click',()=>{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')});
  $('gWizardNext').onclick=()=>advanceWizard(host);
@@ -136,7 +136,7 @@ function advanceWizard(host){
    if(!selected.length)throw new Error('Selecciona al menos una cuenta operativa CUP.');
    data={...data,cuentas:data.cuentas.map(a=>a.moneda==='CUP'&&a.estado==='activa'?{...a,operativa:selected.includes(a.id)}:a)};
   }else if(step===3){
-   const fd=new FormData(host),config={...data.config,dias_cobro:{min:Number(fd.get('payMin')),habitual:Number(fd.get('payUsual')),max:Number(fd.get('payMax'))}};
+   const fd=new FormData(f),config={...data.config,dias_cobro:{min:Number(fd.get('payMin')),habitual:Number(fd.get('payUsual')),max:Number(fd.get('payMax'))}};
    root.FinanzasStageCEngine.validateConfig(config);
    data={...data,config};
    if(!root.FinanzasStageCEngine.currentPeriod(data)){
@@ -155,7 +155,7 @@ function advanceWizard(host){
     const amount=Number(host.querySelector('[name="amount_'+key+'"]').value);
     if(!Number.isFinite(amount)||amount<=0)throw new Error('El importe de «'+t.name+'» debe ser mayor que cero.');
     const status=host.querySelector('[name="status_'+key+'"]').value;
-    const recurring={id:crypto.randomUUID(),nombre:t.name,importe_minor:Math.round(amount*100),moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:today(),n_dias:t.days||15,dia_semana:1,dia_mes:Number(today().slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
+    if(data.recurrentes.some(x=>x.origen_plantilla_asistente===t.key))continue;\n    const recurring={id:crypto.randomUUID(),origen_plantilla_asistente:t.key,nombre:t.name,importe_minor:Math.round(amount*100),moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:today(),n_dias:t.days||15,dia_semana:1,dia_mes:Number(today().slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
     data=root.FinanzasStageDEngine.saveRecurring(data,recurring);
    }
   }else if(step===6){
