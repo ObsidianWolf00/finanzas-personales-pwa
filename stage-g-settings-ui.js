@@ -180,7 +180,7 @@ function openWizardAccountEditor(template){
     if(!['CUP','EUR','USD'].includes(currency)){error.textContent='Selecciona una moneda válida.';return}
     if(data.cuentas.some(a=>a.estado!=='archivada'&&a.nombre.trim().toLocaleLowerCase('es')===name.toLocaleLowerCase('es'))){error.textContent='Ya existe una cuenta con ese nombre.';return}
     const now=new Date().toISOString();
-    const account={id:crypto.randomUUID(),nombre:name,moneda:currency,tipo,operativa:operational,saldo_inicial_minor:0,fecha_saldo_inicial:today(),estado:'activa',creado_en:now,actualizado_en:now};
+    const account={id:crypto.randomUUID(),nombre:name,moneda:currency,tipo:type,operativa:operational,saldo_inicial_minor:0,fecha_saldo_inicial:today(),estado:'activa',creado_en:now,actualizado_en:now};
     try{save({...data,cuentas:[...data.cuentas,account]});dlg.close();renderWizard();toast('Cuenta añadida. Aparece en la lista y podrás indicar su saldo inicial en el siguiente paso.')}
     catch(e){error.textContent=e.message}
    });
