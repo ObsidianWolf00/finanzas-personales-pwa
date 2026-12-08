@@ -19,6 +19,13 @@ const legacy = {
   createdAt: '2026-11-01T10:00:00.000Z'
 };
 
+test('una instalación nueva no crea cuentas automáticamente y la migración antigua conserva sus cuatro cuentas', () => {
+  const fresh = storage.baseState('2026-12-01');
+  assert.deepEqual(fresh.cuentas, []);
+  const migrated = storage.migrateLegacy(legacy, { today: '2026-12-01' });
+  assert.deepEqual(migrated.cuentas.map(a=>a.id), ['account-cash','account-card','account-eur','account-usd']);
+});
+
 test('migra saldos iniciales a unidades menores y crea CUP/EUR/USD', () => {
   const data = storage.migrateLegacy(legacy, { today: '2026-12-01' });
   assert.equal(data.schema_version, 2);
@@ -114,7 +121,7 @@ test('guarda estados v2 completos mediante la capa atómica', () => {
   storage.saveState(state);
   const persisted = storage.readCurrent();
   assert.equal(persisted.schema_version, 2);
-  assert.equal(persisted.cuentas.length, 4);
+  assert.equal(persisted.cuentas.length, 0);
   assert.equal(persisted.asignaciones.length, 3);
 });
 
@@ -129,7 +136,7 @@ test('rechaza un estado v2 incompleto sin alterar el último estado válido', ()
 test('el adaptador heredado no degrada movimientos ni asignaciones v2 al guardar', () => {
   installMemoryStorage();
   const state = storage.baseState('2026-12-01');
-  state.cuentas.find(a=>a.id==='account-cash').saldo_inicial_minor = 100000;
+  state.cuentas.push({id:'account-cash',nombre:'Efectivo',moneda:'CUP',tipo:'efectivo',operativa:true,saldo_inicial_minor:100000,fecha_saldo_inicial:'2026-12-01',estado:'activa'});
   state.asignaciones.push({
     id:'goal-v2',nombre:'Viaje',moneda:'EUR',tipo:'objetivo',estado:'activa',
     meta_minor:50000,prioridad:'alta',notas:'Prioridad alta'
