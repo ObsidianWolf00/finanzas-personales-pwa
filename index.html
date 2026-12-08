@@ -98,10 +98,21 @@
       <div class="more-grid">
         <button class="more-link" data-goto="categorias"><span class="more-icon">▤</span><strong>Categorías</strong><small>Organiza y administra tus gastos</small></button>
         <button class="more-link" data-goto="alertas"><span class="more-icon">⚑</span><strong>Alertas</strong><small>Avisos y acciones pendientes</small></button>
-        <button class="more-link" data-goto="calendario"><span class="more-icon">▦</span><strong>Cobro y calendario</strong><small>Períodos, cobros y días laborales</small></button>
+        <button class="more-link" data-goto="calendario"><span class="more-icon">▦</span><strong>Cobro y calendario</strong><small>Períodos y excepciones laborales</small></button>
+        <button class="more-link" data-goto="configuracion"><span class="more-icon">⚙</span><strong>Configuración</strong><small>Preferencias del planificador y la aplicación</small></button>
         <button class="more-link" data-goto="informes"><span class="more-icon">▥</span><strong>Informes</strong><small>Períodos y patrimonio</small></button>
-        <button class="more-link" data-goto="ajustes"><span class="more-icon">⚙</span><strong>Datos y copias</strong><small>Configuración y seguridad</small></button>
+        <button class="more-link" data-goto="ajustes"><span class="more-icon">▧</span><strong>Copias de seguridad</strong><small>Exportar, importar y proteger tus datos</small></button>
       </div>
+    </section>
+
+    <section id="view-configuracion" class="view hidden">
+      <div class="section-head"><div><div class="eyebrow">PREFERENCIAS DE LA APLICACIÓN</div><h2>Configuración</h2></div><button class="button button-outline" data-goto="mas">Volver a Más</button></div>
+      <div id="stageGSettings"></div>
+    </section>
+
+    <section id="view-asistente" class="view hidden">
+      <div class="section-head"><div><div class="eyebrow">CONFIGURACIÓN INICIAL</div><h2>Asistente de primer uso</h2></div></div>
+      <div id="stageGOnboarding"></div>
     </section>
 
     <section id="view-categorias" class="view hidden">
@@ -132,12 +143,12 @@
     </section>
 
     <section id="view-ajustes" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">CONTROL DE TUS DATOS</div><h2>Datos y seguridad</h2></div><button class="button button-outline" data-goto="mas">Volver a Más</button></div>
+      <div class="section-head"><div><div class="eyebrow">CONTROL DE TUS DATOS</div><h2>Copias de seguridad</h2></div><button class="button button-outline" data-goto="mas">Volver a Más</button></div>
       <div class="panel"><h3>Saldos iniciales</h3><p class="muted">Introduce el dinero que ya tienes en cada cuenta antes de empezar a registrar movimientos. Estos importes no se consideran ingresos.</p><div id="accountSettings"></div></div>
       <div class="panel"><h3>Copia de seguridad</h3><p class="muted">Exporta todos tus movimientos, cuentas y objetivos en un archivo JSON. Guárdalo en un lugar seguro.</p><div class="button-row"><button id="exportBtn" class="button button-primary">Exportar copia</button><label class="button button-outline file-button">Importar copia<input id="importFile" type="file" accept="application/json"></label></div></div>
       <div class="panel"><h3>Restablecer datos</h3><p class="muted">Puedes volver a los datos iniciales importados. Esta acción elimina los cambios hechos en este dispositivo.</p><button id="resetBtn" class="button button-danger">Restaurar datos iniciales</button></div>
       <p class="privacy">Los datos se guardan localmente en este dispositivo. Esta versión no envía tus movimientos a ningún servidor.</p>
-      <p class="app-version">Finanzas personales · v0.2.0-alpha.33</p>
+      <p class="app-version">Finanzas personales · v0.2.0-alpha.34</p>
     </section>
   </main>
 
@@ -206,6 +217,7 @@
   <script src="stage-g-ui.js"></script>
   <script src="stage-g-category-engine.js"></script>
   <script src="stage-g-category-ui.js"></script>
+  <script src="stage-g-settings-ui.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
