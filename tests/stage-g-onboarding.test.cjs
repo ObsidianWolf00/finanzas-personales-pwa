@@ -22,6 +22,7 @@ test('el paso de cuentas contempla todas las monedas y permite marcar cualquier 
   assert.match(settings, /const ACCOUNT_TEMPLATES=\[/);
   assert.match(settings, /data-wizard-account-template/);
   assert.match(settings, /function openWizardAccountEditor\(template\)/);
+  assert.match(settings, /moneda:currency,tipo:type,operativa:operational/);
   assert.match(settings, /form\.elements\.classification\.value=template\?\.operational\?'operativa':'reserva'/);
   assert.doesNotMatch(settings, /gNewAccountOperational/);
 });
@@ -33,6 +34,7 @@ test('el tema oscuro conserva el acento azul más profundo', () => {
 test('Dinero permite crear, editar y archivar cuentas desde la lista de cuentas', () => {
   assert.match(index, /id="v2NewAccount"/);
   assert.match(accounts, /function openAccountEditor\(account=null\)/);
+  assert.match(accounts, /moneda:currency,tipo:type,operativa:operational/);
   assert.match(accounts, /data-account-edit/);
   assert.match(accounts, /data-account-archive/);
   assert.match(accounts, /No puedes cambiar la moneda de una cuenta que ya tiene movimientos/);
