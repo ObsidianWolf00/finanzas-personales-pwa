@@ -10,11 +10,9 @@ const money=n=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFra
 const DEFAULTS={dias_cobro:{min:4,habitual:8,max:10},margen_pct:10,margen_prudente_pct:20,dias_prorroga:7,pesos_reparto:{flexible:50,fondo:20,deudas:10,objetivos:10,largo_plazo:10,libre:0},flexible_minimo_pct:40,gasto_esencial_mensual_manual_minor:null,ingreso_conservador_manual_minor:null,recordatorio_copia_dias:14,tema:'sistema'};
 const WEIGHTS=[['flexible','Flexible'],['fondo','Fondo de emergencia'],['deudas','Deudas'],['objetivos','Objetivos'],['largo_plazo','Ahorro a largo plazo'],['libre','Ahorro libre']];
 const TEMPLATES=[
- {key:'lunch',name:'Almuerzo en el trabajo',amount:20,frequency:'laboral',nature:'esencial',status:'activo',category:'Alimentación',notes:'Un ticket diario en el trabajo'},
- {key:'second-lunch',name:'Segundo ticket de almuerzo',amount:20,frequency:'laboral',nature:'discrecional',status:'previsto',category:'Alimentación',notes:'Mejora opcional'},
- {key:'data',name:'Paquete de datos',amount:324,frequency:'cada_n_dias',days:15,nature:'importante',status:'activo',category:'Comunicaciones',notes:'Precio original 360 CUP con descuento; frecuencia editable'},
- {key:'gym',name:'Gimnasio',amount:2000,frequency:'mensual',nature:'importante',status:'previsto',category:'Salud y bienestar',notes:'Evaluar sostenibilidad antes de activarlo'},
- {key:'peanuts',name:'Maní',amount:230,frequency:'laboral',nature:'discrecional',status:'previsto',category:'Alimentación',notes:'Disponibilidad variable; no asumir que siempre habrá'}
+ {key:'housing',name:'Vivienda',frequency:'mensual',nature:'esencial',status:'previsto',category:'Vivienda',notes:'Ejemplo genérico de gasto periódico'},
+ {key:'home-services',name:'Servicios del hogar',frequency:'mensual',nature:'esencial',status:'previsto',category:'Hogar y vida cotidiana',notes:'Ejemplo genérico; importe editable'},
+ {key:'communications',name:'Telefonía o Internet',frequency:'mensual',nature:'importante',status:'previsto',category:'Comunicaciones',notes:'Ejemplo genérico; importe editable'}
 ];
 let data=null,step=1,returnTo='configuracion';
 function toast(s){if(root.showToast)root.showToast(s);else console.info(s)}
@@ -139,8 +137,9 @@ function renderWizard(){
   const names=root.FinanzasStageCEngine.DAYS;
   body='<p>Selecciona los días que normalmente trabajas. Podrás añadir vacaciones, feriados y excepciones después en Calendario laboral.</p><div class="form-grid">'+names.map((name,i)=>'<label class="checkline"><input type="checkbox" name="workday" value="'+(i+1)+'" '+(data.config.dias_laborales.includes(i+1)?'checked':'')+'> '+name[0].toUpperCase()+name.slice(1)+'</label>').join('')+'</div>';
  }else if(step===5){
-  body='<p>Estas plantillas son ejemplos opcionales y editables. No se crea ningún gasto real: solo previsiones para el planificador. Selecciona las que quieras incorporar.</p>'+
-   TEMPLATES.map(t=>'<article class="goal-card"><label class="checkline"><input type="checkbox" name="template" value="'+t.key+'"> <strong>'+esc(t.name)+'</strong></label><div class="form-grid"><label>Importe (CUP)<input name="amount_'+t.key+'" type="number" min="0.01" step="0.01" value="'+t.amount+'"></label><label>Estado<select name="status_'+t.key+'"><option value="activo" '+(t.status==='activo'?'selected':'')+'>Activo</option><option value="previsto" '+(t.status==='previsto'?'selected':'')+'>Previsto</option></select></label></div><small class="muted">'+esc(t.frequency==='laboral'?'Cada día laboral':t.frequency==='cada_n_dias'?'Cada '+t.days+' días':'Mensual')+' · '+esc(t.nature)+' · '+esc(t.notes)+'</small></article>').join('');
+  body='<p>Estas plantillas son ejemplos genéricos y opcionales. Completa el importe y elige si quieres incorporarlas como previsiones. También puedes crear un recurrente propio con el formulario habitual.</p>'+
+   TEMPLATES.map(t=>'<article class="goal-card"><label class="checkline"><input type="checkbox" name="template" value="'+t.key+'"> <strong>'+esc(t.name)+'</strong></label><div class="form-grid"><label>Importe (CUP)<input name="amount_'+t.key+'" type="number" min="0.01" step="0.01" placeholder="Importe"></label><label>Estado<select name="status_'+t.key+'"><option value="previsto" selected>Previsto</option><option value="activo">Activo</option></select></label></div><small class="muted">Mensual · '+esc(t.nature)+' · '+esc(t.notes)+'</small></article>').join('')+
+   '<button type="button" class="button button-outline" id="gWizardAddRecurring">+ Añadir mi propio recurrente</button>';
  }else{
   const value=data.config.gasto_esencial_mensual_manual_minor;
   body='<p>El fondo de emergencia usa el gasto esencial mensual para calcular sus hitos de 1, 3 y 6 meses. Si no introduces un valor, se calculará a partir de los recurrentes esenciales activos.</p><label>Gasto esencial mensual manual (CUP)<input name="essential" type="number" min="0" step="0.01" value="'+(value==null?'':(value/100).toFixed(2))+'" placeholder="Dejar vacío para calcularlo"></label>';
@@ -148,6 +147,7 @@ function renderWizard(){
  host.innerHTML='<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 6</div><h2>'+['','Cuentas operativas','Conciliar saldos','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div><form id="gWizardForm">'+body+'</form><p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===6?'Finalizar':'Continuar')+'</button></div></div>';
  $('gWizardExit').onclick=()=>{setWizard(step);root.goto?.('configuracion')};
  $('gWizardAccounts')?.addEventListener('click',()=>{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')});
+ $('gWizardAddRecurring')?.addEventListener('click',()=>root.openStageDRecurringFromAssistant?.(host,()=>renderWizard()));
  $('gWizardNext').onclick=()=>advanceWizard(host);
 }
 function advanceWizard(host){
@@ -188,7 +188,7 @@ function advanceWizard(host){
     if(!Number.isFinite(amount)||amount<=0)throw new Error('El importe de «'+t.name+'» debe ser mayor que cero.');
     const status=host.querySelector('[name="status_'+key+'"]').value;
     if(next.recurrentes.some(x=>x.origen_plantilla_asistente===t.key))continue;
-    const recurring={id:crypto.randomUUID(),origen_plantilla_asistente:t.key,nombre:t.name,importe_minor:Math.round(amount*100),moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:today(),n_dias:t.days||15,dia_semana:1,dia_mes:Number(today().slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
+    const recurring={id:crypto.randomUUID(),origen_plantilla_asistente:t.key,nombre:t.name,importe_minor:Math.round(amount*100),moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:today(),n_dias:15,dia_semana:1,dia_mes:Number(today().slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
     next=root.FinanzasStageDEngine.saveRecurring(next,recurring);
    }
    data=next;
