@@ -155,7 +155,8 @@ function advanceWizard(host){
     const amount=Number(host.querySelector('[name="amount_'+key+'"]').value);
     if(!Number.isFinite(amount)||amount<=0)throw new Error('El importe de «'+t.name+'» debe ser mayor que cero.');
     const status=host.querySelector('[name="status_'+key+'"]').value;
-    if(data.recurrentes.some(x=>x.origen_plantilla_asistente===t.key))continue;\n    const recurring={id:crypto.randomUUID(),origen_plantilla_asistente:t.key,nombre:t.name,importe_minor:Math.round(amount*100),moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:today(),n_dias:t.days||15,dia_semana:1,dia_mes:Number(today().slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
+    if(data.recurrentes.some(x=>x.origen_plantilla_asistente===t.key))continue;
+    const recurring={id:crypto.randomUUID(),origen_plantilla_asistente:t.key,nombre:t.name,importe_minor:Math.round(amount*100),moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:today(),n_dias:t.days||15,dia_semana:1,dia_mes:Number(today().slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
     data=root.FinanzasStageDEngine.saveRecurring(data,recurring);
    }
   }else if(step===6){
