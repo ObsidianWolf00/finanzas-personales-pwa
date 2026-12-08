@@ -89,6 +89,17 @@ function installMemoryStorage() {
   return global.localStorage;
 }
 
+test('una instalación realmente nueva inicia sin cuentas predeterminadas', () => {
+  installMemoryStorage();
+  const view = storage.loadLegacyState({
+    version:1,opening:{cash:0,card:0,eur:0,usd:0},transactions:[],goals:[],
+    planInputs:{income:'',obligations:0}
+  });
+  assert.equal(storage.readCurrent().cuentas.length,0);
+  assert.equal(view.transactions.length,0);
+  delete global.localStorage;
+});
+
 test('migra el almacenamiento del dispositivo y conserva un snapshot anterior', () => {
   const local = installMemoryStorage();
   local.setItem(storage.KEYS.legacy, JSON.stringify(legacy));
