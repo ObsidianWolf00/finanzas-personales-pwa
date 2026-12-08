@@ -37,3 +37,7 @@ test('Dinero permite crear, editar y archivar cuentas desde la lista de cuentas'
   assert.match(accounts, /data-account-archive/);
   assert.match(accounts, /No puedes cambiar la moneda de una cuenta que ya tiene movimientos/);
 });
+
+test('el asistente exige al menos una cuenta antes de avanzar al paso de saldos', () => {
+  assert.match(settings, /if\(!data\.cuentas\.some\(a=>a\.estado==='activa'\)\)throw new Error\('Añade al menos una cuenta/);
+});
