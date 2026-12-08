@@ -69,7 +69,20 @@
       const goal = a.meta_minor ? ' · Meta '+money(a.meta_minor,a.moneda) : '';
       const pct=a.meta_minor?Math.min(100,100*balance/a.meta_minor):0;
       const progress=a.tipo==='objetivo'&&a.meta_minor>0?'<div class="progress"><span style="width:'+pct+'%"></span></div><small class="muted">'+Math.floor(pct)+' % · '+money(balance,a.moneda)+' / '+money(a.meta_minor,a.moneda)+'</small>':'';
-      return '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(a.tipo.replaceAll('_',' '))+' · '+a.moneda+goal+'</small>'+progress+'</div><div class="amount">'+money(balance,a.moneda)+'</div></div>';
+      const typeLabels={fondo_emergencia:'Fondo de emergencia',ahorro_largo_plazo:'Ahorro a largo plazo',ahorro_libre:'Ahorro libre',objetivo:'Objetivo'};
+      let emergencyProgress='';
+      if(a.tipo==='fondo_emergencia'&&a.moneda==='CUP'&&window.FinanzasStageEEngine){
+        const fund=window.FinanzasStageEEngine.emergencyFund(data,b);
+        if(fund.datos_insuficientes){
+          emergencyProgress='<p class="muted">Define el gasto esencial mensual en Plan para calcular los hitos de 1, 3 y 6 meses.</p>';
+        }else{
+          emergencyProgress='<div class="emergency-milestones"><small class="muted">Progreso del fondo · gasto esencial mensual '+money(fund.gasto_esencial_mensual_minor,'CUP')+'</small>'+fund.hitos_minor.map((target,i)=>{
+            const months=[1,3,6][i],done=balance>=target,pctMilestone=Math.min(100,100*balance/target);
+            return '<div class="emergency-milestone"><div class="goal-meta"><span>'+months+' '+(months===1?'mes':'meses')+(done?' · Alcanzado':'')+'</span><b>'+money(Math.min(balance,target),'CUP')+' / '+money(target,'CUP')+'</b></div><div class="progress"><span style="width:'+pctMilestone+'%"></span></div></div>';
+          }).join('')+'</div>';
+        }
+      }
+      return '<div class="movement allocation-item"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(typeLabels[a.tipo]||a.tipo.replaceAll('_',' '))+' · '+a.moneda+goal+'</small>'+progress+emergencyProgress+'</div><div class="amount">'+money(balance,a.moneda)+'</div></div>';
     }).join('') || '<div class="empty">No hay asignaciones.</div>';
     const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&a.estado!=='archivada');
     const archivedObjectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&a.estado==='archivada');
@@ -488,8 +501,17 @@
     $('goalCancelDestination').innerHTML=choices.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('');
     const targets=data.asignaciones.filter(x=>x.tipo==='objetivo'&&x.id!==goal.id&&x.estado==='activa'&&x.moneda===goal.moneda);
     $('goalCancelTarget').innerHTML=targets.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+'</option>').join('');
-    $('goalCancelTargetWrap').classList.toggle('hidden',$('goalCancelDestination').value!=='objetivo');
-    $('goalCancelDestination').onchange=()=> $('goalCancelTargetWrap').classList.toggle('hidden',$('goalCancelDestination').value!=='objetivo');
+    const updateDestinationHelp=()=>{
+      const destination=$('goalCancelDestination').value,help=$('goalCancelDescription');
+      $('goalCancelTargetWrap').classList.toggle('hidden',destination!=='objetivo');
+      if(!help)return;
+      if(balance===0)help.textContent='No queda dinero reservado. El objetivo se cerrará conservando su historial.';
+      else if(destination==='liberar')help.textContent='El saldo dejará de estar reservado y volverá al dinero operativo de la cuenta.';
+      else if(destination==='objetivo')help.textContent='El saldo se retirará de este objetivo y se aportará al objetivo seleccionado. El dinero seguirá reservado.';
+      else help.textContent='El saldo se trasladará a '+(choices.find(x=>x[0]===destination)?.[1]||'la reserva seleccionada').toLowerCase()+'. Seguirá reservado y no pasará a dinero disponible.';
+    };
+    $('goalCancelDestination').onchange=updateDestinationHelp;
+    updateDestinationHelp();
     $('goalCancelError').textContent='';$('goalCancelDialog').showModal();
   }
   function submitGoalCancel(event){

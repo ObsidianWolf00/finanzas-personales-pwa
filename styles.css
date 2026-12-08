@@ -147,3 +147,10 @@ button:focus-visible {
 /* Ocurrencias recurrentes: pestañas y formularios integrados */
 .recurring-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.recurring-tabs .button{flex:1 1 auto;min-width:0}.recurring-action-form{border:1px solid #b9c9e8;background:#f8faff;padding:20px}.recurring-action-form label{display:flex;flex-direction:column;gap:6px;min-width:0;margin:10px 0;font-size:12px;font-weight:700}.recurring-action-form .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.recurring-action-form .section-head{margin:0 0 8px}@media(max-width:420px){.recurring-action-form .form-grid{grid-template-columns:1fr}}
 .movement-filter-dialog{padding:24px}.movement-filter-dialog .dialog-head{margin-bottom:14px}.movement-filter-dialog .dialog-actions{margin-top:20px;gap:10px}.movement-filter-dialog-grid{row-gap:16px;column-gap:14px}.movement-filter-field select{margin-top:2px}
+
+/* Estados deshabilitados: deben distinguirse visualmente de las acciones disponibles. */
+.button:disabled,.button[disabled]{opacity:.48;cursor:not-allowed;filter:grayscale(.35);box-shadow:none;transform:none}
+.button:disabled:hover,.button[disabled]:hover{filter:grayscale(.35)}
+.emergency-milestones{margin-top:10px}
+.emergency-milestone{margin-top:7px}
+.allocation-item{align-items:flex-start}
