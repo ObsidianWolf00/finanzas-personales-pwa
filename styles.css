@@ -155,3 +155,28 @@ button:focus-visible {
 .allocation-item{align-items:flex-start}
 
 .goal-filter-label{display:block;max-width:240px;margin:10px 0 14px}.money-tabs{margin-bottom:16px}
+
+
+/* Etapa G — tema configurable y asistente */
+:root[data-theme="oscuro"]{color-scheme:dark;--navy:#0b1422;--blue:#83a7ff;--muted:#a4b0c2;--line:#344154;background:#111a28;color:#e6edf7}
+:root[data-theme="oscuro"] body{background:#111a28;color:#e6edf7}
+:root[data-theme="oscuro"] .topbar{background:#080f1a}
+:root[data-theme="oscuro"] .panel,:root[data-theme="oscuro"] .stat,:root[data-theme="oscuro"] .note-card,:root[data-theme="oscuro"] .list-card,:root[data-theme="oscuro"] .goal-card,:root[data-theme="oscuro"] .more-link,:root[data-theme="oscuro"] .tabs,:root[data-theme="oscuro"] .e-card{background:#1b2738;border-color:#344154;color:#e6edf7}
+:root[data-theme="oscuro"] input,:root[data-theme="oscuro"] select,:root[data-theme="oscuro"] textarea{background:#111a28;border-color:#46546a;color:#e6edf7}
+:root[data-theme="oscuro"] .button-outline{background:#253348;border-color:#46546a;color:#e6edf7}
+:root[data-theme="oscuro"] .note-card{background:#1d2c43}
+:root[data-theme="oscuro"] .movement{border-color:#344154}
+:root[data-theme="oscuro"] .e-budget{background:#203b30;color:#d9f3e3}
+:root[data-theme="oscuro"] .e-budget.warning{background:#49391f;color:#ffe4b0}
+:root[data-theme="oscuro"] .e-budget.critical{background:#49272c;color:#ffd9dc}
+:root[data-theme="oscuro"] .e-banner.info{background:#243654;color:#dce8ff}
+:root[data-theme="oscuro"] .e-banner.warning{background:#49391f;color:#ffe4b0}
+:root[data-theme="oscuro"] .e-banner.critical{background:#49272c;color:#ffd9dc}
+:root[data-theme="oscuro"] .empty,:root[data-theme="oscuro"] .muted,:root[data-theme="oscuro"] .stat span,:root[data-theme="oscuro"] .stat small{color:#a4b0c2}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme="claro"]):not([data-theme="oscuro"]){color-scheme:dark;--line:#344154;--muted:#a4b0c2;background:#111a28;color:#e6edf7}
+ :root:not([data-theme="claro"]):not([data-theme="oscuro"]) body{background:#111a28;color:#e6edf7}
+ :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .panel,:root:not([data-theme="claro"]):not([data-theme="oscuro"]) .stat,:root:not([data-theme="claro"]):not([data-theme="oscuro"]) .note-card,:root:not([data-theme="claro"]):not([data-theme="oscuro"]) .list-card,:root:not([data-theme="claro"]):not([data-theme="oscuro"]) .goal-card,:root:not([data-theme="claro"]):not([data-theme="oscuro"]) .more-link,:root:not([data-theme="claro"]):not([data-theme="oscuro"]) .tabs,:root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-card{background:#1b2738;border-color:#344154;color:#e6edf7}
+ :root:not([data-theme="claro"]):not([data-theme="oscuro"]) input,:root:not([data-theme="claro"]):not([data-theme="oscuro"]) select,:root:not([data-theme="claro"]):not([data-theme="oscuro"]) textarea{background:#111a28;border-color:#46546a;color:#e6edf7}
+ :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .button-outline{background:#253348;border-color:#46546a;color:#e6edf7}
+}
