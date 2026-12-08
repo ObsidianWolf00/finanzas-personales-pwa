@@ -1,7 +1,7 @@
 // D2 — motor de deudas y obligaciones
 const test=require('node:test');const assert=require('node:assert/strict');
 const storage=require('../data-layer.js');const finance=require('../finance-engine.js');const debtEngine=require('../stage-d-debt-engine.js');
-function fixture(){const s=storage.baseState('2026-12-01');s.cuentas[0].saldo_inicial_minor=100000;return s}
+function fixture(){const s=storage.baseState('2026-12-01');s.cuentas=[{id:'account-cash',nombre:'Efectivo',moneda:'CUP',tipo:'efectivo',operativa:true,saldo_inicial_minor:100000,fecha_saldo_inicial:'2026-12-01',estado:'activa'}];return s}
 function debt(fields={}){return {id:'debt-1',acreedor:'Acreedor de prueba',tipo:'deuda_real',moneda:'CUP',importe_original_minor:10000,fecha_registro:'2026-12-01',fecha_limite:'2026-12-20',prioridad:'media',cuota_minor:2000,cuota_frecuencia:'mensual',cuota_proxima_fecha:'2026-12-10',notas:'',...fields}}
 function addDebt(s,fields={}){return debtEngine.saveDebt(s,debt(fields))}
 test('valida datos obligatorios y cuota',()=>{
