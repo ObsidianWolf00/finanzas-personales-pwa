@@ -102,7 +102,7 @@ function linkExistingPayment(state,id,movementId,todayValue,occurrenceDate){
   if(covered===due&&m.fecha<due)throw new Error('El gasto debe haberse realizado en la fecha de la ocurrencia o después.');
  }
  if(hasPayment(state,r,covered))throw new Error('Esa ocurrencia ya tiene un pago vinculado.');
- let updated={...m,recurrente_id:r.id};
+ let updated={...m,recurrente_id:r.id,proxima_fecha_cubierta:covered};
  let next={...state,movimientos:state.movimientos.map(x=>x.id===m.id?updated:x)};
  if(!daily){
   updated={...updated,proxima_fecha_previa:r.proxima_fecha,proxima_fecha_cubierta:covered};

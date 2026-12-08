@@ -161,3 +161,13 @@ test('omitir ocurrencia semanal vencida avanza desde el día programado',()=>{
  assert.equal(skipped.recurrentes[0].proxima_fecha,'2026-12-14');
  assert.equal(skipped.historial_recurrentes[0].fecha,'2026-12-07');
 });
+
+
+test('vincular gasto laboral vencido conserva la ocurrencia cubierta aunque la fecha real sea distinta',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'laboral',proxima_fecha:'2026-12-01'})];
+ s.movimientos.push({id:'late-existing',tipo:'gasto',estado:'vigente',fecha:'2026-12-03',importe_minor:2000,moneda:'CUP',descripcion:'Almuerzo registrado',cuenta_id:'account-cash'});
+ const linked=stage.linkExistingPayment(s,'r1','late-existing','2026-12-04','2026-12-02');
+ assert.equal(linked.movimientos[0].recurrente_id,'r1');
+ assert.equal(linked.movimientos[0].proxima_fecha_cubierta,'2026-12-02');
+ assert.deepEqual(stage.calculateOccurrences(linked,'2026-12-04','2026-12-04').map(x=>x.fecha),['2026-12-01','2026-12-03','2026-12-04']);
+});
