@@ -73,3 +73,10 @@ test('los cambios de categorías refrescan el estado usado por los formularios d
  assert.match(categoryUi,/function persist\(\)[\s\S]*?saveState\(state\)[\s\S]*?refreshStageB\?\.\(\)/);
  assert.match(movementUi,/data\.categorias\.filter\(c=>c\.estado==='activa'\)/);
 });
+
+
+test('la configuración centralizada y el asistente se incluyen en la aplicación y Android',()=>{
+ const html=readFileSync('index.html','utf8'),prepare=readFileSync('scripts/prepare-web.mjs','utf8'),ui=readFileSync('stage-g-settings-ui.js','utf8'),app=readFileSync('app.js','utf8');
+ assert.match(html,/data-goto="configuracion"/);assert.match(html,/id="view-configuracion"/);assert.match(html,/id="view-asistente"/);assert.match(html,/stage-g-settings-ui\\.js/);
+ assert.match(prepare,/'stage-g-settings-ui\\.js'/);assert.match(app,/initStageGSettings/);assert.match(ui,/ASISTENTE DE PRIMER USO · PASO/);assert.match(ui,/validateSettings/);assert.match(ui,/origen_plantilla_asistente/);
+});
