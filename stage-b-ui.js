@@ -601,7 +601,7 @@
       $('v2AccountForm').addEventListener('submit',event=>{
         event.preventDefault();
         const form=event.currentTarget,fd=new FormData(form),id=form.dataset.accountId||null;
-        const name=String(fd.get('name')||'').trim(),currency=String(fd.get('currency')),type=String(fd.get('type')),operational=fd.get('classification')==='operativa';
+        const name=String(fd.get('name')||'').trim(),id=form.dataset.accountId||null,current=id?data.cuentas.find(a=>a.id===id):null,currency=String(fd.get('currency')||current?.moneda||''),type=String(fd.get('type')),operational=fd.get('classification')==='operativa';
         const opening=Number(fd.get('opening')),openingDate=String(fd.get('openingDate')||'');
         const error=$('v2AccountFormError');error.textContent='';
         if(!name||name.length>60){error.textContent='El nombre debe tener entre 1 y 60 caracteres.';return}
@@ -610,11 +610,10 @@
         if(!/^\d{4}-\d{2}-\d{2}$/.test(openingDate)){error.textContent='Selecciona la fecha del saldo inicial.';return}
         const duplicate=data.cuentas.find(a=>a.estado!=='archivada'&&a.id!==id&&a.nombre.trim().toLocaleLowerCase('es')===name.toLocaleLowerCase('es'));
         if(duplicate){error.textContent='Ya existe una cuenta con ese nombre.';return}
-        const current=id?data.cuentas.find(a=>a.id===id):null;
         const hasMovements=current&&data.movimientos.some(m=>m.cuenta_id===id||m.cuenta_origen_id===id||m.cuenta_destino_id===id);
         if(current&&hasMovements&&currency!==current.moneda){error.textContent='No puedes cambiar la moneda de una cuenta que ya tiene movimientos.';return}
         const now=new Date().toISOString();
-        const nextAccount=current?{...current,nombre,moneda:current.moneda,tipo,operativa:operational,actualizado_en:now}:{id:uuid(),nombre,moneda:currency,tipo,operativa:operational,saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate,estado:'activa',creado_en:now,actualizado_en:now};
+        const nextAccount=current?{...current,nombre,moneda:current.moneda,tipo,operativa:operational,...(!hasMovements?{saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate}:{}),actualizado_en:now}:{id:uuid(),nombre,moneda:currency,tipo,operativa:operational,saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate,estado:'activa',creado_en:now,actualizado_en:now};
         const next={...data,cuentas:current?data.cuentas.map(a=>a.id===id?nextAccount:a):[...data.cuentas,nextAccount]};
         try{data=next;persist();dlg.close();if(window.showToast)window.showToast(current?'Cuenta actualizada.':'Cuenta creada.')}
         catch(e){error.textContent=e.message}
@@ -631,7 +630,7 @@
     form.elements.openingDate.value=current?.fecha_saldo_inicial||new Date().toISOString().slice(0,10);
     const hasMovements=current&&data.movimientos.some(m=>m.cuenta_id===current.id||m.cuenta_origen_id===current.id||m.cuenta_destino_id===current.id);
     form.elements.currency.disabled=!!hasMovements;
-    $('v2AccountOpeningFields').classList.toggle('hidden',!!current);
+    $('v2AccountOpeningFields').classList.toggle('hidden',!!hasMovements);
     $('v2AccountDialogTitle').textContent=current?'Editar cuenta':'Nueva cuenta';
     dlg.showModal();
   }
