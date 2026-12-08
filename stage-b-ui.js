@@ -90,17 +90,7 @@
       const history=linked.length?linked.map(m=>'<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+esc(typeNames[m.tipo]||m.tipo)+' · '+esc(m.estado||'vigente')+'</small></div><div class="amount">'+money(m.importe_minor||0,m.moneda||a.moneda)+'</div></div>').join(''):'<div class="empty">Este objetivo no tuvo movimientos vinculados.</div>';
       return '<details class="goal-archive"><summary><span><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · Archivado · '+linked.length+' movimientos</small></span><span>Consultar</span></summary><div class="goal-archive-body"><div class="goal-meta"><span>Meta registrada</span><b>'+(a.meta_minor?money(a.meta_minor,a.moneda):'Sin meta')+'</b></div>'+history+'</div></details>';
     }).join(''):'<div class="empty">Todavía no hay objetivos archivados.</div>';
-    const filterHost=$('v2MovementFilters');
-    if(filterHost){
-      const select=(key,items)=>'<select data-movement-filter="'+key+'">'+items.map(([value,label])=>'<option value="'+esc(value)+'"'+(movementFilters[key]===value?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>';
-      filterHost.innerHTML='<div class="movement-filter-search"><input type="search" data-movement-filter="search" value="'+esc(movementFilters.search)+'" placeholder="Buscar por descripción o detalle" aria-label="Buscar movimientos"></div><div class="movement-filter-grid">'+
-        select('type',[['all','Todos los tipos'],...Object.keys(typeNames).map(k=>[k,typeNames[k]])])+
-        select('currency',[['all','Todas las monedas'],...['CUP','EUR','USD'].map(x=>[x,x])])+
-        select('account',[['all','Todas las cuentas'],...data.cuentas.map(a=>[a.id,a.nombre+' ('+a.moneda+')'])])+
-        select('category',[['all','Todas las categorías'],...data.categorias.map(c=>[c.id,c.nombre])])+
-        select('nature',[['all','Todas las naturalezas'],...['esencial','importante','discrecional','extraordinario'].map(x=>[x,x.charAt(0).toUpperCase()+x.slice(1)])])+
-        select('status',[['all','Todos los estados'],['vigente','Vigentes'],['anulado','Anulados']])+'</div>';
-    }
+    renderMovementFilters();
     const movements = data.movimientos.map((m,index)=>({...m,_displayOrder:index})).sort((a,z)=>z.fecha.localeCompare(a.fecha)||z._displayOrder-a._displayOrder);
     const visibleMovements=movements.filter(m=>{
       const accountIds=[m.cuenta_id,m.cuenta_origen_id,m.cuenta_destino_id].filter(Boolean);
@@ -130,6 +120,31 @@
       const amountClass=sign>0?'positive':sign<0?'negative':'';
       return '<div class="movement" data-v2-detail="'+esc(m.id)+'"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+exchangeRate+'</small>'+actions+'</div><div class="amount '+amountClass+'">'+signedLabel+amountLabel+'</div></div>';
     }).join('') : '<div class="empty">'+(movements.length?'No hay movimientos que coincidan con los filtros.':'Todavía no hay movimientos v2.0.')+'</div>';
+  }
+  function renderMovementFilters() {
+    const host=$('v2MovementFilters');
+    if(!host)return;
+    const select=(key,items)=>'<label class="movement-filter-field">'+esc(({type:'Tipo',currency:'Moneda',account:'Cuenta',category:'Categoría',nature:'Naturaleza',status:'Estado'})[key]||key)+'<select data-movement-filter-draft="'+key+'">'+items.map(([value,label])=>'<option value="'+esc(value)+'"'+(movementFilters[key]===value?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>';
+    const definitions=[
+      ['type','Tipo',Object.keys(typeNames).map(k=>[k,typeNames[k]])],
+      ['currency','Moneda',['CUP','EUR','USD'].map(x=>[x,x])],
+      ['account','Cuenta',data.cuentas.map(a=>[a.id,a.nombre+' ('+a.moneda+')'])],
+      ['category','Categoría',data.categorias.map(c=>[c.id,c.nombre])],
+      ['nature','Naturaleza',['esencial','importante','discrecional','extraordinario'].map(x=>[x,x.charAt(0).toUpperCase()+x.slice(1)])],
+      ['status','Estado',[['vigente','Vigentes'],['anulado','Anulados']]]
+    ];
+    const active=definitions.filter(([key])=>movementFilters[key]!=='all');
+    const chips=active.map(([key,label,items])=>{
+      const selected=items.find(([value])=>value===movementFilters[key]);
+      return '<button type="button" class="movement-filter-chip" data-clear-movement-filter="'+key+'" aria-label="Quitar filtro '+esc(label)+'">'+esc(label)+': '+esc(selected?.[1]||'Seleccionado')+' <span aria-hidden="true">×</span></button>';
+    }).join('');
+    host.innerHTML='<div class="movement-filter-toolbar"><div class="movement-filter-search"><input type="search" data-movement-filter="search" value="'+esc(movementFilters.search)+'" placeholder="Buscar movimientos..." aria-label="Buscar movimientos"></div><button type="button" class="button button-outline movement-filter-open" data-open-movement-filters><span aria-hidden="true">☷</span> Filtros'+(active.length?' ('+active.length+')':'')+'</button></div>'+
+      (active.length?'<div class="movement-filter-active">'+chips+'<button type="button" class="movement-filter-clear" data-clear-all-movement-filters>Limpiar todo</button></div>':'');
+    const dialog=$('v2MovementFilterDialog');
+    if(dialog){
+      const body=$('v2MovementFilterDialogBody');
+      body.innerHTML='<div class="movement-filter-dialog-grid">'+definitions.map(([key,,items])=>select(key,[['all',({type:'Todos los tipos',currency:'Todas las monedas',account:'Todas las cuentas',category:'Todas las categorías',nature:'Todas las naturalezas',status:'Todos los estados'})[key]],...items])).join('')+'</div>';
+    }
   }
   function options(items, value, label) {
     return items.map(x => '<option value="'+esc(value(x))+'">'+esc(label(x))+'</option>').join('');
@@ -536,13 +551,41 @@
       $('v2MovementList').insertAdjacentHTML('beforebegin','<div id="v2MovementFilters" class="movement-filters"></div>');
     }
     const filterHost=$('v2MovementFilters');
+    if(!$('v2MovementFilterDialog')){
+      const filterDialog=document.createElement('dialog');
+      filterDialog.id='v2MovementFilterDialog';
+      filterDialog.className='dialog movement-filter-dialog';
+      filterDialog.innerHTML='<div class="dialog-head"><h2>Filtrar movimientos</h2><button type="button" class="close" data-close-movement-filters aria-label="Cerrar">×</button></div><p class="muted">Combina los criterios que necesites. Los cambios se aplican al confirmar.</p><div id="v2MovementFilterDialogBody"></div><div class="dialog-actions"><button type="button" class="button button-outline" data-reset-movement-filters>Limpiar</button><button type="button" class="button button-primary" data-apply-movement-filters>Aplicar filtros</button></div>';
+      document.body.appendChild(filterDialog);
+      filterDialog.addEventListener('click',event=>{
+        if(event.target.closest('[data-close-movement-filters]'))filterDialog.close();
+        if(event.target.closest('[data-reset-movement-filters]')){
+          ['type','currency','account','category','nature','status'].forEach(key=>movementFilters[key]='all');
+          movementFilters.search='';
+          filterDialog.close();render();
+        }
+        if(event.target.closest('[data-apply-movement-filters]')){
+          filterDialog.querySelectorAll('[data-movement-filter-draft]').forEach(control=>movementFilters[control.dataset.movementFilterDraft]=control.value);
+          filterDialog.close();render();
+        }
+      });
+    }
     if(!filterHost.dataset.bound){
       filterHost.dataset.bound='true';
       filterHost.addEventListener('change',event=>{
-        const control=event.target.closest('[data-movement-filter]');
+        const control=event.target.closest('[data-movement-filter="search"]');
         if(!control)return;
-        movementFilters[control.dataset.movementFilter]=control.value;
+        movementFilters.search=control.value.trim();
         render();
+      });
+      filterHost.addEventListener('click',event=>{
+        if(event.target.closest('[data-open-movement-filters]')){$('v2MovementFilterDialog').showModal();return;}
+        const clear=event.target.closest('[data-clear-movement-filter]');
+        if(clear){movementFilters[clear.dataset.clearMovementFilter]='all';render();return;}
+        if(event.target.closest('[data-clear-all-movement-filters]')){
+          ['type','currency','account','category','nature','status'].forEach(key=>movementFilters[key]='all');
+          movementFilters.search='';render();
+        }
       });
     }
     $('v2MovementList').addEventListener('click',event=>{

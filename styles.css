@@ -127,8 +127,19 @@ button:focus-visible {
 #v2MovementDetail ul{padding-left:20px;margin:6px 0}
 #v2MovementDetail li{margin:5px 0;overflow-wrap:anywhere}
 
-/* Filtros de movimientos */
+/* Filtros de movimientos: búsqueda visible y criterios secundarios en diálogo */
 .movement-filters{margin:10px 0 12px}
-.movement-filter-search input,.movement-filter-grid select{width:100%;min-width:0;border:1px solid #dce2eb;border-radius:10px;padding:10px;background:#fff;color:#25344d;font:inherit;font-size:12px}
-.movement-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
-@media(max-width:360px){.movement-filter-grid{grid-template-columns:1fr}}
+.movement-filter-toolbar{display:flex;align-items:center;gap:8px}
+.movement-filter-search{flex:1;min-width:0}
+.movement-filter-search input{width:100%;min-width:0;border:1px solid var(--border,#dce2eb);border-radius:12px;padding:12px;background:var(--surface,#fff);color:var(--text,#25344d);font:inherit;font-size:14px}
+.movement-filter-open{white-space:nowrap;min-height:42px;padding:8px 12px}
+.movement-filter-active{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:9px}
+.movement-filter-chip{border:1px solid var(--accent,#6b8fd6);border-radius:999px;background:var(--surface,#fff);color:var(--text,#25344d);padding:5px 9px;font:inherit;font-size:12px}
+.movement-filter-chip span{font-size:15px;margin-left:3px}
+.movement-filter-clear{border:0;background:transparent;color:var(--muted,#68758a);font:inherit;font-size:12px;text-decoration:underline;padding:5px}
+.movement-filter-dialog{width:min(520px,calc(100% - 28px));max-height:min(80vh,680px);overflow:auto}
+.movement-filter-dialog>p{margin:0 0 14px}
+.movement-filter-dialog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.movement-filter-field{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:13px;font-weight:600}
+.movement-filter-field select{width:100%;min-width:0;border:1px solid var(--border,#dce2eb);border-radius:10px;padding:11px;background:var(--surface,#fff);color:var(--text,#25344d);font:inherit;font-size:13px}
+@media(max-width:420px){.movement-filter-toolbar{align-items:stretch;flex-direction:column}.movement-filter-open{width:100%}.movement-filter-dialog-grid{grid-template-columns:1fr}}
