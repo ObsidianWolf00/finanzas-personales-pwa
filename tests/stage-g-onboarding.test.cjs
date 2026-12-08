@@ -6,6 +6,7 @@ const path = require('node:path');
 const settings = fs.readFileSync(path.join(__dirname, '..', 'stage-g-settings-ui.js'), 'utf8');
 const styles = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
 const accounts = fs.readFileSync(path.join(__dirname, '..', 'stage-b-ui.js'), 'utf8');
+const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 test('el asistente vuelve a leer el estado persistido antes de guardar el progreso', () => {
   assert.match(settings, /function setWizard\(stepNo,completed=false\)\{\s*read\(\);/);
@@ -30,7 +31,7 @@ test('el tema oscuro conserva el acento azul más profundo', () => {
 });
 
 test('Dinero permite crear, editar y archivar cuentas desde la lista de cuentas', () => {
-  assert.match(accounts, /id="v2NewAccount"/);
+  assert.match(index, /id="v2NewAccount"/);
   assert.match(accounts, /function openAccountEditor\(account=null\)/);
   assert.match(accounts, /data-account-edit/);
   assert.match(accounts, /data-account-archive/);
