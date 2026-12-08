@@ -9,7 +9,7 @@ require('../stage-e-engine');
 const stageF=require('../stage-f-engine');
 function fixture(){
  let s=storage.baseState('2026-12-01');
- s.cuentas.find(x=>x.id==='account-cash').saldo_inicial_minor=100000;
+ s.cuentas=[{id:'account-cash',nombre:'Efectivo',moneda:'CUP',tipo:'efectivo',operativa:true,saldo_inicial_minor:100000,fecha_saldo_inicial:'2026-12-01',estado:'activa'}];
  s.asignaciones.push({id:'goal-trip',nombre:'Viaje',tipo:'objetivo',moneda:'CUP',estado:'activa',meta_minor:30000,prioridad:'media'});
  s=finance.appendMovement(s,{id:'save-trip',tipo:'aportacion',fecha:'2026-11-20',importe_minor:40000,moneda:'CUP',descripcion:'Ahorro para viaje',asignacion_id:'goal-trip',estado:'vigente'});
  return s;
