@@ -93,6 +93,7 @@ function renderSettings(){
  $('gContinueAssistant')?.addEventListener('click',()=>startAssistant(false));$('gRepeatAssistant').onclick=()=>startAssistant(true);
 }
 function setWizard(stepNo,completed=false){
+ read();
  const meta={...(data.metadatos||{}),asistente_primer_uso:{paso:stepNo,completado:completed,actualizado_en:new Date().toISOString()}};
  save({...data,metadatos:meta});
 }
@@ -114,11 +115,12 @@ function renderWizard(){
  const progress=Math.round((step-1)/6*100);
  let body='';
  if(step===1){
-  const accounts=data.cuentas.filter(a=>a.moneda==='CUP'&&a.estado==='activa');
-  body='<p>Marca las cuentas CUP desde las que normalmente realizas gastos. Las cuentas EUR y USD permanecen separadas y no se convierten.</p>'+
-   accounts.map(a=>'<label class="checkline"><input type="checkbox" name="operational" value="'+esc(a.id)+'" '+(a.operativa?'checked':'')+'> '+esc(a.nombre)+'</label>').join('')+
-   '<p class="muted">Solo las cuentas CUP pueden ser operativas para el presupuesto.</p>'+
-   '<article class="goal-card"><h3>Añadir otra cuenta</h3><label>Nombre<input id="gNewAccountName" maxlength="60" placeholder="Ej. Cuenta de ahorro" /></label><div class="form-grid"><label>Moneda<select id="gNewAccountCurrency"><option value="CUP">CUP</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label><label class="checkline" id="gNewAccountOperationalWrap"><input id="gNewAccountOperational" type="checkbox"> Cuenta operativa CUP</label></div><button type="button" class="button button-outline" id="gAddAccount">Añadir cuenta</button><p id="gAddAccountError" class="error" role="alert"></p></article>';
+  const accounts=data.cuentas.filter(a=>a.estado==='activa');
+  body='<p>Las cuentas operativas son aquellas que utilizas habitualmente para tus gastos y movimientos frecuentes. Las cuentas no operativas se consideran reservas o fondos que prefieres mantener separados.</p>'+
+   '<p class="muted">Puedes marcar como operativa una cuenta de cualquier moneda. El planificador de presupuesto en CUP solo calcula con cuentas operativas CUP; las monedas EUR y USD se mantienen siempre separadas.</p>'+
+   '<h3>Cuentas registradas</h3>'+
+   (accounts.map(a=>'<label class="checkline"><input type="checkbox" name="operational" value="'+esc(a.id)+'" '+(a.operativa?'checked':'')+'> <strong>'+esc(a.nombre)+'</strong> · '+esc(a.moneda)+' <small> '+(a.operativa?'Operativa':'Reserva')+'</small></label>').join('')||'<p class="empty">Todavía no hay cuentas registradas.</p>')+
+   '<article class="goal-card"><h3>Añadir cuenta</h3><label>Nombre<input id="gNewAccountName" maxlength="60" placeholder="Ej. Cuenta de ahorro" /></label><div class="form-grid"><label>Moneda<select id="gNewAccountCurrency"><option value="CUP">CUP</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label><label class="checkline"><input id="gNewAccountOperational" type="checkbox"> Marcar como operativa</label></div><button type="button" class="button button-outline" id="gAddAccount">Añadir cuenta</button><p id="gAddAccountError" class="error" role="alert"></p></article>';
  }else if(step===2){
   if(isFreshInstallation()){
    body='<p>Introduce cuánto dinero tienes actualmente en cada cuenta. Como todavía no hay movimientos registrados, estos importes se guardarán como saldos iniciales, no como ingresos ni ajustes de conciliación.</p>'+
@@ -154,20 +156,21 @@ function renderWizard(){
   if(!name||name.length>60){error.textContent='El nombre debe tener entre 1 y 60 caracteres.';return}
   if(data.cuentas.some(a=>a.estado!=='archivada'&&a.nombre.trim().toLocaleLowerCase('es')===name.toLocaleLowerCase('es'))){error.textContent='Ya existe una cuenta activa con ese nombre.';return}
   const now=new Date().toISOString();
-  data={...data,cuentas:[...data.cuentas,{id:crypto.randomUUID(),nombre:name,moneda,tipo:'otra',operativa:currency==='CUP'&&$('gNewAccountOperational').checked,saldo_inicial_minor:0,fecha_saldo_inicial:today(),estado:'activa',creado_en:now,actualizado_en:now}]};
-  save(data);renderWizard();toast('Cuenta añadida. Configura su saldo inicial en el paso siguiente.');
+  data={...data,cuentas:[...data.cuentas,{id:crypto.randomUUID(),nombre:name,moneda,tipo:'otra',operativa:$('gNewAccountOperational').checked,saldo_inicial_minor:0,fecha_saldo_inicial:today(),estado:'activa',creado_en:now,actualizado_en:now}]};
+  save(data);renderWizard();toast('Cuenta añadida y guardada. Ya aparece en la lista.');
  });
- $('gNewAccountCurrency')?.addEventListener('change',ev=>{$('gNewAccountOperationalWrap').classList.toggle('hidden',ev.target.value!=='CUP')});
- $('gWizardAddRecurring')?.addEventListener('click',()=>root.openStageDRecurringFromAssistant?.(host,()=>renderWizard()));
+ $('gWizardAddRecurring')?.addEventListener('click',()=>root.openStageDRecurringFromAssistant?.(host,()=>{read();renderWizard()}));
  $('gWizardNext').onclick=()=>advanceWizard(host);
 }
 function advanceWizard(host){
+ // Recupera el estado persistido más reciente para no sobrescribir cambios
+ // realizados desde otro módulo (por ejemplo, el formulario recurrente).
+ read();
  const f=host.querySelector('form')||host,err=$('gWizardError');
  try{
   if(step===1){
    const selected=[...host.querySelectorAll('input[name="operational"]:checked')].map(x=>x.value);
-   if(!selected.length)throw new Error('Selecciona al menos una cuenta operativa CUP.');
-   data={...data,cuentas:data.cuentas.map(a=>a.moneda==='CUP'&&a.estado==='activa'?{...a,operativa:selected.includes(a.id)}:a)};
+   data={...data,cuentas:data.cuentas.map(a=>a.estado==='activa'?{...a,operativa:selected.includes(a.id)}:a)};
   }else if(step===2&&isFreshInstallation()){
    const updates={};
    for(const account of data.cuentas.filter(a=>a.estado==='activa')){
