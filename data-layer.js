@@ -84,12 +84,7 @@
         ingreso_conservador_manual_minor: null,
         recordatorio_copia_dias: 14
       }),
-      cuentas: [
-        record({ id: ACCOUNT_IDS.cash, nombre: 'Efectivo', moneda: 'CUP', tipo: 'efectivo', operativa: true, saldo_inicial_minor: 0, fecha_saldo_inicial: today, estado: 'activa' }),
-        record({ id: ACCOUNT_IDS.card, nombre: 'Tarjeta', moneda: 'CUP', tipo: 'tarjeta', operativa: true, saldo_inicial_minor: 0, fecha_saldo_inicial: today, estado: 'activa' }),
-        record({ id: ACCOUNT_IDS.eur, nombre: 'Reserva EUR', moneda: 'EUR', tipo: 'divisas', operativa: false, saldo_inicial_minor: 0, fecha_saldo_inicial: today, estado: 'activa' }),
-        record({ id: ACCOUNT_IDS.usd, nombre: 'Reserva USD', moneda: 'USD', tipo: 'divisas', operativa: false, saldo_inicial_minor: 0, fecha_saldo_inicial: today, estado: 'activa' })
-      ],
+      cuentas: [],
       asignaciones: [
         record({ id: 'allocation-emergency', nombre: 'Fondo de emergencia', moneda: 'CUP', tipo: 'fondo_emergencia', estado: 'activa' }),
         record({ id: 'allocation-long-term', nombre: 'Ahorro a largo plazo', moneda: 'CUP', tipo: 'ahorro_largo_plazo', estado: 'activa' }),
@@ -133,10 +128,15 @@
       solo_informativo: true
     } : null;
 
-    state.cuentas.find(a => a.id === ACCOUNT_IDS.cash).saldo_inicial_minor = toMinor(legacy.opening.cash || 0);
-    state.cuentas.find(a => a.id === ACCOUNT_IDS.card).saldo_inicial_minor = toMinor(legacy.opening.card || 0);
-    state.cuentas.find(a => a.id === ACCOUNT_IDS.eur).saldo_inicial_minor = toMinor(legacy.opening.eur || 0);
-    state.cuentas.find(a => a.id === ACCOUNT_IDS.usd).saldo_inicial_minor = toMinor(legacy.opening.usd || 0);
+    // La migración heredada conserva las cuatro cuentas históricas para que
+    // los saldos y movimientos v0.1.4 sigan vinculados a sus cuentas originales.
+    state.cuentas = [
+      record({ id: ACCOUNT_IDS.cash, nombre: 'Efectivo', moneda: 'CUP', tipo: 'efectivo', operativa: true, saldo_inicial_minor: toMinor(legacy.opening.cash || 0), fecha_saldo_inicial: today, estado: 'activa' }),
+      record({ id: ACCOUNT_IDS.card, nombre: 'Tarjeta', moneda: 'CUP', tipo: 'tarjeta', operativa: true, saldo_inicial_minor: toMinor(legacy.opening.card || 0), fecha_saldo_inicial: today, estado: 'activa' }),
+      record({ id: ACCOUNT_IDS.eur, nombre: 'Reserva EUR', moneda: 'EUR', tipo: 'divisas', operativa: false, saldo_inicial_minor: toMinor(legacy.opening.eur || 0), fecha_saldo_inicial: today, estado: 'activa' }),
+      record({ id: ACCOUNT_IDS.usd, nombre: 'Reserva USD', moneda: 'USD', tipo: 'divisas', operativa: false, saldo_inicial_minor: toMinor(legacy.opening.usd || 0), fecha_saldo_inicial: today, estado: 'activa' })
+    ];
+
 
     const categoryCache = new Map();
     for (const old of legacy.transactions) {
