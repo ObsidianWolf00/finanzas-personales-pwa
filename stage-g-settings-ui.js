@@ -124,7 +124,7 @@ function renderWizard(){
   const accounts=data.cuentas.filter(a=>a.estado==='activa');
   body='<p>Las cuentas operativas son las que utilizas habitualmente para tus gastos y movimientos frecuentes. Las cuentas clasificadas como reserva se mantienen separadas y no forman parte del dinero operativo.</p>'+
    '<h3>Cuentas registradas ('+accounts.length+')</h3>'+
-   (accounts.map(a=>'<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(a.moneda)+' · '+(a.operativa?'Operativa':'Reserva')+'</small></div></div>').join('')||'<p class="empty">Todavía no hay cuentas registradas. Puedes elegir una plantilla o crear una cuenta desde cero.</p>')+
+   (accounts.map(a=>'<label class="checkline"><input type="checkbox" name="operational" value="'+esc(a.id)+'" '+(a.operativa?'checked':'')+'> <strong>'+esc(a.nombre)+'</strong> · '+esc(a.moneda)+' <small>'+(a.operativa?'Operativa':'Reserva')+'</small></label>').join('')||'<p class="empty">Todavía no hay cuentas registradas. Puedes elegir una plantilla o crear una cuenta desde cero.</p>')+
    '<h3>Plantillas disponibles</h3><p class="muted">Puedes añadir cualquiera, personalizar sus campos antes de guardarla o no utilizarla.</p>'+
    ACCOUNT_TEMPLATES.map(t=>'<article class="goal-card"><div class="goal-line"><strong>'+esc(t.name)+'</strong><span>'+esc(t.currency)+' · '+(t.operational?'Operativa':'Reserva')+'</span></div><button type="button" class="button button-outline" data-wizard-account-template="'+esc(t.key)+'">Personalizar y añadir</button></article>').join('')+
    '<button type="button" class="button button-primary" id="gWizardCreateAccount">+ Crear cuenta desde cero</button>';
