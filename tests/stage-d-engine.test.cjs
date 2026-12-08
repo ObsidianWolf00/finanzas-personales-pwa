@@ -121,3 +121,28 @@ test('anular el pago anticipado mantiene el avance de la ocurrencia actual ya pa
  assert.equal(n.recurrentes[0].proxima_fecha,'2027-01-10');
  assert.deepEqual(stage.calculateOccurrences(n,'2026-12-01','2027-02-28').map(x=>x.fecha),['2027-01-10','2027-02-10']);
 });
+
+test('recurrentes diarios y laborales exponen ocurrencias pasadas sin resolver',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'laboral',proxima_fecha:'2026-12-01'})];
+ const rows=stage.calculateOccurrences(s,'2026-12-03','2026-12-05');
+ assert.deepEqual(rows.map(x=>[x.fecha,x.vencida]),[['2026-12-01',true],['2026-12-02',true],['2026-12-03',false],['2026-12-04',false]]);
+});
+test('omitir ocurrencia laboral registra historial y no vuelve a mostrarla',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'laboral',proxima_fecha:'2026-12-01'})];
+ const skipped=stage.skipOccurrence(s,'r1','2026-12-03','2026-12-01');
+ assert.equal(skipped.historial_recurrentes[0].estado,'omitida');
+ assert.deepEqual(stage.calculateOccurrences(skipped,'2026-12-03','2026-12-03').map(x=>x.fecha),['2026-12-02','2026-12-03']);
+});
+test('omitir ocurrencia mensual conserva el historial y avanza la fecha programada',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-11-10',dia_mes:10})];
+ const skipped=stage.skipOccurrence(s,'r1','2026-12-03','2026-11-10');
+ assert.equal(skipped.historial_recurrentes[0].fecha,'2026-11-10');
+ assert.equal(skipped.recurrentes[0].proxima_fecha,'2026-12-10');
+});
+test('pagar ocurrencia laboral vencida mantiene fecha real y fecha cubierta separadas',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'laboral',proxima_fecha:'2026-12-01'})];
+ const paid=stage.applyPayment(s,'r1',{id:'late-workday-pay',fecha:'2026-12-03',hoy:'2026-12-03',ocurrencia_fecha:'2026-12-01',importe_minor:2000,cuenta_id:'account-cash'});
+ assert.equal(paid.movimientos[0].fecha,'2026-12-03');
+ assert.equal(paid.movimientos[0].proxima_fecha_cubierta,'2026-12-01');
+ assert.deepEqual(stage.calculateOccurrences(paid,'2026-12-03','2026-12-03').map(x=>x.fecha),['2026-12-02','2026-12-03']);
+});

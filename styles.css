@@ -143,3 +143,7 @@ button:focus-visible {
 .movement-filter-field{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:13px;font-weight:600}
 .movement-filter-field select{width:100%;min-width:0;border:1px solid var(--border,#dce2eb);border-radius:10px;padding:11px;background:var(--surface,#fff);color:var(--text,#25344d);font:inherit;font-size:13px}
 @media(max-width:420px){.movement-filter-toolbar{align-items:stretch;flex-direction:column}.movement-filter-open{width:100%}.movement-filter-dialog-grid{grid-template-columns:1fr}}
+
+/* Ocurrencias recurrentes: pestañas y formularios integrados */
+.recurring-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.recurring-tabs .button{flex:1 1 auto;min-width:0}.recurring-action-form{border:1px solid #b9c9e8;background:#f8faff;padding:20px}.recurring-action-form label{display:flex;flex-direction:column;gap:6px;min-width:0;margin:10px 0;font-size:12px;font-weight:700}.recurring-action-form .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.recurring-action-form .section-head{margin:0 0 8px}@media(max-width:420px){.recurring-action-form .form-grid{grid-template-columns:1fr}}
+.movement-filter-dialog{padding:24px}.movement-filter-dialog .dialog-head{margin-bottom:14px}.movement-filter-dialog .dialog-actions{margin-top:20px;gap:10px}.movement-filter-dialog-grid{row-gap:16px;column-gap:14px}.movement-filter-field select{margin-top:2px}
