@@ -34,17 +34,24 @@ function goto(view){if(view==='recurrentes'){view='plan';window.showPlanTab?.('r
 function openMovement(t=null){$('movementForm').reset();$('movementId').value=t?.id||'';$('movementDialogTitle').textContent=t?'Editar movimiento':'Nuevo movimiento';$('movementType').value=t?.type||'expense';$('movementConcept').value=t?.concept||'';$('movementAmount').value=t?.amount??'';$('movementCurrency').value=t?.currency||'CUP';$('movementAccount').value=t?.account||'cash';$('movementDestination').value=t?.destination||'card';$('movementCategory').value=t?.category||'';$('movementDate').value=t?.date||todayLocal();$('movementNotes').value=t?.notes||'';$('movementPerson').value=t?.person||'';$('movementReceivable').value=t?.receivableAmount??t?.amount??'';$('movementError').textContent='';updateMovementFields();$('movementDialog').showModal()}
 function updateMovementFields(){const type=$('movementType').value;$('destinationWrap').classList.toggle('hidden',type!=='transfer');$('receivableWrap').classList.toggle('hidden',type!=='advance');$('movementAccount').value=$('movementCurrency').value==='EUR'?'eur':$('movementAccount').value;if($('movementCurrency').value!=='EUR'&&$('movementAccount').value==='eur')$('movementAccount').value='cash'}
 function saveMovement(e){e.preventDefault();const id=$('movementId').value,type=$('movementType').value,amount=Number($('movementAmount').value),currency=$('movementCurrency').value,account=$('movementAccount').value,destination=$('movementDestination').value;if(!Number.isFinite(amount)||amount<=0)return;$('movementError').textContent='';if(currency==='EUR'&&account!=='eur'||currency!=='EUR'&&account==='eur'){ $('movementError').textContent='La moneda y la cuenta no coinciden.';return}if(type==='transfer'&&account===destination){$('movementError').textContent='Elige una cuenta de destino diferente.';return}if(type==='transfer'&&((currency==='EUR'&&destination!=='eur')||(currency==='CUP'&&destination==='eur'))){$('movementError').textContent='La cuenta de origen y destino deben usar la misma moneda.';return}const t={id:id||'m-'+Date.now(),date:$('movementDate').value,concept:$('movementConcept').value.trim(),type,amount,currency,account,destination:type==='transfer'?destination:undefined,category:$('movementCategory').value.trim(),person:$('movementPerson').value.trim(),notes:$('movementNotes').value.trim()};if(type==='advance'){t.receivableAmount=Number($('movementReceivable').value||amount);if(t.receivableAmount<=0){$('movementError').textContent='Indica cuánto te deben recuperar.';return}}if(id){const i=state.transactions.findIndex(x=>x.id===id);if(i>=0)state.transactions[i]=t}else state.transactions.push(t);$('movementDialog').close();save();showToast('Movimiento guardado')}
+function markBackupExported(){
+ const current=window.FinanzasStorageV2.readCurrent();if(!current)return;
+ window.FinanzasStorageV2.saveState({...current,metadatos:{...(current.metadatos||{}),ultima_exportacion:new Date().toISOString()}});
+ window.refreshStageGAlerts?.();
+}
 async function exportData(){
  const filename='mis-finanzas-respaldo-'+new Date().toISOString().slice(0,10)+'.json';
  try{
   const json=await window.FinanzasStorageV2.exportBackup();
   if(window.FinanzasBackup?.isNative?.()){
    const result=await window.FinanzasBackup.export(filename,json);
+   if(!result?.cancelled)markBackupExported();
    showToast(result?.cancelled?'Exportación cancelada':'Copia de seguridad guardada correctamente');
    return;
   }
   const blob=new Blob([json],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
   window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+  markBackupExported();
   showToast('Descarga de la copia iniciada');
  }catch(error){
   console.error('Error al exportar la copia de seguridad:',error);
