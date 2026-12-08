@@ -26,7 +26,23 @@ function save(next=data){
 }
 function applyTheme(){
  const theme=data?.config?.tema||'sistema';
- document.documentElement.dataset.theme=theme;
+ const rootEl=document.documentElement;
+ const resolved=theme==='sistema'?(root.matchMedia?.('(prefers-color-scheme: dark)').matches?'oscuro':'claro'):theme;
+ rootEl.dataset.theme=resolved;
+ const selector=$('themeQuickSelect');if(selector&&selector.value!==theme)selector.value=theme;
+}
+function bindSystemTheme(){
+ if(root.__finanzasThemeMediaBound)return;
+ const media=root.matchMedia?.('(prefers-color-scheme: dark)');if(!media)return;
+ const update=()=>{if((data?.config?.tema||'sistema')==='sistema')applyTheme()};
+ media.addEventListener?.('change',update);root.__finanzasThemeMediaBound=true;
+}
+function setQuickTheme(theme){
+ if(!['sistema','claro','oscuro'].includes(theme))return;
+ read();if(!data)return;
+ const config={...data.config,tema:theme};
+ try{validateSettings(config);save({...data,config});toast('Tema actualizado.')}
+ catch(error){toast(error.message);applyTheme()}
 }
 function validateSettings(config){
  root.FinanzasStageCEngine.validateConfig(config);
@@ -63,7 +79,6 @@ function renderSettings(){
  WEIGHTS.map(([key,label])=>'<label>'+label+' (%)<input name="weight_'+key+'" type="range" min="0" max="100" value="'+Number(w[key]??0)+'" required><output data-weight-value="'+key+'">'+Number(w[key]??0)+' %</output></label>').join('')+
  '<label>Mínimo flexible (%)<input name="flexibleMin" type="number" min="0" max="100" value="'+Number(c.flexible_minimo_pct??40)+'" required></label></div><p id="gWeightTotal" class="muted" aria-live="polite">Total de pesos: '+WEIGHTS.reduce((s,[k])=>s+Number(w[k]||0),0)+' %</p></article>'+
  '<article class="panel"><h3>Recordatorios</h3><label>Avisar para hacer copia cada<input name="backupDays" type="number" min="1" max="365" value="'+Number(c.recordatorio_copia_dias??14)+'" required> días</label><p class="muted">El recordatorio es local y no envía datos a ningún servicio.</p></article>'+
- '<article class="panel"><h3>Apariencia</h3><label>Tema<select name="theme"><option value="sistema" '+(c.tema==='sistema'?'selected':'')+'>Seguir el sistema</option><option value="claro" '+(c.tema==='claro'?'selected':'')+'>Claro</option><option value="oscuro" '+(c.tema==='oscuro'?'selected':'')+'>Oscuro</option></select></label></article>'+
  '<p id="gSettingsError" class="error" role="alert"></p><div class="button-row"><button class="button button-primary" type="submit">Guardar configuración</button><button class="button button-outline" type="button" id="gResetSettings">Restablecer valores iniciales</button></div></form>'+
  '<article class="panel"><h3>Cuentas</h3><p class="muted">Las cuentas se administran desde Dinero. La configuración no modifica saldos ni crea cuentas.</p><button class="button button-outline" id="gOpenAccounts" type="button">Ir a Dinero → Cuentas</button></article>'+
  '<article class="panel"><h3>Asistente de primer uso</h3><p class="muted">Puedes volver a revisar la configuración inicial sin borrar movimientos ni saldos.</p>'+(data.metadatos?.asistente_primer_uso&&!data.metadatos.asistente_primer_uso.completado?'<button class="button button-primary" id="gContinueAssistant" type="button">Continuar asistente · paso '+Number(data.metadatos.asistente_primer_uso.paso||1)+'</button> ':'')+'<button class="button button-outline" id="gRepeatAssistant" type="button">Repetir asistente de primer uso</button></article>';
@@ -72,7 +87,7 @@ function renderSettings(){
  WEIGHTS.forEach(([k])=>form.elements['weight_'+k].addEventListener('input',total));
  form.onsubmit=ev=>{ev.preventDefault();const f=form.elements;try{
   const minor=v=>String(v).trim()===''?null:Math.round(Number(v)*100);
-  const config={...data.config,dias_cobro:{min:Number(f.payMin.value),habitual:Number(f.payUsual.value),max:Number(f.payMax.value)},margen_pct:Number(f.margin.value),margen_prudente_pct:Number(f.prudent.value),dias_prorroga:Number(f.extension.value),gasto_esencial_mensual_manual_minor:minor(f.essential.value),ingreso_conservador_manual_minor:minor(f.income.value),pesos_reparto:Object.fromEntries(WEIGHTS.map(([k])=>[k,Number(f['weight_'+k].value)])),flexible_minimo_pct:Number(f.flexibleMin.value),recordatorio_copia_dias:Number(f.backupDays.value),tema:f.theme.value};
+  const config={...data.config,dias_cobro:{min:Number(f.payMin.value),habitual:Number(f.payUsual.value),max:Number(f.payMax.value)},margen_pct:Number(f.margin.value),margen_prudente_pct:Number(f.prudent.value),dias_prorroga:Number(f.extension.value),gasto_esencial_mensual_manual_minor:minor(f.essential.value),ingreso_conservador_manual_minor:minor(f.income.value),pesos_reparto:Object.fromEntries(WEIGHTS.map(([k])=>[k,Number(f['weight_'+k].value)])),flexible_minimo_pct:Number(f.flexibleMin.value),recordatorio_copia_dias:Number(f.backupDays.value)};
   validateSettings(config);save({...data,config});renderSettings();toast('Configuración guardada.');
  }catch(error){$('gSettingsError').textContent=error.message}};
  $('gResetSettings').onclick=()=>{if(!root.confirm('Se restablecerán las preferencias de cobro, planificador, reparto, recordatorios y apariencia. No se modificarán cuentas, movimientos, deudas ni reservas.'))return;try{const config=defaults();validateSettings(config);save({...data,config});renderSettings();toast('Preferencias restablecidas.')}catch(e){$('gSettingsError').textContent=e.message}};
@@ -176,10 +191,11 @@ function advanceWizard(host){
  }catch(error){err.textContent=error.message}
 }
 function init(){
- read();if(!data)return;applyTheme();renderSettings();
+ read();if(!data)return;bindSystemTheme();applyTheme();renderSettings();
+ $('themeQuickSelect')?.addEventListener('change',ev=>setQuickTheme(ev.target.value));
  const progress=data.metadatos?.asistente_primer_uso;
  if(!progress?.completado&&!root.FinanzasStageCEngine.currentPeriod(data))startAssistant(false);
 }
-function refresh(){read();if(!data)return;applyTheme();if($('view-configuracion')&&!$('view-configuracion').classList.contains('hidden'))renderSettings();if($('view-asistente')&&!$('view-asistente').classList.contains('hidden'))renderWizard()}
+function refresh(){read();if(!data)return;bindSystemTheme();applyTheme();if($('view-configuracion')&&!$('view-configuracion').classList.contains('hidden'))renderSettings();if($('view-asistente')&&!$('view-asistente').classList.contains('hidden'))renderWizard()}
 root.initStageGSettings=init;root.refreshStageGSettings=refresh;root.startStageGAssistant=()=>startAssistant(true);
 })(typeof window!=='undefined'?window:globalThis);
