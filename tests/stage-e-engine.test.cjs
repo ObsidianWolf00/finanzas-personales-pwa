@@ -9,8 +9,11 @@ const planner = require('../stage-e-engine');
 
 function fixture({cash=0,card=0,today='2026-12-01',month='2026-11'}={}){
  const state=storage.baseState(today);
- state.cuentas.find(x=>x.id==='account-cash').saldo_inicial_minor=cash;
- state.cuentas.find(x=>x.id==='account-card').saldo_inicial_minor=card;
+ state.cuentas=[
+  {id:'account-cash',nombre:'Efectivo',moneda:'CUP',tipo:'efectivo',operativa:true,saldo_inicial_minor:cash,fecha_saldo_inicial:today,estado:'activa'},
+  {id:'account-card',nombre:'Tarjeta',moneda:'CUP',tipo:'tarjeta',operativa:true,saldo_inicial_minor:card,fecha_saldo_inicial:today,estado:'activa'},
+  {id:'account-eur',nombre:'Reserva EUR',moneda:'EUR',tipo:'divisas',operativa:false,saldo_inicial_minor:0,fecha_saldo_inicial:today,estado:'activa'}
+ ];
  state.periodos.push({id:'period-1',inicio:'2026-11-04',mes_cobro:month,cierre:null});
  return state;
 }
