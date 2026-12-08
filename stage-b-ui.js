@@ -600,7 +600,7 @@
       dlg.querySelectorAll('[data-account-close]').forEach(x=>x.addEventListener('click',()=>dlg.close()));
       $('v2AccountForm').addEventListener('submit',event=>{
         event.preventDefault();
-        const form=event.currentTarget,fd=new FormData(form),id=form.dataset.accountId||null;
+        const form=event.currentTarget,fd=new FormData(form);
         const name=String(fd.get('name')||'').trim(),id=form.dataset.accountId||null,current=id?data.cuentas.find(a=>a.id===id):null,currency=String(fd.get('currency')||current?.moneda||''),type=String(fd.get('type')),operational=fd.get('classification')==='operativa';
         const opening=Number(fd.get('opening')),openingDate=String(fd.get('openingDate')||'');
         const error=$('v2AccountFormError');error.textContent='';
