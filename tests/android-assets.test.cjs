@@ -34,12 +34,15 @@ test('el formulario de objetivos permite crear y editar con prioridad selecciona
   assert.doesNotMatch(ui, /prompt\('Nombre del objetivo:'/);
 });
 
-test('los objetivos archivados siguen siendo consultables desde la pantalla de objetivos', () => {
+test('todos los objetivos muestran historial en su tarjeta y Archivados usa la lista común', () => {
   const html = readFileSync('index.html', 'utf8');
   const ui = readFileSync('stage-b-ui.js', 'utf8');
-  assert.match(html, /id="archivedGoalList"/);
-  assert.match(ui, /estado==='archivada'/);
+  assert.match(html, /id="goalList"/);
+  assert.doesNotMatch(html, /archivedGoalList|goal-archive-section/);
+  assert.match(ui, /goalStatusFilter==='archivados'/);
   assert.match(ui, /m\.asignacion_id===a\.id/);
+  assert.match(ui, /<details class="goal-history"/);
+  assert.match(ui, /archiveReason/);
 });
 
 test('objetivos pausados bloquean aportaciones en el motor financiero',()=>{
