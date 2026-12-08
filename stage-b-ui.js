@@ -613,7 +613,7 @@
         const hasMovements=current&&data.movimientos.some(m=>m.cuenta_id===id||m.cuenta_origen_id===id||m.cuenta_destino_id===id);
         if(current&&hasMovements&&currency!==current.moneda){error.textContent='No puedes cambiar la moneda de una cuenta que ya tiene movimientos.';return}
         const now=new Date().toISOString();
-        const nextAccount=current?{...current,nombre,moneda:current.moneda,tipo,operativa:operational,...(!hasMovements?{saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate}:{}),actualizado_en:now}:{id:uuid(),nombre,moneda:currency,tipo,operativa:operational,saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate,estado:'activa',creado_en:now,actualizado_en:now};
+        const nextAccount=current?{...current,nombre,moneda:current.moneda,tipo:type,operativa:operational,...(!hasMovements?{saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate}:{}),actualizado_en:now}:{id:uuid(),nombre,moneda:currency,tipo,operativa:operational,saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate,estado:'activa',creado_en:now,actualizado_en:now};
         const next={...data,cuentas:current?data.cuentas.map(a=>a.id===id?nextAccount:a):[...data.cuentas,nextAccount]};
         try{data=next;persist();dlg.close();if(window.showToast)window.showToast(current?'Cuenta actualizada.':'Cuenta creada.')}
         catch(e){error.textContent=e.message}
