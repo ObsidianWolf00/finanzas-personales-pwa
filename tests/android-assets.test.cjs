@@ -70,6 +70,6 @@ test('la gestión de categorías está disponible desde Más y se incluye en And
 test('los cambios de categorías refrescan el estado usado por los formularios de movimientos',()=>{
  const categoryUi=readFileSync('stage-g-category-ui.js','utf8');
  const movementUi=readFileSync('stage-b-ui.js','utf8');
- assert.match(categoryUi,/function persist\(\)[\\s\\S]*?saveState\(state\)[\\s\\S]*?refreshStageB\?\.\(\)/);
+ assert.match(categoryUi,/function persist\(\)[\s\S]*?saveState\(state\)[\s\S]*?refreshStageB\?\.\(\)/);
  assert.match(movementUi,/data\.categorias\.filter\(c=>c\.estado==='activa'\)/);
 });
