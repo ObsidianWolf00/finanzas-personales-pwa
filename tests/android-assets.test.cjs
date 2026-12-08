@@ -80,3 +80,11 @@ test('la configuración centralizada y el asistente se incluyen en la aplicació
  assert.match(html,/data-goto="configuracion"/);assert.match(html,/id="view-configuracion"/);assert.match(html,/id="view-asistente"/);assert.match(html,/stage-g-settings-ui\.js/);
  assert.match(prepare,/'stage-g-settings-ui\.js'/);assert.match(app,/initStageGSettings/);assert.match(ui,/ASISTENTE DE PRIMER USO · PASO/);assert.match(ui,/validateSettings/);assert.match(ui,/origen_plantilla_asistente/);
 });
+
+
+test('el recordatorio de copias registra exportaciones e informa desde el centro de alertas',()=>{
+ const alerts=readFileSync('stage-g-ui.js','utf8'),app=readFileSync('app.js','utf8'),layer=readFileSync('data-layer.js','utf8');
+ assert.match(alerts,/copia_desactualizada/);assert.match(alerts,/recordatorio_copia_dias/);
+ assert.match(app,/function markBackupExported/);assert.match(app,/ultima_exportacion:new Date\(\)\.toISOString\(\)/);
+ assert.match(layer,/ultima_exportacion: validated\.summary\.copia_creada_en/);
+});
