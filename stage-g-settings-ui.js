@@ -138,27 +138,30 @@ function advanceWizard(host){
   }else if(step===3){
    const fd=new FormData(f),config={...data.config,dias_cobro:{min:Number(fd.get('payMin')),habitual:Number(fd.get('payUsual')),max:Number(fd.get('payMax'))}};
    root.FinanzasStageCEngine.validateConfig(config);
-   data={...data,config};
-   if(!root.FinanzasStageCEngine.currentPeriod(data)){
+   let next={...data,config};
+   if(!root.FinanzasStageCEngine.currentPeriod(next)){
     const date=fd.get('payDate'),month=fd.get('payMonth');
-    data=root.FinanzasStageCEngine.initializePeriod(data,{inicio:date,mes_cobro:month,hoy:today()});
+    next=root.FinanzasStageCEngine.initializePeriod(next,{inicio:date,mes_cobro:month,hoy:today()});
    }
+   data=next;
   }else if(step===4){
    const days=[...host.querySelectorAll('input[name="workday"]:checked')].map(x=>Number(x.value));
    if(!days.length)throw new Error('Selecciona al menos un día laboral.');
    const config={...data.config,dias_laborales:days};root.FinanzasStageCEngine.validateConfig(config);data={...data,config};
   }else if(step===5){
    const selected=[...host.querySelectorAll('input[name="template"]:checked')].map(x=>x.value);
+   let next=data;
    for(const key of selected){
     const t=TEMPLATES.find(x=>x.key===key),category=categoryId(t.category);
     if(!category)throw new Error('No se encontró la categoría activa «'+t.category+'».');
     const amount=Number(host.querySelector('[name="amount_'+key+'"]').value);
     if(!Number.isFinite(amount)||amount<=0)throw new Error('El importe de «'+t.name+'» debe ser mayor que cero.');
     const status=host.querySelector('[name="status_'+key+'"]').value;
-    if(data.recurrentes.some(x=>x.origen_plantilla_asistente===t.key))continue;
+    if(next.recurrentes.some(x=>x.origen_plantilla_asistente===t.key))continue;
     const recurring={id:crypto.randomUUID(),origen_plantilla_asistente:t.key,nombre:t.name,importe_minor:Math.round(amount*100),moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:today(),n_dias:t.days||15,dia_semana:1,dia_mes:Number(today().slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
-    data=root.FinanzasStageDEngine.saveRecurring(data,recurring);
+    next=root.FinanzasStageDEngine.saveRecurring(next,recurring);
    }
+   data=next;
   }else if(step===6){
    const raw=host.querySelector('[name="essential"]').value.trim();
    const amount=raw===''?null:Number(raw);
