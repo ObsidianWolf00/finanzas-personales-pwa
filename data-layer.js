@@ -331,7 +331,11 @@
       return legacyView(migrated);
     }
     const initial = fallback || { version: 1, opening: { cash: 0, card: 0, eur: 0 }, transactions: [], goals: [], planInputs: { income: '', obligations: 0 } };
-    const migrated = migrateLegacy(initial);
+    const hasLegacyData = (initial.transactions||[]).length>0 || (initial.goals||[]).length>0 ||
+      Object.values(initial.opening||{}).some(value=>Number(value||0)!==0) ||
+      (initial.planInputs&&String(initial.planInputs.income||'').trim()!=='' ) ||
+      Number(initial.planInputs?.obligations||0)!==0;
+    const migrated = hasLegacyData ? migrateLegacy(initial) : baseState();
     writeAtomic(migrated);
     return legacyView(migrated);
   }
