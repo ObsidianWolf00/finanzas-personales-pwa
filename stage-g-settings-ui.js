@@ -118,7 +118,7 @@ function renderWizard(){
   const accounts=data.cuentas.filter(a=>a.estado==='activa');
   body='<p>Las cuentas operativas son aquellas que utilizas habitualmente para tus gastos y movimientos frecuentes. Las cuentas no operativas se consideran reservas o fondos que prefieres mantener separados.</p>'+
    '<p class="muted">Puedes marcar como operativa una cuenta de cualquier moneda. El planificador de presupuesto en CUP solo calcula con cuentas operativas CUP; las monedas EUR y USD se mantienen siempre separadas.</p>'+
-   '<h3>Cuentas registradas</h3>'+
+   '<h3>Cuentas registradas ('+accounts.length+')</h3>'+
    (accounts.map(a=>'<label class="checkline"><input type="checkbox" name="operational" value="'+esc(a.id)+'" '+(a.operativa?'checked':'')+'> <strong>'+esc(a.nombre)+'</strong> · '+esc(a.moneda)+' <small> '+(a.operativa?'Operativa':'Reserva')+'</small></label>').join('')||'<p class="empty">Todavía no hay cuentas registradas.</p>')+
    '<article class="goal-card"><h3>Añadir cuenta</h3><label>Nombre<input id="gNewAccountName" maxlength="60" placeholder="Ej. Cuenta de ahorro" /></label><div class="form-grid"><label>Moneda<select id="gNewAccountCurrency"><option value="CUP">CUP</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label><label class="checkline"><input id="gNewAccountOperational" type="checkbox"> Marcar como operativa</label></div><button type="button" class="button button-outline" id="gAddAccount">Añadir cuenta</button><p id="gAddAccountError" class="error" role="alert"></p></article>';
  }else if(step===2){
