@@ -180,3 +180,18 @@ button:focus-visible {
  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) input,:root:not([data-theme="claro"]):not([data-theme="oscuro"]) select,:root:not([data-theme="claro"]):not([data-theme="oscuro"]) textarea{background:#111a28;border-color:#46546a;color:#e6edf7}
  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .button-outline{background:#253348;border-color:#46546a;color:#e6edf7}
 }
+
+
+/* Etapa G.1 — tema resuelto de forma única y contraste de alertas */
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.theme-control{display:flex;align-items:center;gap:7px;color:#dbe5f5;font-size:11px;font-weight:700;white-space:nowrap}
+.theme-control select{width:auto;min-width:104px;padding:8px 28px 8px 10px;border:1px solid #52627a;border-radius:9px;background:#1b2b43;color:#fff;font-size:12px}
+:root[data-theme="oscuro"] .note-card p,
+:root[data-theme="oscuro"] .note-card .muted,
+:root[data-theme="oscuro"] #financialAlerts p{color:#d2dced}
+:root[data-theme="oscuro"] .e-alert{background:#263449;color:#e6edf7}
+:root[data-theme="oscuro"] .e-alert.critical{background:#49272c;color:#ffd9dc}
+:root[data-theme="oscuro"] .e-alert.warning{background:#49391f;color:#ffe4b0}
+:root[data-theme="oscuro"] .e-alert strong{color:inherit}
+:root[data-theme="claro"] .note-card p{color:#52617a}
+@media(max-width:420px){.topbar-actions{gap:6px}.theme-control{gap:4px}.theme-control span{display:none}.theme-control select{min-width:90px;padding:7px 20px 7px 7px}}
