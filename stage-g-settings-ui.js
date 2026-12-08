@@ -60,15 +60,15 @@ function renderSettings(){
  '<label>Gasto esencial mensual manual (CUP)<input name="essential" type="number" min="0" step="0.01" value="'+(c.gasto_esencial_mensual_manual_minor==null?'':(c.gasto_esencial_mensual_manual_minor/100).toFixed(2))+'" placeholder="Calcular desde recurrentes"></label>'+
  '<label>Ingreso conservador manual (CUP)<input name="income" type="number" min="0" step="0.01" value="'+(c.ingreso_conservador_manual_minor==null?'':(c.ingreso_conservador_manual_minor/100).toFixed(2))+'" placeholder="Calcular desde cobros"></label></div></article>'+
  '<article class="panel"><h3>Reparto</h3><p class="muted">Los pesos son preferencias para distribuir el remanente. El total debe sumar 100 %. No modifican dinero ni generan movimientos por sí solos.</p><div class="form-grid">'+
- WEIGHTS.map(([key,label])=>'<label>'+label+' (%)<input name="weight_'+key+'" type="number" min="0" max="100" value="'+Number(w[key]??0)+'" required></label>').join('')+
+ WEIGHTS.map(([key,label])=>'<label>'+label+' (%)<input name="weight_'+key+'" type="range" min="0" max="100" value="'+Number(w[key]??0)+'" required><output data-weight-value="'+key+'">'+Number(w[key]??0)+' %</output></label>').join('')+
  '<label>Mínimo flexible (%)<input name="flexibleMin" type="number" min="0" max="100" value="'+Number(c.flexible_minimo_pct??40)+'" required></label></div><p id="gWeightTotal" class="muted" aria-live="polite">Total de pesos: '+WEIGHTS.reduce((s,[k])=>s+Number(w[k]||0),0)+' %</p></article>'+
  '<article class="panel"><h3>Recordatorios</h3><label>Avisar para hacer copia cada<input name="backupDays" type="number" min="1" max="365" value="'+Number(c.recordatorio_copia_dias??14)+'" required> días</label><p class="muted">El recordatorio es local y no envía datos a ningún servicio.</p></article>'+
  '<article class="panel"><h3>Apariencia</h3><label>Tema<select name="theme"><option value="sistema" '+(c.tema==='sistema'?'selected':'')+'>Seguir el sistema</option><option value="claro" '+(c.tema==='claro'?'selected':'')+'>Claro</option><option value="oscuro" '+(c.tema==='oscuro'?'selected':'')+'>Oscuro</option></select></label></article>'+
  '<p id="gSettingsError" class="error" role="alert"></p><div class="button-row"><button class="button button-primary" type="submit">Guardar configuración</button><button class="button button-outline" type="button" id="gResetSettings">Restablecer valores iniciales</button></div></form>'+
  '<article class="panel"><h3>Cuentas</h3><p class="muted">Las cuentas se administran desde Dinero. La configuración no modifica saldos ni crea cuentas.</p><button class="button button-outline" id="gOpenAccounts" type="button">Ir a Dinero → Cuentas</button></article>'+
- '<article class="panel"><h3>Asistente de primer uso</h3><p class="muted">Puedes volver a revisar la configuración inicial sin borrar movimientos ni saldos.</p><button class="button button-outline" id="gRepeatAssistant" type="button">Repetir asistente de primer uso</button></article>';
+ '<article class="panel"><h3>Asistente de primer uso</h3><p class="muted">Puedes volver a revisar la configuración inicial sin borrar movimientos ni saldos.</p>'+(data.metadatos?.asistente_primer_uso&&!data.metadatos.asistente_primer_uso.completado?'<button class="button button-primary" id="gContinueAssistant" type="button">Continuar asistente · paso '+Number(data.metadatos.asistente_primer_uso.paso||1)+'</button> ':'')+'<button class="button button-outline" id="gRepeatAssistant" type="button">Repetir asistente de primer uso</button></article>';
  const form=$('gSettingsForm');
- const total=()=>{const n=WEIGHTS.reduce((s,[k])=>s+Number(form.elements['weight_'+k].value||0),0);$('gWeightTotal').textContent='Total de pesos: '+n+' %'+(n===100?' · Correcto':' · Debe sumar 100 %');$('gWeightTotal').classList.toggle('error',n!==100)};
+ const total=()=>{const n=WEIGHTS.reduce((s,[k])=>s+Number(form.elements['weight_'+k].value||0),0);$('gWeightTotal').textContent='Total de pesos: '+n+' %'+(n===100?' · Correcto':' · Debe sumar 100 %');$('gWeightTotal').classList.toggle('error',n!==100);WEIGHTS.forEach(([k])=>{const out=form.querySelector('[data-weight-value="'+k+'"]');if(out)out.textContent=form.elements['weight_'+k].value+' %'})};
  WEIGHTS.forEach(([k])=>form.elements['weight_'+k].addEventListener('input',total));
  form.onsubmit=ev=>{ev.preventDefault();const f=form.elements;try{
   const minor=v=>String(v).trim()===''?null:Math.round(Number(v)*100);
@@ -77,7 +77,7 @@ function renderSettings(){
  }catch(error){$('gSettingsError').textContent=error.message}};
  $('gResetSettings').onclick=()=>{if(!root.confirm('Se restablecerán las preferencias de cobro, planificador, reparto, recordatorios y apariencia. No se modificarán cuentas, movimientos, deudas ni reservas.'))return;try{const config=defaults();validateSettings(config);save({...data,config});renderSettings();toast('Preferencias restablecidas.')}catch(e){$('gSettingsError').textContent=e.message}};
  $('gOpenAccounts').onclick=()=>{root.goto?.('cuentas');root.showMoneyTab?.('cuentas')};
- $('gRepeatAssistant').onclick=()=>startAssistant(true);
+ $('gContinueAssistant')?.addEventListener('click',()=>startAssistant(false));$('gRepeatAssistant').onclick=()=>startAssistant(true);
 }
 function setWizard(stepNo,completed=false){
  const meta={...(data.metadatos||{}),asistente_primer_uso:{paso:stepNo,completado:completed,actualizado_en:new Date().toISOString()}};
@@ -165,11 +165,11 @@ function advanceWizard(host){
    if(amount!==null&&(!Number.isFinite(amount)||amount<0))throw new Error('Introduce un importe CUP válido o deja el campo vacío.');
    data={...data,config:{...data.config,gasto_esencial_mensual_manual_minor:amount===null?null:Math.round(amount*100)}};
   }
-  if(step<6){step++;setWizard(step);renderWizard()}else{
+  if(step<6){step++;data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:step,completado:false,actualizado_en:new Date().toISOString()}}};save(data);renderWizard()}else{
    data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:6,completado:true,actualizado_en:new Date().toISOString()}}};
    save(data);root.goto?.('inicio');toast('Configuración inicial completada.');
   }
-  if(step!==6||!data.metadatos?.asistente_primer_uso?.completado)save(data);
+
  }catch(error){err.textContent=error.message}
 }
 function init(){
