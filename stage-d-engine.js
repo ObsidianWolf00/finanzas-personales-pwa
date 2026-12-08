@@ -68,7 +68,7 @@ function applyPayment(state,id,details){
  const due=daily?today:occurrenceDueDate(r);
  const covered=details.ocurrencia_fecha||due;
  parseDate(covered);
- if(daily){if(covered>today||covered<r.proxima_fecha)throw new Error('Selecciona una ocurrencia diaria o laboral pendiente, no futura ni anterior al inicio del recurrente.');if(r.frecuencia==='laboral'&&!isWorkDay(state,covered))throw new Error('La fecha seleccionada no es un día laboral programado.')}else if(covered<due)throw new Error('La ocurrencia seleccionada ya no está pendiente.');
+ if(daily){if(covered<r.proxima_fecha)throw new Error('Selecciona una ocurrencia igual o posterior al inicio del recurrente.');if(r.frecuencia==='laboral'&&!isWorkDay(state,covered))throw new Error('La fecha seleccionada no es un día laboral programado.')}else if(covered<due)throw new Error('La ocurrencia seleccionada ya no está pendiente.');
  if(!daily){
   let candidate=due,guard=0,found=false;
   while(candidate<=covered&&guard++<500){if(candidate===covered){found=true;break;}candidate=nextDate(r,candidate);}
@@ -94,7 +94,7 @@ function linkExistingPayment(state,id,movementId,todayValue,occurrenceDate){
  const due=daily?today:occurrenceDueDate(r);
  const covered=occurrenceDate||due;
  parseDate(covered);
- if(daily){if(covered>today||covered<r.proxima_fecha)throw new Error('Selecciona una ocurrencia diaria o laboral pendiente, no futura ni anterior al inicio del recurrente.');if(r.frecuencia==='laboral'&&!isWorkDay(state,covered))throw new Error('La fecha seleccionada no es un día laboral programado.')}else if(covered<due)throw new Error('La ocurrencia seleccionada ya no está pendiente.');
+ if(daily){if(covered<r.proxima_fecha)throw new Error('Selecciona una ocurrencia igual o posterior al inicio del recurrente.');if(r.frecuencia==='laboral'&&!isWorkDay(state,covered))throw new Error('La fecha seleccionada no es un día laboral programado.')}else if(covered<due)throw new Error('La ocurrencia seleccionada ya no está pendiente.');
  if(!daily){
   let candidate=due,guard=0,found=false;
   while(candidate<=covered&&guard++<500){if(candidate===covered){found=true;break;}candidate=nextDate(r,candidate);}
