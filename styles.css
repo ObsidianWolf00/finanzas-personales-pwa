@@ -154,3 +154,5 @@ button:focus-visible {
 .emergency-milestones{margin-top:10px}
 .emergency-milestone{margin-top:7px}
 .allocation-item{align-items:flex-start}
+
+.goal-filter-label{display:block;max-width:240px;margin:10px 0 14px}.money-tabs{margin-bottom:16px}

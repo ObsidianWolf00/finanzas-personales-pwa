@@ -63,10 +63,28 @@
 
     <section id="view-cuentas" class="view hidden">
       <div class="section-head"><div><div class="eyebrow">DINERO REAL</div><h2>Dinero</h2></div></div>
-      <div id="v2BalanceSummary" class="stat-grid"></div>
-      <div class="panel"><h3>Cuentas</h3><div id="v2AccountList" class="list-card"></div></div>
-      <div class="panel"><div class="section-head"><h3>Asignaciones y reservas</h3><button id="v2NewAllocation" class="button button-outline">+ Objetivo</button></div><div id="v2AllocationList" class="list-card"></div></div>
-      <div class="panel"><h3>Deudas y obligaciones</h3><div id="stageDDebtApp"></div></div>
+      <div class="e-tabs money-tabs" role="tablist" aria-label="Secciones de Dinero">
+        <button type="button" class="e-tab active" data-money-tab="cuentas" role="tab" aria-selected="true">Cuentas</button>
+        <button type="button" class="e-tab" data-money-tab="reservas" role="tab" aria-selected="false">Reservas</button>
+        <button type="button" class="e-tab" data-money-tab="deudas" role="tab" aria-selected="false">Deudas</button>
+      </div>
+      <section class="money-panel" data-money-panel="cuentas">
+        <div id="v2BalanceSummary" class="stat-grid"></div>
+        <div class="panel"><h3>Cuentas</h3><div id="v2AccountList" class="list-card"></div></div>
+        <div class="panel"><h3>Por cobrar</h3><p class="muted">Los adelantos pendientes se muestran aquí como dinero que te deben; no están disponibles para gastar.</p><div id="v2ReceivableList" class="list-card"></div></div>
+      </section>
+      <section class="money-panel hidden" data-money-panel="reservas">
+        <div id="v2ReserveSummary" class="stat-grid"></div>
+        <div class="panel"><h3>Fondo y ahorros</h3><div id="v2AllocationList" class="list-card"></div></div>
+        <div class="panel">
+          <div class="section-head"><h3>Objetivos personales</h3><button id="v2NewAllocation" class="button button-primary">+ Nuevo objetivo</button></div>
+          <label class="goal-filter-label">Mostrar<select id="v2GoalFilter"><option value="activos">Activos</option><option value="pausados">Pausados</option><option value="cumplidos">Cumplidos</option><option value="archivados">Archivados</option></select></label>
+          <div id="goalList"></div>
+          <section class="goal-archive-section"><h4>Historial de objetivos archivados</h4><p class="muted">Los objetivos archivados o cancelados conservan su ficha y todos sus movimientos asociados.</p><div id="archivedGoalList"></div></section>
+        </div>
+        <div class="panel"><h3>Reservas en divisas</h3><div id="v2ForeignReserves" class="list-card"></div></div>
+      </section>
+      <section class="money-panel hidden" data-money-panel="deudas"><div id="stageDDebtApp"></div></section>
     </section>
 
     <section id="view-plan" class="view hidden">
@@ -79,9 +97,6 @@
     <section id="view-mas" class="view hidden">
       <div class="section-head"><div><div class="eyebrow">HERRAMIENTAS Y GESTIÓN</div><h2>Más secciones</h2></div></div>
       <div class="more-grid">
-        <button class="more-link" data-goto="deudas"><span class="more-icon">↗</span><strong>Deudas</strong><small>Obligaciones y pagos</small></button>
-        <button class="more-link" data-goto="recurrentes"><span class="more-icon">⟳</span><strong>Recurrentes</strong><small>Gastos periódicos</small></button>
-        <button class="more-link" data-goto="objetivos"><span class="more-icon">◎</span><strong>Objetivos</strong><small>Ahorro y metas</small></button>
         <button class="more-link" data-goto="calendario"><span class="more-icon">▦</span><strong>Cobro y calendario</strong><small>Períodos, cobros y días laborales</small></button>
         <button class="more-link" data-goto="informes"><span class="more-icon">▥</span><strong>Informes</strong><small>Períodos y patrimonio</small></button>
         <button class="more-link" data-goto="ajustes"><span class="more-icon">⚙</span><strong>Datos y copias</strong><small>Configuración y seguridad</small></button>
@@ -106,20 +121,13 @@
       <button class="button button-outline" data-goto="mas">Volver a Más</button>
     </section>
 
-    <section id="view-objetivos" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">AHORRO Y PATRIMONIO</div><h2>Objetivos</h2></div><div class="button-row"><button class="button button-outline" data-goto="mas">Volver a Más</button><button id="newGoalBtn" class="button button-primary">+ Crear</button></div></div>
-      <div id="goalList"></div>
-      <section class="goal-archive-section"><h3>Objetivos archivados</h3><p class="muted">Los objetivos archivados dejan de aparecer entre los activos, pero su ficha y sus movimientos siguen disponibles aquí.</p><div id="archivedGoalList"></div></section>
-      <div class="panel"><h3>Gran objetivo</h3><div class="goal-line"><strong>Objetivo personal</strong><span>Patrimonio objetivo configurable</span></div><p class="muted">La aplicación distinguirá patrimonio neto, dinero líquido y cuentas por cobrar. La meta no se considerará alcanzada por sumar ingresos históricos.</p></div>
-    </section>
-
     <section id="view-ajustes" class="view hidden">
       <div class="section-head"><div><div class="eyebrow">CONTROL DE TUS DATOS</div><h2>Datos y seguridad</h2></div><button class="button button-outline" data-goto="mas">Volver a Más</button></div>
       <div class="panel"><h3>Saldos iniciales</h3><p class="muted">Introduce el dinero que ya tienes en cada cuenta antes de empezar a registrar movimientos. Estos importes no se consideran ingresos.</p><div id="accountSettings"></div></div>
       <div class="panel"><h3>Copia de seguridad</h3><p class="muted">Exporta todos tus movimientos, cuentas y objetivos en un archivo JSON. Guárdalo en un lugar seguro.</p><div class="button-row"><button id="exportBtn" class="button button-primary">Exportar copia</button><label class="button button-outline file-button">Importar copia<input id="importFile" type="file" accept="application/json"></label></div></div>
       <div class="panel"><h3>Restablecer datos</h3><p class="muted">Puedes volver a los datos iniciales importados. Esta acción elimina los cambios hechos en este dispositivo.</p><button id="resetBtn" class="button button-danger">Restaurar datos iniciales</button></div>
       <p class="privacy">Los datos se guardan localmente en este dispositivo. Esta versión no envía tus movimientos a ningún servidor.</p>
-      <p class="app-version">Finanzas personales · v0.2.0-alpha.27</p>
+      <p class="app-version">Finanzas personales · v0.2.0-alpha.28</p>
     </section>
   </main>
 

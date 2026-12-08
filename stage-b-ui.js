@@ -2,6 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   let data = null;
+  let goalStatusFilter = 'activos';
   const movementFilters = { search:'', type:'all', currency:'all', account:'all', category:'all', nature:'all', status:'all' };
   let dialog = null;
   const currencyNames = { CUP: 'CUP', EUR: 'EUR', USD: 'USD' };
@@ -64,7 +65,7 @@
     $('v2AccountList').innerHTML = activeAccounts().map(a =>
       '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · '+(a.operativa?'Operativa':'No operativa')+'</small></div><div class="amount">'+money(b.cuentas[a.id] || 0,a.moneda)+'</div></div>'
     ).join('') || '<div class="empty">No hay cuentas activas.</div>';
-    $('v2AllocationList').innerHTML = activeAllocations().map(a => {
+    $('v2AllocationList').innerHTML = activeAllocations().filter(a=>a.tipo!=='objetivo').map(a => {
       const balance = b.asignaciones[a.id] || 0;
       const goal = a.meta_minor ? ' · Meta '+money(a.meta_minor,a.moneda) : '';
       const pct=a.meta_minor?Math.min(100,100*balance/a.meta_minor):0;
@@ -75,17 +76,25 @@
         const fund=window.FinanzasStageEEngine.emergencyFund(data,b);
         if(fund.datos_insuficientes){
           emergencyProgress='<p class="muted">Define el gasto esencial mensual en Plan para calcular los hitos de 1, 3 y 6 meses.</p>';
+        }else if(fund.completo){
+          emergencyProgress='<div class="emergency-milestones"><small class="muted">Fondo completo · 6 meses de gasto esencial</small><div class="goal-meta"><span>Meta final alcanzada</span><b>'+money(balance,'CUP')+'</b></div><div class="progress"><span style="width:100%"></span></div><p class="muted">No se recomiendan más aportaciones al fondo de emergencia.</p></div>';
         }else{
-          emergencyProgress='<div class="emergency-milestones"><small class="muted">Progreso del fondo · gasto esencial mensual '+money(fund.gasto_esencial_mensual_minor,'CUP')+'</small>'+fund.hitos_minor.map((target,i)=>{
-            const months=[1,3,6][i],done=balance>=target,pctMilestone=Math.min(100,100*balance/target);
-            return '<div class="emergency-milestone"><div class="goal-meta"><span>'+months+' '+(months===1?'mes':'meses')+(done?' · Alcanzado':'')+'</span><b>'+money(Math.min(balance,target),'CUP')+' / '+money(target,'CUP')+'</b></div><div class="progress"><span style="width:'+pctMilestone+'%"></span></div></div>';
-          }).join('')+'</div>';
+          const target=fund.hito_vigente_minor,months=fund.hito_meses,pctMilestone=target>0?Math.min(100,100*balance/target):0;
+          emergencyProgress='<div class="emergency-milestones"><small class="muted">Progreso hacia el siguiente hito · gasto esencial mensual '+money(fund.gasto_esencial_mensual_minor,'CUP')+'</small><div class="goal-meta"><span>Hito actual: '+months+' '+(months===1?'mes':'meses')+'</span><b>'+money(Math.min(balance,target),'CUP')+' / '+money(target,'CUP')+'</b></div><div class="progress"><span style="width:'+pctMilestone+'%"></span></div><p class="muted">Faltan '+money(fund.necesidad_minor,'CUP')+' para alcanzar el hito de '+months+' '+(months===1?'mes':'meses')+'.</p></div>';
         }
       }
-      return '<div class="movement allocation-item"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(typeLabels[a.tipo]||a.tipo.replaceAll('_',' '))+' · '+a.moneda+goal+'</small>'+progress+emergencyProgress+'</div><div class="amount">'+money(balance,a.moneda)+'</div></div>';
-    }).join('') || '<div class="empty">No hay asignaciones.</div>';
-    const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&a.estado!=='archivada');
-    const archivedObjectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&a.estado==='archivada');
+      return '<div class="movement allocation-item"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(typeLabels[a.tipo]||a.tipo.replaceAll('_',' '))+' · '+a.moneda+goal+'</small>'+progress+emergencyProgress+'<div class="v2-actions"><button type="button" class="text-button" data-reserve-action="aportacion" data-allocation-id="'+esc(a.id)+'">Aportar</button><button type="button" class="text-button" data-reserve-action="retirada" data-allocation-id="'+esc(a.id)+'"'+(balance<=0?' disabled':'')+'>Retirar</button></div></div><div class="amount">'+money(balance,a.moneda)+'</div></div>';
+    }).join('') || '<div class="empty">No hay fondos o ahorros configurados.</div>';
+    $('v2ReserveSummary').innerHTML=[['Reservado en CUP',money(b.reservado_por_moneda.CUP,'CUP')],['Dinero operativo',money(b.dinero_operativo_CUP,'CUP')]].map(([label,value])=>'<article class="stat"><span>'+label+'</span><strong>'+value+'</strong></article>').join('');
+    const foreignAccounts=activeAccounts().filter(a=>!a.operativa&&['EUR','USD'].includes(a.moneda));
+    $('v2ForeignReserves').innerHTML=foreignAccounts.length?foreignAccounts.map(a=>{
+      const goals=data.asignaciones.filter(x=>x.tipo==='objetivo'&&x.moneda===a.moneda&&!['cancelada','archivada'].includes(x.estado));
+      return '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · Reserva en divisas'+(goals.length?' · '+goals.length+' objetivo(s)':'')+'</small></div><div class="amount">'+money(b.cuentas[a.id]||0,a.moneda)+'</div></div>';
+    }).join(''):'<div class="empty">No hay cuentas de reserva en divisas.</div>';
+    const receivables=data.movimientos.filter(m=>m.tipo==='adelanto'&&m.estado!=='anulado').map(m=>({movement:m,remaining:window.FinanzasEngineV2.advanceOutstanding(data,m.id)})).filter(x=>x.remaining>0);
+    $('v2ReceivableList').innerHTML=receivables.length?receivables.map(x=>'<div class="movement"><div class="movement-main"><strong>'+esc(x.movement.persona||x.movement.descripcion||'Adelanto')+'</strong><small>Entregado '+formatDate(x.movement.fecha)+' · Original '+money(x.movement.importe_por_cobrar_minor||x.movement.importe_minor,x.movement.moneda)+'</small></div><div class="amount">'+money(x.remaining,x.movement.moneda)+' pendiente</div></div>').join(''):'<div class="empty">No hay adelantos pendientes por recuperar.</div>';
+    const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&a.estado!=='archivada'&&a.estado!=='cancelada');
+    const archivedObjectives=data.asignaciones.filter(a=>a.tipo==='objetivo'&&(a.estado==='archivada'||a.estado==='cancelada'));
     const renderGoalCard=a=>{
       const balance=b.asignaciones[a.id]||0;
       const pending=(a.legacy_saved_pending_minor||0)>0&&!a.legacy_saved_confirmed;
@@ -94,10 +103,16 @@
       const pct=a.meta_minor?Math.min(100,100*balance/a.meta_minor):0;
       const actions=(a.estado==='cancelada'||a.estado==='cumplida'&&balance===0)
         ? '<div class="v2-actions"><button type="button" class="text-button" data-goal-action="archive" data-goal-id="'+esc(a.id)+'">Archivar</button></div>'
-        : '<div class="v2-actions">'+(a.estado==='activa'?'<button type="button" class="text-button" data-goal-action="pause" data-goal-id="'+esc(a.id)+'">Pausar</button>':'')+(a.estado==='pausada'?'<button type="button" class="text-button" data-goal-action="resume" data-goal-id="'+esc(a.id)+'">Reanudar</button>':'')+(['activa','pausada'].includes(a.estado)?'<button type="button" class="text-button" data-goal-action="edit" data-goal-id="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+(a.estado==='cumplida'&&balance>0?'<button type="button" class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+((reached||a.estado==='cumplida')&&balance>0?'<button type="button" class="text-button" data-goal-action="use" data-goal-id="'+esc(a.id)+'">Usar para el fin</button>':'')+'</div>';
+        : '<div class="v2-actions">'+(a.estado==='activa'?'<button type="button" class="text-button" data-goal-action="contribute" data-goal-id="'+esc(a.id)+'">Aportar</button><button type="button" class="text-button" data-goal-action="withdraw" data-goal-id="'+esc(a.id)+'">Retirar</button><button type="button" class="text-button" data-goal-action="pause" data-goal-id="'+esc(a.id)+'">Pausar</button>':'')+(a.estado==='pausada'?'<button type="button" class="text-button" data-goal-action="withdraw" data-goal-id="'+esc(a.id)+'">Retirar</button><button type="button" class="text-button" data-goal-action="resume" data-goal-id="'+esc(a.id)+'">Reanudar</button>':'')+(['activa','pausada'].includes(a.estado)?'<button type="button" class="text-button" data-goal-action="edit" data-goal-id="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+(a.estado==='cumplida'&&balance>0?'<button type="button" class="text-button" data-goal-action="cancel" data-goal-id="'+esc(a.id)+'">Cancelar</button>':'')+((reached||a.estado==='cumplida')&&balance>0?'<button type="button" class="text-button" data-goal-action="use" data-goal-id="'+esc(a.id)+'">Usar para el fin</button>':'')+'</div>';
       return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+status+'</span></div>'+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' reservados</span>'+(a.meta_minor?'<span>'+Math.floor(pct)+' % · Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button type="button" class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+actions+'</article>';
     };
-    $('goalList').innerHTML=objectives.length?objectives.map(renderGoalCard).join(''):'<div class="empty">Aún no tienes objetivos activos o pendientes.</div>';
+    const visibleObjectives=objectives.filter(a=>{
+      const balance=b.asignaciones[a.id]||0,reached=a.meta_minor>0&&balance>=a.meta_minor;
+      if(goalStatusFilter==='pausados')return a.estado==='pausada';
+      if(goalStatusFilter==='cumplidos')return a.estado==='cumplida'||reached;
+      return a.estado==='activa';
+    });
+    $('goalList').innerHTML=visibleObjectives.length?visibleObjectives.map(renderGoalCard).join(''):'<div class="empty">No hay objetivos en este filtro.</div>';
     $('archivedGoalList').innerHTML=archivedObjectives.length?archivedObjectives.map(a=>{
       const linked=data.movimientos.filter(m=>m.asignacion_id===a.id).sort((x,y)=>y.fecha.localeCompare(x.fecha));
       const history=linked.length?linked.map(m=>'<div class="movement"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+esc(typeNames[m.tipo]||m.tipo)+' · '+esc(m.estado||'vigente')+'</small></div><div class="amount">'+money(m.importe_minor||0,m.moneda||a.moneda)+'</div></div>').join(''):'<div class="empty">Este objetivo no tuvo movimientos vinculados.</div>';
@@ -309,6 +324,7 @@
       if($('v2Account')&&defaults.cuenta_id)$('v2Account').value=defaults.cuenta_id;
       if($('v2Category')&&defaults.categoria_id)$('v2Category').value=defaults.categoria_id;
       if($('v2Nature')&&defaults.naturaleza)$('v2Nature').value=defaults.naturaleza;
+      if($('v2Allocation')&&defaults.asignacion_id)$('v2Allocation').value=defaults.asignacion_id;
     }
     dialog.showModal();
   }
@@ -539,6 +555,11 @@
           data=window.FinanzasStageFEngine.setGoalStatus(data,id,action==='pause'?'pausada':'activa');persist();return;
         }
         if(action==='edit'){ openGoalDialog(goal); return; }
+        if(action==='contribute'||action==='withdraw'){
+          if(action==='contribute'&&goal.estado==='pausada'){alert('Reanuda el objetivo antes de aportar.');return;}
+          openMovement(null,{tipo:action==='contribute'?'aportacion':'retirada',moneda:goal.moneda,asignacion_id:goal.id,descripcion:(action==='contribute'?'Aportación a objetivo: ':'Retirada de objetivo: ')+goal.nombre});
+          return;
+        }
         if(action==='cancel'){ openGoalCancelDialog(goal,balance); return; }
         if(action==='archive'){
           if(!confirm('Archivar este objetivo? Se conservarán sus movimientos e historial. Podrás consultarlo en la sección «Archivados» al final de esta pantalla.'))return;
@@ -550,7 +571,21 @@
         }
       }catch(error){alert(error.message||'No se pudo actualizar el objetivo.');}
   }
+  function showMoneyTab(tab){
+    const selected=['cuentas','reservas','deudas'].includes(tab)?tab:'cuentas';
+    document.querySelectorAll('[data-money-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.moneyPanel!==selected));
+    document.querySelectorAll('[data-money-tab]').forEach(button=>{
+      const active=button.dataset.moneyTab===selected;
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-selected',String(active));
+    });
+    if(selected==='deudas')window.refreshStageDDebt?.();
+  }
+  window.showMoneyTab=showMoneyTab;
   function bindActions() {
+    document.querySelectorAll('[data-money-tab]').forEach(button=>{if(!button.dataset.moneyTabBound){button.dataset.moneyTabBound='true';button.addEventListener('click',()=>showMoneyTab(button.dataset.moneyTab));}});
+    const reserveList=$('v2AllocationList');
+    if(reserveList&&!reserveList.dataset.reserveActionsBound){reserveList.dataset.reserveActionsBound='true';reserveList.addEventListener('click',event=>{const button=event.target.closest('[data-reserve-action]');if(!button)return;const allocation=data.asignaciones.find(x=>x.id===button.dataset.allocationId);if(!allocation)return;openMovement(null,{tipo:button.dataset.reserveAction,moneda:allocation.moneda,asignacion_id:allocation.id,descripcion:(button.dataset.reserveAction==='aportacion'?'Aportación a ':'Retirada de ')+allocation.nombre});});}
     const goalList=$('goalList');
     if (goalList && !goalList.dataset.goalActionsBound) {
       goalList.dataset.goalActionsBound='true';
@@ -564,7 +599,8 @@
     $('v2NewMovement').onclick=()=>openMovement();
     $('quickAdd').onclick=()=>openMovement();
     $('v2NewAllocation').onclick=createAllocation;
-    $('newGoalBtn').onclick=createAllocation;
+    const goalFilter=$('v2GoalFilter');
+    if(goalFilter){goalFilter.value=goalStatusFilter;goalFilter.onchange=()=>{goalStatusFilter=goalFilter.value;render();};}
     $('goalForm').onsubmit=submitGoalForm;
     $('goalUseForm').onsubmit=submitGoalUse;
     $('goalCancelForm').onsubmit=submitGoalCancel;
