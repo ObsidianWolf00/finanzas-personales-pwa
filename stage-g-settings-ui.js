@@ -200,6 +200,7 @@ function advanceWizard(host){
  const f=host.querySelector('form')||host,err=$('gWizardError');
  try{
   if(step===1){
+   if(!data.cuentas.some(a=>a.estado==='activa'))throw new Error('Añade al menos una cuenta para poder registrar tus ingresos y gastos.');
    const selected=[...host.querySelectorAll('input[name="operational"]:checked')].map(x=>x.value);
    data={...data,cuentas:data.cuentas.map(a=>a.estado==='activa'?{...a,operativa:selected.includes(a.id)}:a)};
   }else if(step===2&&isFreshInstallation()){
