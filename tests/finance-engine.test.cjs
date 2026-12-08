@@ -5,6 +5,12 @@ const engine = require('../finance-engine.js');
 
 function fixture() {
   const state = storage.baseState('2026-12-01');
+  state.cuentas = [
+    {id:'account-cash',nombre:'Efectivo',moneda:'CUP',tipo:'efectivo',operativa:true,saldo_inicial_minor:0,fecha_saldo_inicial:'2026-12-01',estado:'activa'},
+    {id:'account-card',nombre:'Tarjeta',moneda:'CUP',tipo:'tarjeta',operativa:true,saldo_inicial_minor:0,fecha_saldo_inicial:'2026-12-01',estado:'activa'},
+    {id:'account-eur',nombre:'Reserva EUR',moneda:'EUR',tipo:'divisas',operativa:false,saldo_inicial_minor:0,fecha_saldo_inicial:'2026-12-01',estado:'activa'},
+    {id:'account-usd',nombre:'Reserva USD',moneda:'USD',tipo:'divisas',operativa:false,saldo_inicial_minor:0,fecha_saldo_inicial:'2026-12-01',estado:'activa'}
+  ];
   const cash = state.cuentas.find(x => x.id === 'account-cash');
   const card = state.cuentas.find(x => x.id === 'account-card');
   const eur = state.cuentas.find(x => x.id === 'account-eur');
