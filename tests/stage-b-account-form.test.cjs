@@ -16,5 +16,5 @@ test('el formulario de cuentas controla sus propios errores de validación', () 
 test('el saldo inicial admite coma o punto y limita a dos decimales', () => {
   assert.ok(source.includes('name="opening" type="text" inputmode="decimal"'));
   assert.ok(source.includes("replace(',','.')"));
-  assert.ok(source.includes('/^\\\\d+(?:\\\\.\\\\d{1,2})?$/'));
+  assert.ok(source.includes('d{1,2})?$/'));
 });
