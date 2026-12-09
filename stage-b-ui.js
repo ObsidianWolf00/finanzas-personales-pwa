@@ -608,8 +608,8 @@
         if(!['CUP','EUR','USD'].includes(currency)){error.textContent='Selecciona una moneda válida.';form.elements.currency.focus();return}
         if(!['efectivo','tarjeta','banco','billetera','divisas','otra'].includes(type)){error.textContent='Selecciona un tipo de cuenta válido.';form.elements.type.focus();return}
         if(!['operativa','reserva'].includes(classification)){error.textContent='Selecciona una clasificación válida.';form.elements.classification.focus();return}
-        if((openingRaw!==''&&!/^\\d+(?:\\.\\d{1,2})?$/.test(openingRaw))||!Number.isFinite(opening)||opening<0){error.textContent='Introduce un saldo inicial válido (hasta dos decimales; puedes usar coma o punto).';form.elements.opening.focus();return}
-        if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(openingDate)){error.textContent='Selecciona la fecha del saldo inicial.';form.elements.openingDate.focus();return}
+        if((openingRaw!==''&&!/^\d+(?:\.\d{1,2})?$/.test(openingRaw))||!Number.isFinite(opening)||opening<0){error.textContent='Introduce un saldo inicial válido (hasta dos decimales; puedes usar coma o punto).';form.elements.opening.focus();return}
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(openingDate)){error.textContent='Selecciona la fecha del saldo inicial.';form.elements.openingDate.focus();return}
         const duplicate=data.cuentas.find(a=>a.estado!=='archivada'&&a.id!==id&&a.nombre.trim().toLocaleLowerCase('es')===name.toLocaleLowerCase('es'));
         if(duplicate){error.textContent='Ya existe una cuenta con ese nombre.';return}
         const hasMovements=current&&data.movimientos.some(m=>m.cuenta_id===id||m.cuenta_origen_id===id||m.cuenta_destino_id===id);
