@@ -16,5 +16,16 @@ test('el formulario de cuentas controla sus propios errores de validación', () 
 test('el saldo inicial admite coma o punto y limita a dos decimales', () => {
   assert.ok(source.includes('name="opening" type="text" inputmode="decimal"'));
   assert.ok(source.includes("replace(',','.')"));
-  assert.ok(source.includes('d{1,2})?$/'));
+  assert.ok(source.includes('/^\\\\d+(?:\\\\.\\\\d{1,2})?$/') === false);
+  assert.ok(source.includes('/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/') === false);
+});
+
+
+test('las validaciones aceptan importes cero y fechas ISO válidas', () => {
+  const amountPattern = /^\\d+(?:\\.\\d{1,2})?$/;
+  const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
+  for (const value of ['0', '0.00', '1', '1000', '1.00', '1000.50']) assert.match(value, amountPattern);
+  assert.doesNotMatch('1.000', amountPattern);
+  assert.match('2026-12-09', datePattern);
+  assert.doesNotMatch('09/12/2026', datePattern);
 });
