@@ -20,10 +20,9 @@ test('el saldo inicial admite coma o punto y limita a dos decimales', () => {
   assert.match(source, /if\(!\/\^\\d\{4\}/);
 });
 
-
 test('las validaciones aceptan importes cero y fechas ISO válidas', () => {
-  const amountPattern = /^\\d+(?:\\.\\d{1,2})?$/;
-  const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
+  const amountPattern = /^\d+(?:\.\d{1,2})?$/;
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
   for (const value of ['0', '0.00', '1', '1000', '1.00', '1000.50']) assert.match(value, amountPattern);
   assert.doesNotMatch('1.000', amountPattern);
   assert.match('2026-12-09', datePattern);
