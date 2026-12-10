@@ -9,6 +9,7 @@
     snapshots: 'finanzas-personales-snapshots-v2'
   };
   const SCHEMA_VERSION = 2;
+  const APP_VERSION = '0.2.0-alpha.43';
   const CURRENCIES = ['CUP', 'EUR', 'USD'];
   const CATEGORY_NAMES = [
     'Vivienda', 'Alimentación', 'Transporte', 'Comunicaciones',
@@ -97,7 +98,7 @@
       periodos: [],
       planes: [],
       metadatos: {
-        app_version: '0.2.0-alpha.23',
+        app_version: APP_VERSION,
         creado_en: nowIso(),
         migrado_desde: null,
         migration_pending: [],
@@ -263,9 +264,46 @@
       migrated.planes = current.planes || [];
       migrated.deudas = current.deudas || [];
       migrated.recurrentes = current.recurrentes || [];
+
+      // El adaptador heredado solo puede modificar las cuatro cuentas históricas.
+      // Nunca debe eliminar cuentas personalizadas ni sobrescribir su configuración.
+      const legacyAccounts = new Map(migrated.cuentas.map(account => [account.id, account]));
+      const legacyMovementAccountIds = new Set();
+      for (const movement of migrated.movimientos || []) {
+        for (const id of [movement.cuenta_id, movement.cuenta_origen_id, movement.cuenta_destino_id]) {
+          if (id) legacyMovementAccountIds.add(id);
+        }
+      }
+      const mergedAccounts = (current.cuentas || []).map(account => {
+        const legacyAccount = legacyAccounts.get(account.id);
+        if (!legacyAccount) return account;
+        return {
+          ...account,
+          saldo_inicial_minor: legacyAccount.saldo_inicial_minor,
+          fecha_saldo_inicial: legacyAccount.fecha_saldo_inicial || account.fecha_saldo_inicial
+        };
+      });
+      const currentAccountIds = new Set(mergedAccounts.map(account => account.id));
+      for (const account of migrated.cuentas) {
+        if (!currentAccountIds.has(account.id) &&
+            (account.saldo_inicial_minor !== 0 || legacyMovementAccountIds.has(account.id))) {
+          mergedAccounts.push(account);
+        }
+      }
+      migrated.cuentas = mergedAccounts;
+
+      // Conserva las categorías personalizadas y las usadas por movimientos heredados.
+      const mergedCategories = [...(current.categorias || [])];
+      const categoryIds = new Set(mergedCategories.map(category => category.id));
+      for (const category of migrated.categorias || []) {
+        if (!categoryIds.has(category.id)) mergedCategories.push(category);
+      }
+      migrated.categorias = mergedCategories;
+
       migrated.metadatos = {
-        ...current.metadatos,
         ...migrated.metadatos,
+        ...(current.metadatos || {}),
+        legacy_plan_inputs: migrated.metadatos?.legacy_plan_inputs || current.metadatos?.legacy_plan_inputs || null,
         ultimo_snapshot: current.metadatos?.ultimo_snapshot || null,
         ultima_exportacion: current.metadatos?.ultima_exportacion || null
       };
@@ -357,6 +395,17 @@
     const next = replaceFromLegacy(current, legacy);
     writeAtomic(next);
   }
+  function resetToInitial(today = todayLocal()) {
+    const current = readCurrent();
+    if (current) createSnapshot(current, 'Antes de restablecer todos los datos');
+    const initial = baseState(today);
+    initial.metadatos.asistente_primer_uso = {
+      paso: 1, completado: false, iniciado: false, actualizado_en: nowIso()
+    };
+    initial.metadatos.restablecido_en = nowIso();
+    writeAtomic(initial);
+    return initial;
+  }
   async function sha256(text) {
     if (!root.crypto?.subtle) throw new Error('Este dispositivo no permite calcular SHA-256 en el contexto actual. No se modificó ningún dato.');
     const bytes = new TextEncoder().encode(text);
@@ -370,7 +419,7 @@
     const checksum = await sha256(payload);
     const backup = {
       schema_version: SCHEMA_VERSION,
-      app_version: '0.2.0-alpha.23',
+      app_version: APP_VERSION,
       creado_en: nowIso(),
       checksum_sha256: checksum,
       datos: data
@@ -439,9 +488,9 @@
     return { legacy: legacyView(importedData), summary: validated.summary, migrated: validated.migrated };
   }
   const api = {
-    SCHEMA_VERSION, KEYS, toMinor, fromMinor, baseState, migrateLegacy,
+    SCHEMA_VERSION, APP_VERSION, KEYS, toMinor, fromMinor, baseState, migrateLegacy,
     legacyView, loadLegacyState, saveLegacyState, saveState, createSnapshot,
-    exportBackup, validateBackup, importBackup, readCurrent, summarizeV2
+    exportBackup, validateBackup, importBackup, resetToInitial, readCurrent, summarizeV2
   };
   root.FinanzasStorageV2 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
