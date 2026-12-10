@@ -9,7 +9,7 @@
     snapshots: 'finanzas-personales-snapshots-v2'
   };
   const SCHEMA_VERSION = 2;
-  const APP_VERSION = '0.2.0-alpha.44';
+  const APP_VERSION = '0.2.0-alpha.45';
   const CURRENCIES = ['CUP', 'EUR', 'USD'];
   const CATEGORY_NAMES = [
     'Vivienda', 'Alimentación', 'Transporte', 'Comunicaciones',
@@ -443,7 +443,8 @@
         ids[key].add(item.id);
         if (item.moneda != null && !CURRENCIES.includes(item.moneda)) fail('hay una moneda no admitida en «' + key + '».');
         for (const [field, value] of Object.entries(item)) {
-          if (field.endsWith('_minor') && value != null && (!Number.isSafeInteger(value) || value < 0)) {
+          const signedMinorFields = new Set(['diferencia_minor']);
+          if (field.endsWith('_minor') && value != null && (!Number.isSafeInteger(value) || (!signedMinorFields.has(field) && value < 0))) {
             fail('el campo «' + field + '» contiene un importe inválido.');
           }
         }

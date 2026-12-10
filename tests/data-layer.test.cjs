@@ -251,3 +251,46 @@ test('migra y conserva el saldo inicial de USD sin exigirlo en copias antiguas',
   assert.equal(newCopy.cuentas.find(a=>a.id==='account-usd').saldo_inicial_minor,12550);
   assert.equal(storage.legacyView(newCopy).opening.usd,125.5);
 });
+
+
+test('exporta, importa y restaura conciliaciones con diferencias positivas y negativas', async () => {
+  const local = installMemoryStorage();
+  const state = storage.baseState('2026-12-10');
+  state.cuentas.push({
+    id: 'cash-reconcile', nombre: 'Efectivo', moneda: 'CUP', tipo: 'efectivo',
+    operativa: true, saldo_inicial_minor: 10000, fecha_saldo_inicial: '2026-12-10', estado: 'activa'
+  });
+  state.movimientos.push(
+    { id: 'reconcile-positive', tipo: 'ajuste_conciliacion', fecha: '2026-12-10', importe_minor: 250, diferencia_minor: 250, moneda: 'CUP', descripcion: 'Diferencia positiva', estado: 'vigente', cuenta_id: 'cash-reconcile' },
+    { id: 'reconcile-negative', tipo: 'ajuste_conciliacion', fecha: '2026-12-10', importe_minor: 125, diferencia_minor: -125, moneda: 'CUP', descripcion: 'Diferencia negativa', estado: 'vigente', cuenta_id: 'cash-reconcile' }
+  );
+  storage.saveState(state);
+  const exported = await storage.exportBackup();
+  const validated = await storage.validateBackup(exported);
+  assert.equal(validated.data.movimientos[0].diferencia_minor, 250);
+  assert.equal(validated.data.movimientos[1].diferencia_minor, -125);
+  await storage.importBackup(exported);
+  assert.equal(storage.readCurrent().movimientos[1].diferencia_minor, -125);
+  storage.createSnapshot(storage.readCurrent(), 'Snapshot de conciliación');
+  storage.saveState({ ...storage.readCurrent(), movimientos: [] });
+  const restored = storage.restoreSnapshot(0);
+  assert.equal(restored.movimientos[1].diferencia_minor, -125);
+  delete global.localStorage;
+});
+
+test('rechaza diferencias de conciliación que no sean enteros seguros', async () => {
+  const local = installMemoryStorage();
+  const state = storage.baseState('2026-12-10');
+  state.movimientos.push({
+    id: 'invalid-reconcile', tipo: 'ajuste_conciliacion', fecha: '2026-12-10',
+    importe_minor: 100, diferencia_minor: -1.5, moneda: 'CUP',
+    descripcion: 'Diferencia inválida', estado: 'vigente'
+  });
+  local.setItem(storage.KEYS.current, JSON.stringify(state));
+  const exported = JSON.parse(await storage.exportBackup());
+  const bytes = new TextEncoder().encode(JSON.stringify(exported.datos));
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  exported.checksum_sha256 = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+  await assert.rejects(() => storage.validateBackup(JSON.stringify(exported)), /diferencia_minor.*importe inválido/);
+  delete global.localStorage;
+});
