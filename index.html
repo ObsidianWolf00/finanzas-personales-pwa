@@ -50,13 +50,17 @@
       <div class="section-head"><div><div class="eyebrow">DINERO REAL</div><h2>Dinero</h2></div></div>
       <div class="e-tabs money-tabs" role="tablist" aria-label="Secciones de Dinero">
         <button type="button" class="e-tab active" data-money-tab="cuentas" role="tab" aria-selected="true">Cuentas</button>
+        <button type="button" class="e-tab" data-money-tab="por-cobrar" role="tab" aria-selected="false">Por cobrar</button>
         <button type="button" class="e-tab" data-money-tab="reservas" role="tab" aria-selected="false">Reservas</button>
         <button type="button" class="e-tab" data-money-tab="deudas" role="tab" aria-selected="false">Deudas</button>
       </div>
       <section class="money-panel" data-money-panel="cuentas">
         <div id="v2BalanceSummary" class="stat-grid"></div>
         <div class="panel"><div class="panel-heading"><h3>Cuentas</h3><button type="button" id="v2NewAccount" class="button button-primary">Nueva cuenta</button></div><div id="v2AccountList" class="list-card"></div></div>
-        <div class="panel"><h3>Por cobrar</h3><p class="muted">Los adelantos pendientes se muestran aquí como dinero que te deben; no están disponibles para gastar.</p><div id="v2ReceivableList" class="list-card"></div></div>
+      </section>
+      <section class="money-panel hidden" data-money-panel="por-cobrar">
+        <div class="panel"><h3>Dinero pendiente de recuperar</h3><p class="muted">Este dinero todavía no está en tus cuentas y no se considera disponible para gastar. Registra cada devolución para actualizar el saldo pendiente.</p><div id="v2ReceivableSummary" class="stat-grid"></div></div>
+        <div class="panel"><div class="panel-heading"><h3>Adelantos y recuperaciones</h3><label class="receivable-filter-label">Mostrar<select id="v2ReceivableFilter"><option value="pendientes">Pendientes</option><option value="recuperados">Recuperados</option><option value="anulados">Anulados</option><option value="todos">Todos</option></select></label></div><div id="v2ReceivableList"></div></div>
       </section>
       <section class="money-panel hidden" data-money-panel="reservas">
         <div id="v2ReserveSummary" class="stat-grid"></div>
@@ -134,7 +138,7 @@
       <div class="panel"><h3>Historial de recuperación</h3><p class="muted">La aplicación conserva hasta tres copias internas creadas antes de importar, migrar o restablecer datos. Puedes recuperar una copia; antes se guardará el estado actual.</p><div id="snapshotList"><p class="empty">Cargando copias internas…</p></div></div>
       <div class="panel"><h3>Restablecer datos</h3><p class="muted">Borra los datos financieros de este dispositivo y permite comenzar de nuevo. Antes se guarda una copia interna de recuperación.</p><button id="resetBtn" class="button button-danger">Borrar todos los datos</button></div>
       <p class="privacy">Los datos se guardan localmente en este dispositivo. Esta versión no envía tus movimientos a ningún servidor.</p>
-      <p class="app-version">Finanzas personales · v0.2.0-alpha.52</p>
+      <p class="app-version">Finanzas personales · v0.2.0-alpha.53</p>
     </section>
   </main>
 
