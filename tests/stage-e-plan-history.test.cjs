@@ -1,0 +1,30 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const source = fs.readFileSync(path.join(root, 'stage-e-ui.js'), 'utf8');
+const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+
+test('Plan incluye una pestaña independiente de historial de decisiones', () => {
+  assert.match(source, /\['historial','Historial de planes'\]/);
+  assert.match(source, /if\(tab==='historial'\)\{renderPlanHistory\(el,tabs\);return;\}/);
+  assert.match(source, /function renderPlanHistory\(el,tabs\)/);
+});
+
+test('el historial ordena decisiones y muestra período, estado y líneas de reparto', () => {
+  assert.match(source, /filter\(p=>p\.tipo==='reparto'\)\.sort/);
+  assert.match(source, /periodos\.find\(p=>p\.id===record\.periodo_id\)/);
+  assert.match(source, /record\.decision==='aceptado'\?'Aceptado'/);
+  assert.match(source, /record\.lineas\|\|\[\]/);
+  assert.match(source, /Distribución decidida/);
+});
+
+test('el historial diferencia aportaciones ejecutadas y pagos de deuda confirmados', () => {
+  assert.match(source, /movimientos_aportacion\|\|\[\]/);
+  assert.match(source, /Aportaciones registradas/);
+  assert.match(source, /pagos_deuda_minor\|\|\{\}/);
+  assert.match(source, /Pagos de deuda confirmados/);
+  assert.match(source, /No se aceptaron aportaciones en esta propuesta/);
+});
