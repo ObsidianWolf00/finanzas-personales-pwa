@@ -92,8 +92,7 @@
       const goals=data.asignaciones.filter(x=>x.tipo==='objetivo'&&x.moneda===a.moneda&&!['cancelada','archivada'].includes(x.estado));
       return '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · Reserva en divisas'+(goals.length?' · '+goals.length+' objetivo(s)':'')+'</small></div><div class="amount">'+money(b.cuentas[a.id]||0,a.moneda)+'</div></div>';
     }).join(''):'<div class="empty">No hay cuentas de reserva en divisas.</div>';
-    const receivables=data.movimientos.filter(m=>m.tipo==='adelanto'&&m.estado!=='anulado').map(m=>({movement:m,remaining:window.FinanzasEngineV2.advanceOutstanding(data,m.id)})).filter(x=>x.remaining>0);
-    $('v2ReceivableList').innerHTML=receivables.length?receivables.map(x=>'<div class="movement"><div class="movement-main"><strong>'+esc(x.movement.persona||x.movement.descripcion||'Adelanto')+'</strong><small>Entregado '+formatDate(x.movement.fecha)+' · Original '+money(x.movement.importe_por_cobrar_minor||x.movement.importe_minor,x.movement.moneda)+'</small></div><div class="amount">'+money(x.remaining,x.movement.moneda)+' pendiente</div></div>').join(''):'<div class="empty">No hay adelantos pendientes por recuperar.</div>';
+    renderReceivables();
     const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo');
     const renderGoalCard=a=>{
       const balance=b.asignaciones[a.id]||0,pending=(a.legacy_saved_pending_minor||0)>0&&!a.legacy_saved_confirmed,reached=a.meta_minor>0&&balance>=a.meta_minor;
@@ -158,6 +157,42 @@
       const amountClass=sign>0?'positive':sign<0?'negative':'';
       return '<div class="movement" data-v2-detail="'+esc(m.id)+'"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+exchangeRate+'</small>'+actions+'</div><div class="amount '+amountClass+'">'+signedLabel+amountLabel+'</div></div>';
     }).join('') : '<div class="empty">'+(movements.length?'No hay movimientos que coincidan con los filtros.':'Todavía no hay movimientos v2.0.')+'</div>';
+  }
+  let receivableFilter = 'pendientes';
+  function renderReceivables() {
+    const host=$('v2ReceivableList');
+    if(!host)return;
+    const advances=data.movimientos.filter(m=>m.tipo==='adelanto').slice().sort((a,b)=>b.fecha.localeCompare(a.fecha));
+    const records=advances.map(advance=>{
+      const original=advance.importe_por_cobrar_minor??advance.importe_minor;
+      const remaining=advance.estado==='anulado'?0:window.FinanzasEngineV2.advanceOutstanding(data,advance.id);
+      const recovered=advance.estado==='anulado'?0:Math.max(0,original-remaining);
+      const recoveries=data.movimientos.filter(m=>m.tipo==='recuperacion_adelanto'&&m.adelanto_id===advance.id).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+      return {advance,original,remaining,recovered,recoveries};
+    });
+    const pendingByCurrency={CUP:0,EUR:0,USD:0};
+    records.forEach(x=>{if(x.advance.estado!=='anulado'&&x.remaining>0)pendingByCurrency[x.advance.moneda]=(pendingByCurrency[x.advance.moneda]||0)+x.remaining;});
+    const summary=Object.entries(pendingByCurrency).filter(([,amount])=>amount>0).map(([currency,amount])=>'<article class="stat"><span>Pendiente en '+currency+'</span><strong>'+money(amount,currency)+'</strong></article>').join('');
+    $('v2ReceivableSummary').innerHTML=summary||'<p class="muted">No tienes importes pendientes de recuperar.</p>';
+    const visible=records.filter(x=>{
+      if(receivableFilter==='pendientes')return x.advance.estado!=='anulado'&&x.remaining>0;
+      if(receivableFilter==='recuperados')return x.advance.estado!=='anulado'&&x.remaining===0;
+      if(receivableFilter==='anulados')return x.advance.estado==='anulado';
+      return true;
+    });
+    host.innerHTML=visible.length?visible.map(x=>{
+      const a=x.advance;
+      const status=a.estado==='anulado'?'Anulado':x.remaining>0?'Pendiente':'Recuperado';
+      const pct=x.original>0?Math.min(100,100*x.recovered/x.original):0;
+      const history=x.recoveries.length?x.recoveries.map(r=>{
+        const reversal=data.movimientos.find(m=>m.tipo==='reversion'&&m.estado!=='anulado'&&m.reversa_de===r.id);
+        const label=r.estado==='anulado'?'Anulada':reversal?'Revertida':'Vigente';
+        return '<div class="goal-history-row"><div><strong>'+formatDate(r.fecha)+' · '+esc(accountName(r.cuenta_id))+'</strong><small>'+esc(r.descripcion||'Recuperación de adelanto')+' · '+label+'</small></div><b class="'+(label==='Vigente'?'positive':'')+'">'+money(r.importe_minor,r.moneda)+'</b></div>';
+      }).join(''):'<p class="muted">Todavía no hay recuperaciones registradas.</p>';
+      const account=data.cuentas.find(account=>account.id===a.cuenta_id);
+      const accountLabel=account?account.nombre:'Cuenta no disponible';
+      return '<article class="goal-card receivable-card"><div class="goal-line"><strong>'+esc(a.persona||a.descripcion||'Adelanto')+'</strong><span>'+status+'</span></div><p class="muted">Entregado '+formatDate(a.fecha)+' · Desde '+esc(accountLabel)+'</p><div class="goal-meta"><span>Por recuperar: '+money(x.original,a.moneda)+'</span><span>Recuperado: '+money(x.recovered,a.moneda)+'</span></div><div class="progress"><span style="width:'+pct+'%"></span></div><div class="goal-meta"><strong>Pendiente</strong><strong>'+money(x.remaining,a.moneda)+'</strong></div>'+(x.remaining>0&&a.estado!=='anulado'?'<div class="v2-actions"><button type="button" class="button button-primary" data-receivable-recover="'+esc(a.id)+'">Registrar recuperación</button></div>':'')+'<details class="goal-history"><summary>Historial · '+x.recoveries.length+' recuperación(es)</summary><div class="goal-history-body">'+history+'</div></details></article>';
+    }).join(''):'<div class="empty">'+(receivableFilter==='pendientes'?'No hay adelantos pendientes por recuperar.':'No hay adelantos en este filtro.')+'</div>';
   }
   function renderMovementFilters() {
     const host=$('v2MovementFilters');
@@ -335,6 +370,7 @@
       if($('v2Category')&&defaults.categoria_id)$('v2Category').value=defaults.categoria_id;
       if($('v2Nature')&&defaults.naturaleza)$('v2Nature').value=defaults.naturaleza;
       if($('v2Allocation')&&defaults.asignacion_id)$('v2Allocation').value=defaults.asignacion_id;
+      if($('v2Advance')&&defaults.adelanto_id)$('v2Advance').value=defaults.adelanto_id;
     }
     dialog.showModal();
   }
@@ -809,6 +845,23 @@
         if (button) handleGoalListClick(button);
       });
     }
+    const receivableList=$('v2ReceivableList');
+    if(receivableList&&!receivableList.dataset.receivableActionsBound){
+      receivableList.dataset.receivableActionsBound='true';
+      receivableList.addEventListener('click',event=>{
+        const button=event.target.closest('[data-receivable-recover]');
+        if(!button)return;
+        const advance=data.movimientos.find(m=>m.id===button.dataset.receivableRecover&&m.tipo==='adelanto'&&m.estado!=='anulado');
+        if(!advance)return;
+        const originalAccount=data.cuentas.find(a=>a.id===advance.cuenta_id&&a.estado==='activa'&&a.moneda===advance.moneda);
+        const fallbackAccount=activeAccounts().find(a=>a.moneda===advance.moneda);
+        const account=originalAccount||fallbackAccount;
+        if(!account){alert('No hay una cuenta activa en '+advance.moneda+' donde registrar la recuperación.');return;}
+        openMovement(null,{tipo:'recuperacion_adelanto',adelanto_id:advance.id,cuenta_id:account.id,descripcion:'Recuperación de adelanto · '+(advance.persona||'')});
+      });
+    }
+    const receivableFilterSelect=$('v2ReceivableFilter');
+    if(receivableFilterSelect){receivableFilterSelect.value=receivableFilter;receivableFilterSelect.onchange=()=>{receivableFilter=receivableFilterSelect.value;renderReceivables();};}
     $('v2NewMovement').onclick=openRegisterSheet;
     $('v2NewAccount')?.addEventListener('click',()=>openAccountEditor());
     const accountList=$('v2AccountList');
