@@ -42,3 +42,12 @@ test('los accesos rápidos de Inicio usan el formulario financiero v2 y Ver cuen
   assert.match(home, /root\.openMovementV2\?\.\(null,\{tipo:'ingreso'/);
   assert.match(home, /root\.showMoneyTab\?\.\('cuentas'\)/);
 });
+
+test('Inicio muestra un bloque Cobro independiente con ventana y calendario laboral', () => {
+  assert.match(home, /function payHomeMarkup\(\)/);
+  assert.match(home, /Próximo ingreso principal/);
+  assert.match(home, /Ventana esperada/);
+  assert.match(home, /Calendario laboral asociado/);
+  assert.match(home, /isWorkingDay\(cfg,date\)/);
+  assert.match(home, /data-e-goto-pay/);
+});
