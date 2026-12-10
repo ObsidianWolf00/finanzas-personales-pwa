@@ -85,7 +85,7 @@ function renderSettings(){
  '<article class="panel"><h3>Recordatorios</h3><label>Avisar para hacer copia cada<input name="backupDays" type="number" min="1" max="365" value="'+Number(c.recordatorio_copia_dias??14)+'" required> días</label><p class="muted">El recordatorio es local y no envía datos a ningún servicio.</p></article>'+
  '<p id="gSettingsError" class="error" role="alert"></p><div class="button-row"><button class="button button-primary" type="submit">Guardar configuración</button><button class="button button-outline" type="button" id="gResetSettings">Restablecer valores iniciales</button></div></form>'+
  '<article class="panel"><h3>Cuentas</h3><p class="muted">Las cuentas se administran desde Dinero. La configuración no modifica saldos ni crea cuentas.</p><button class="button button-outline" id="gOpenAccounts" type="button">Ir a Dinero → Cuentas</button></article>'+
- '<article class="panel"><h3>Asistente de primer uso</h3><p class="muted">Puedes volver a revisar la configuración inicial sin borrar movimientos ni saldos.</p>'+(data.metadatos?.asistente_primer_uso&&!data.metadatos.asistente_primer_uso.completado?'<button class="button button-primary" id="gContinueAssistant" type="button">Continuar asistente · paso '+Number(data.metadatos.asistente_primer_uso.paso||1)+'</button> ':'')+'<button class="button button-outline" id="gRepeatAssistant" type="button">Repetir asistente de primer uso</button></article>';
+ (data.metadatos?.asistente_primer_uso&&!data.metadatos.asistente_primer_uso.completado?'<article class="panel"><h3>Configuración inicial pendiente</h3><p class="muted">Puedes continuar donde lo dejaste. Tus datos y avances se conservan.</p><button class="button button-primary" id="gContinueAssistant" type="button">Continuar asistente · paso '+Number(data.metadatos.asistente_primer_uso.paso||1)+'</button></article>':'');
  const form=$('gSettingsForm');
  const total=()=>{const n=WEIGHTS.reduce((s,[k])=>s+Number(form.elements['weight_'+k].value||0),0);$('gWeightTotal').textContent='Total de pesos: '+n+' %'+(n===100?' · Correcto':' · Debe sumar 100 %');$('gWeightTotal').classList.toggle('error',n!==100);WEIGHTS.forEach(([k])=>{const out=form.querySelector('[data-weight-value="'+k+'"]');if(out)out.textContent=form.elements['weight_'+k].value+' %'})};
  WEIGHTS.forEach(([k])=>form.elements['weight_'+k].addEventListener('input',total));
@@ -96,21 +96,36 @@ function renderSettings(){
  }catch(error){$('gSettingsError').textContent=error.message}};
  $('gResetSettings').onclick=()=>{if(!root.confirm('Se restablecerán las preferencias de cobro, planificador, reparto, recordatorios y apariencia. No se modificarán cuentas, movimientos, deudas ni reservas.'))return;try{const config=defaults();validateSettings(config);save({...data,config});renderSettings();toast('Preferencias restablecidas.')}catch(e){$('gSettingsError').textContent=e.message}};
  $('gOpenAccounts').onclick=()=>{root.goto?.('cuentas');root.showMoneyTab?.('cuentas')};
- $('gContinueAssistant')?.addEventListener('click',()=>startAssistant(false));$('gRepeatAssistant').onclick=()=>startAssistant(true);
+ $('gContinueAssistant')?.addEventListener('click',()=>startAssistant());
 }
 function setWizard(stepNo,completed=false){
  read();
- const meta={...(data.metadatos||{}),asistente_primer_uso:{paso:stepNo,completado:completed,actualizado_en:new Date().toISOString()}};
+ const previous=data.metadatos?.asistente_primer_uso||{};
+ const meta={...(data.metadatos||{}),asistente_primer_uso:{...previous,paso:stepNo,completado:completed,iniciado:true,actualizado_en:new Date().toISOString()}};
  save({...data,metadatos:meta});
 }
-function startAssistant(repeat=false){
+function startAssistant(){
  read();if(!data)return;
  const progress=data.metadatos?.asistente_primer_uso;
- if(!repeat&&progress?.completado)return;
- step=repeat?1:Math.max(1,Math.min(6,Number(progress?.paso||1)));
- root.goto?.('asistente');renderWizard();
+ if(progress?.completado)return;
+ step=Math.max(1,Math.min(6,Number(progress?.paso||1)));
+ if(!progress?.iniciado){
+  data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{...progress,paso:step,completado:false,iniciado:true,actualizado_en:new Date().toISOString()}}};
+  save(data);
+ }
+ root.goto?.('asistente');renderWizard();updateAssistantReminder();
 }
-function isFreshInstallation(){return (data.movimientos||[]).length===0&&(data.periodos||[]).length===0;}
+function isFreshInstallation(){
+ return !data.metadatos?.migrado_desde&&(data.movimientos||[]).length===0&&(data.periodos||[]).length===0;
+}
+function updateAssistantReminder(){
+ const card=$('assistantPendingCard');
+ if(!card)return;
+ const progress=data?.metadatos?.asistente_primer_uso;
+ card.classList.toggle('hidden',!progress||progress.completado);
+ const button=$('assistantPendingButton');
+ if(button)button.textContent='Continuar configuración · paso '+Number(progress?.paso||1);
+}
 function categoryId(name){
  const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
  return data.categorias.find(c=>c.estado==='activa'&&normalize(c.nombre)===normalize(name))?.id;
@@ -154,7 +169,7 @@ function renderWizard(){
   const value=data.config.gasto_esencial_mensual_manual_minor;
   body='<p>El fondo de emergencia usa el gasto esencial mensual para calcular sus hitos de 1, 3 y 6 meses. Si no introduces un valor, se calculará a partir de los recurrentes esenciales activos.</p><label>Gasto esencial mensual manual (CUP)<input name="essential" type="number" min="0" step="0.01" value="'+(value==null?'':(value/100).toFixed(2))+'" placeholder="Dejar vacío para calcularlo"></label>';
  }
- host.innerHTML='<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 6</div><h2>'+['','Cuentas operativas',isFreshInstallation()?'Saldos iniciales':'Conciliar saldos','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div><form id="gWizardForm">'+body+'</form><p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===6?'Finalizar':'Continuar')+'</button></div></div>';
+ host.innerHTML='<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 6</div><h2>'+['','Cuentas operativas',isFreshInstallation()?'Saldos iniciales':'Saldos conservados','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div><form id="gWizardForm">'+body+'</form><p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===6?'Finalizar':'Continuar')+'</button></div></div>';
  $('gWizardExit').onclick=()=>{setWizard(step);root.goto?.('configuracion')};
  $('gWizardAccounts')?.addEventListener('click',()=>{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')});
  $('gWizardCreateAccount')?.addEventListener('click',()=>openWizardAccountEditor(null));
@@ -252,11 +267,21 @@ function advanceWizard(host){
  }catch(error){err.textContent=error.message}
 }
 function init(){
- read();if(!data)return;bindSystemTheme();applyTheme();renderSettings();
+ read();if(!data)return;bindSystemTheme();applyTheme();
+ let progress=data.metadatos?.asistente_primer_uso;
+ const pendingByOrigin=!progress&&(isFreshInstallation()||Boolean(data.metadatos?.migrado_desde));
+ if(pendingByOrigin){
+  data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:1,completado:false,iniciado:false,actualizado_en:new Date().toISOString()}}};
+  save(data);progress=data.metadatos.asistente_primer_uso;
+ }
+ renderSettings();updateAssistantReminder();
  $('themeQuickSelect')?.addEventListener('change',ev=>setQuickTheme(ev.target.value));
- const progress=data.metadatos?.asistente_primer_uso;
- if(!progress?.completado&&!root.FinanzasStageCEngine.currentPeriod(data))startAssistant(false);
+ if(progress&&!progress.completado&&!progress.iniciado)startAssistant();
 }
-function refresh(){read();if(!data)return;bindSystemTheme();applyTheme();if($('view-configuracion')&&!$('view-configuracion').classList.contains('hidden'))renderSettings();if($('view-asistente')&&!$('view-asistente').classList.contains('hidden'))renderWizard()}
-root.initStageGSettings=init;root.refreshStageGSettings=refresh;root.startStageGAssistant=()=>startAssistant(true);
+function refresh(){
+ read();if(!data)return;bindSystemTheme();applyTheme();updateAssistantReminder();
+ if($('view-configuracion')&&!$('view-configuracion').classList.contains('hidden'))renderSettings();
+ if($('view-asistente')&&!$('view-asistente').classList.contains('hidden'))renderWizard();
+}
+root.initStageGSettings=init;root.refreshStageGSettings=refresh;root.startStageGAssistant=startAssistant;
 })(typeof window!=='undefined'?window:globalThis);
