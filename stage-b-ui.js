@@ -117,13 +117,14 @@
         return '<div class="goal-history-row"><div><strong>'+esc(eventNames[e.tipo]||'Cambio de estado')+'</strong><small>'+(e.fecha?formatDate(String(e.fecha).slice(0,10)):'Fecha no disponible')+detail+'</small></div></div>';
       }).join(''):'<p class="muted">No hay cambios de estado registrados.</p>';
       const provenance=a.estado==='archivada'?(archiveReason==='cancelled'?'Se archivó después de cancelar el objetivo y resolver su saldo.':archiveReason==='completed_used'?'Se archivó después de cumplir la meta y utilizar la reserva.':'El registro no conserva información suficiente para identificar cómo se archivó.'):'';
-      return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+status+'</span></div>'+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' reservados</span>'+(a.meta_minor?'<span>'+Math.floor(pct)+' % · Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(provenance?'<p class="muted">'+provenance+'</p>':'')+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button type="button" class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+actions+'<details class="goal-history"><summary>Ver historial · '+linked.length+' movimientos · '+events.length+' acontecimientos</summary><div class="goal-history-body"><h4>Movimientos financieros</h4>'+movementHistory+'<h4>Actividad del objetivo</h4>'+eventHistory+'</div></details></article>';
+      return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+status+'</span></div>'+(a.fecha_objetivo?'<p class="muted">Fecha objetivo: '+formatDate(a.fecha_objetivo)+'</p>':'')+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' reservados</span>'+(a.meta_minor?'<span>'+Math.floor(pct)+' % · Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(provenance?'<p class="muted">'+provenance+'</p>':'')+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button type="button" class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+actions+'<details class="goal-history"><summary>Ver historial · '+linked.length+' movimientos · '+events.length+' acontecimientos</summary><div class="goal-history-body"><h4>Movimientos financieros</h4>'+movementHistory+'<h4>Actividad del objetivo</h4>'+eventHistory+'</div></details></article>';
     };
     const visibleObjectives=objectives.filter(a=>{
       const balance=b.asignaciones[a.id]||0,reached=a.meta_minor>0&&balance>=a.meta_minor;
       if(goalStatusFilter==='pausados')return a.estado==='pausada';
       if(goalStatusFilter==='cumplidos')return a.estado==='cumplida'||(reached&&a.estado==='activa');
-      if(goalStatusFilter==='archivados')return a.estado==='archivada'||a.estado==='cancelada';
+      if(goalStatusFilter==='cancelados')return a.estado==='cancelada';
+      if(goalStatusFilter==='archivados')return a.estado==='archivada';
       return a.estado==='activa'&&!reached;
     });
     $('goalList').innerHTML=visibleObjectives.length?visibleObjectives.map(renderGoalCard).join(''):'<div class="empty">No hay objetivos en este filtro.</div>';
@@ -491,6 +492,7 @@
     $('goalCurrency').value=goal?.moneda||'CUP';
     $('goalCurrency').disabled=Boolean(goal);
     $('goalPriority').value=goal?.prioridad||'media';
+    $('goalDate').value=goal?.fecha_objetivo||'';
     $('goalError').textContent='';
     $('goalDialog').showModal();
     $('goalName').focus();
@@ -512,10 +514,10 @@
     if(!['alta','media','baja'].includes(priority)){error.textContent='Selecciona una prioridad válida.';return;}
     try{
       if(id){
-        data=window.FinanzasStageFEngine.updateGoal(data,id,{nombre:name,meta_minor:Math.round(target*100),prioridad:priority});
+        data=window.FinanzasStageFEngine.updateGoal(data,id,{nombre:name,meta_minor:Math.round(target*100),prioridad:priority,fecha_objetivo:$('goalDate').value||null});
       }else{
         const now=new Date().toISOString();
-        data.asignaciones.push({id:uuid(),nombre:name,moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:Math.round(target*100),fecha_objetivo:null,prioridad:priority,notas:'',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:now.slice(0,10)}]});
+        data.asignaciones.push({id:uuid(),nombre:name,moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:Math.round(target*100),fecha_objetivo:$('goalDate').value||null,prioridad:priority,notas:'',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:now.slice(0,10)}]});
       }
       persist();
       $('goalDialog').close();
