@@ -79,6 +79,25 @@
    '<div class="panel"><h3>Historial de períodos</h3>'+(periods||'<div class="empty">Aún no hay períodos.</div>')+'</div>';
   bind();
  }
+ function showPeriodTransition(result){
+  const previous=result.closed_period,summary=previous.resumen||{},next=result.period;
+  let dlg=document.getElementById('periodTransitionDialog');
+  if(!dlg){
+   dlg=document.createElement('dialog');dlg.id='periodTransitionDialog';dlg.className='dialog period-transition-dialog';document.body.appendChild(dlg);
+  }
+  const rows=[
+   ['Ingresos registrados',summary.ingresos_minor],
+   ['Gastos de consumo',summary.gastos_consumo_minor],
+   ['Pagos de deudas',summary.pagos_deuda_minor],
+   ['Dinero flexible al cierre',summary.sobrante_minor]
+  ].filter(([,value])=>Number.isSafeInteger(value));
+  const details=rows.map(([label,value])=>'<div class="period-summary-row"><span>'+label+'</span><strong>'+money(value)+'</strong></div>').join('');
+  const accepted=summary.plan_aceptado?'<p class="muted">Plan de reparto anterior: '+esc(summary.plan_aceptado.decision)+(summary.plan_aceptado.fecha?' · '+esc(summary.plan_aceptado.fecha):'')+'</p>':'<p class="muted">No consta una decisión de reparto para el período anterior.</p>';
+  dlg.innerHTML='<div class="dialog-head"><div><div class="eyebrow">CAMBIO DE PERÍODO</div><h2>Tu nuevo período ha comenzado</h2></div><button type="button" class="close" data-period-close aria-label="Cerrar">×</button></div><p>El cobro quedó registrado y el período anterior se cerró.</p><article class="period-summary-card"><h3>Período anterior</h3><p class="muted">'+esc(previous.inicio)+' — '+esc(previous.cierre)+'</p>'+details+accepted+'</article><article class="period-summary-card"><h3>Nuevo período</h3><p>Inicio: <strong>'+esc(next?.inicio||'—')+'</strong></p><p>Mes de cobro asociado: <strong>'+esc(next?.mes_cobro||'—')+'</strong></p><p class="muted">El saldo disponible ya refleja el cobro real. Las previsiones no se convierten en ingresos automáticamente.</p></article><div class="dialog-actions"><button type="button" class="button button-outline" data-period-close>Ahora no</button><button type="button" class="button button-primary" data-period-plan>Preparar reparto</button></div>';
+  dlg.querySelectorAll('[data-period-close]').forEach(button=>button.onclick=()=>dlg.close());
+  dlg.querySelector('[data-period-plan]').onclick=()=>{dlg.close();window.goto?.('plan');window.showPlanTab?.('reparto')};
+  dlg.showModal();
+ }
  function bind(){
   const prev=$('calendarPrev'),next=$('calendarNext');
   if(prev)prev.onclick=()=>{calendarMonth=shiftMonth(calendarMonth,-1);calendarSelected=calendarMonth+'-01';render()};
@@ -90,7 +109,7 @@
   const incomeForm=$('stageCIncomeForm');
   if(incomeForm){const date=incomeForm.querySelector('input[name="date"]'),month=incomeForm.querySelector('input[name="month"]');date.onchange=()=>{try{month.value=window.FinanzasStageCEngine.suggestPayMonth(date.value)}catch(err){}};}
   const initForm=$('stageCInitForm');if(initForm)initForm.onsubmit=ev=>{ev.preventDefault();const fd=new FormData(init);try{data=window.FinanzasStageCEngine.initializePeriod(data,{inicio:fd.get('date'),mes_cobro:fd.get('month'),hoy:today()});persist();toast('Período inicial confirmado. No se creó ningún ingreso.')}catch(err){toast(err.message)}};
-  const income=$('stageCIncomeForm');if(income)income.onsubmit=ev=>{ev.preventDefault();const fd=new FormData(income);try{const amount=Number(fd.get('amount'));if(!Number.isFinite(amount)||amount<=0)throw new Error('Introduce el importe neto realmente recibido.');const result=window.FinanzasStageCEngine.registerPrimaryIncome(data,{fecha:fd.get('date'),mes_cobro:fd.get('month'),hoy:today(),importe_minor:Math.round(amount*100),cuenta_id:fd.get('account'),descripcion:fd.get('description')},window.FinanzasEngineV2);data=result.state;persist();const surplus=result.closed_period?.resumen?.sobrante_minor;toast('Cobro registrado y período abierto.'+(Number.isSafeInteger(surplus)?' Sobrante anterior: '+money(surplus)+'.':''));if(confirm('El cobro ya está registrado. ¿Quieres preparar ahora el reparto del nuevo período?')){window.goto?.('plan');window.showPlanTab?.('reparto')}}catch(err){toast(err.message)}};
+  const income=$('stageCIncomeForm');if(income)income.onsubmit=ev=>{ev.preventDefault();const fd=new FormData(income);try{const amount=Number(fd.get('amount'));if(!Number.isFinite(amount)||amount<=0)throw new Error('Introduce el importe neto realmente recibido.');const result=window.FinanzasStageCEngine.registerPrimaryIncome(data,{fecha:fd.get('date'),mes_cobro:fd.get('month'),hoy:today(),importe_minor:Math.round(amount*100),cuenta_id:fd.get('account'),descripcion:fd.get('description')},window.FinanzasEngineV2);data=result.state;persist();if(result.closed_period)showPeriodTransition(result);else toast('Cobro registrado y período abierto.');}catch(err){toast(err.message)}};
   const config=$('stageCConfigForm');if(config)config.onsubmit=ev=>{ev.preventDefault();const fd=new FormData(config);const days=[...config.querySelectorAll('input[name="workday"]:checked')].map(x=>Number(x.value));const next={...data.config,dias_cobro:{min:Number(fd.get('min')),habitual:Number(fd.get('usual')),max:Number(fd.get('max'))},dias_prorroga:Number(fd.get('extension')),margen_pct:Number(fd.get('margin')),margen_prudente_pct:Number(fd.get('prudent')),dias_laborales:days};try{window.FinanzasStageCEngine.validateConfig(next);data={...data,config:next};persist();toast('Configuración guardada.')}catch(err){toast(err.message)}};
   const exception=$('stageCExceptionForm');if(exception)exception.onsubmit=ev=>{ev.preventDefault();const fd=new FormData(exception);try{const next=window.FinanzasStageCEngine.addWorkException(data.config,{fecha_inicio:fd.get('start'),fecha_fin:fd.get('end'),tipo:fd.get('type'),motivo:String(fd.get('reason')||'').trim()});data={...data,config:next};persist();toast('Excepción laboral añadida.')}catch(err){toast(err.message)}};
   $('stageCApp').querySelectorAll('[data-remove-exception]').forEach(button=>button.onclick=()=>{try{data={...data,config:window.FinanzasStageCEngine.removeWorkException(data.config,Number(button.dataset.removeException))};persist();toast('Excepción eliminada.')}catch(err){toast(err.message)}});
