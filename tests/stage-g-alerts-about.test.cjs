@@ -1,0 +1,26 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const alerts = fs.readFileSync(path.join(__dirname, '..', 'stage-g-ui.js'), 'utf8');
+const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+test('cada alerta financiera dirige a la sección que permite resolverla', () => {
+  assert.match(alerts, /case 'deuda_vencida':[\s\S]*case 'deuda_proxima':[\s\S]*root\.goto\?\.\('deudas'\)/);
+  assert.match(alerts, /case 'recurrente_vencido':[\s\S]*root\.goto\?\.\('recurrentes'\)/);
+  assert.match(alerts, /case 'reservas_descubiertas':[\s\S]*root\.showMoneyTab\?\.\('cuentas'\)/);
+  assert.match(alerts, /case 'fondo_bajo':[\s\S]*case 'obligacion_otra_moneda':[\s\S]*root\.showMoneyTab\?\.\('reservas'\)/);
+  assert.match(alerts, /case 'periodo_no_configurado':[\s\S]*root\.goto\?\.\('calendario'\)/);
+  assert.match(alerts, /case 'copia_desactualizada':[\s\S]*root\.goto\?\.\('ajustes'\)/);
+  assert.match(alerts, /case 'gasto_esencial_sin_definir':[\s\S]*root\.goto\?\.\('configuracion'\)/);
+});
+
+test('Acerca de está disponible desde Más y explica privacidad y planificación', () => {
+  assert.match(index, /data-goto="acerca"[^>]*>[\s\S]*?<strong>Acerca de<\/strong>/);
+  assert.match(index, /id="view-acerca"/);
+  assert.match(index, /Los datos financieros se guardan localmente en este dispositivo/);
+  assert.match(index, /Un ingreso previsto no aumenta tus saldos/);
+  assert.match(index, /no inventa ni aplica tasas de cambio automáticas/);
+  assert.match(index, /v0\.2\.0-alpha\.57/);
+});
