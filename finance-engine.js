@@ -424,7 +424,7 @@
       throw new Error('El saldo de la cuenta cambió. Actualiza la conciliación antes de confirmarla.');
     }
     const fecha = details.fecha || new Date().toISOString().slice(0, 10);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha)) throw new Error('La fecha de conciliación no es válida.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new Error('La fecha de conciliación no es válida.');
     const [year, month, day] = fecha.split('-').map(Number);
     const check = new Date(year, month - 1, day);
     if (check.getFullYear() !== year || check.getMonth() !== month - 1 || check.getDate() !== day) {
