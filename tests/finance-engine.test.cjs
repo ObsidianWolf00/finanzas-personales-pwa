@@ -141,6 +141,45 @@ test('conciliación calcula la diferencia y solo crea ajuste tras confirmación'
   assert.equal(engine.calculateBalances(adjusted).cuentas['account-cash'], 102500);
 });
 
+test('conciliación sin diferencia guarda fecha e historial sin crear movimiento', () => {
+  const state = fixture();
+  const preview = engine.reconciliationPreview(state, 'account-cash', 100000);
+  const reconciled = engine.createReconciliation(state, preview, { fecha: '2026-12-10', resultado: 'sin_diferencia', motivo: 'Conteo físico' });
+  assert.equal(reconciled.movimientos.length, 0);
+  const account = reconciled.cuentas.find(x => x.id === 'account-cash');
+  assert.equal(account.ultima_conciliacion.fecha, '2026-12-10');
+  assert.equal(account.historial_conciliaciones.length, 1);
+  assert.equal(account.ultima_conciliacion.movimiento_id, null);
+});
+
+test('conciliación clasificada como gasto o ingreso crea movimiento normal y conserva el saldo real', () => {
+  let state = fixture();
+  let preview = engine.reconciliationPreview(state, 'account-cash', 98000);
+  state = engine.createReconciliation(state, preview, {
+    id: 'reconcile-expense', fecha: '2026-12-10', resultado: 'gasto_no_registrado',
+    categoria_id: state.categorias[0].id, naturaleza: 'extraordinario'
+  });
+  assert.equal(engine.calculateBalances(state).cuentas['account-cash'], 98000);
+  assert.equal(state.movimientos[0].tipo, 'gasto');
+  preview = engine.reconciliationPreview(state, 'account-cash', 100500);
+  state = engine.createReconciliation(state, preview, {
+    id: 'reconcile-income', fecha: '2026-12-11', resultado: 'ingreso_no_registrado'
+  });
+  assert.equal(engine.calculateBalances(state).cuentas['account-cash'], 100500);
+  assert.equal(state.movimientos[1].tipo, 'ingreso');
+  assert.equal(state.cuentas.find(x => x.id === 'account-cash').historial_conciliaciones.length, 2);
+});
+
+test('conciliación de una cuenta de reserva no altera el dinero operativo CUP', () => {
+  const state = fixture();
+  const preview = engine.reconciliationPreview(state, 'account-eur', 12500);
+  const reconciled = engine.createReconciliation(state, preview, { id: 'reserve-reconcile', resultado: 'ajuste' });
+  const balances = engine.calculateBalances(reconciled);
+  assert.equal(balances.cuentas['account-eur'], 12500);
+  assert.equal(balances.dinero_operativo_CUP, 150000);
+  assert.equal(reconciled.movimientos[0].moneda, 'EUR');
+});
+
 test('patrimonio y reservas permanecen separados por moneda', () => {
   const state = fixture();
   const b = engine.calculateBalances(state);
