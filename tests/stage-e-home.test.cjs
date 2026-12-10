@@ -35,3 +35,10 @@ test('las alertas de reservas descubiertas se muestran como estado contextual', 
   assert.match(home, /reservas_descubiertas/);
   assert.match(home, /Revisar reservas/);
 });
+
+
+test('los accesos rápidos de Inicio usan el formulario financiero v2 y Ver cuentas abre Cuentas', () => {
+  assert.match(home, /root\.openMovementV2\?\.\(null,\{tipo:'gasto'/);
+  assert.match(home, /root\.openMovementV2\?\.\(null,\{tipo:'ingreso'/);
+  assert.match(home, /root\.showMoneyTab\?\.\('cuentas'\)/);
+});
