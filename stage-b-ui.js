@@ -773,6 +773,7 @@
     ['recuperacion_adelanto','Recuperación de adelanto'],
     ['ajuste_conciliacion','Ajuste de conciliación']
   ];
+  window.openRegisterSheet=openRegisterSheet;
   function launchRegisterAction(type){
     if(registerDialog?.open)registerDialog.close();
     openMovement(null,{tipo:type});
