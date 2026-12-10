@@ -757,6 +757,42 @@
       try{persist()}catch(e){alert(e.message)}
     }
   }
+  let registerDialog=null;
+  const registerActions=[
+    ['gasto','Gasto','Registrar un pago o consumo'],
+    ['ingreso','Ingreso','Registrar dinero realmente recibido'],
+    ['transferencia','Transferencia','Mover dinero entre tus cuentas'],
+    ['aportacion','Aportación','Añadir dinero a una reserva u objetivo'],
+    ['retirada','Retirada','Liberar dinero de una reserva'],
+    ['adelanto','Adelanto','Entregar dinero que te devolverán']
+  ];
+  const registerMore=[
+    ['cambio_divisa','Cambio de divisa'],
+    ['pago_deuda','Pago de deuda'],
+    ['recuperacion_adelanto','Recuperación de adelanto'],
+    ['ajuste_conciliacion','Ajuste de conciliación']
+  ];
+  function launchRegisterAction(type){
+    if(registerDialog?.open)registerDialog.close();
+    openMovement(null,{tipo:type});
+  }
+  function openRegisterSheet(){
+    if(!registerDialog){
+      registerDialog=document.createElement('dialog');
+      registerDialog.id='registerSheet';
+      registerDialog.className='dialog register-sheet';
+      const cards=registerActions.map(([type,label,description])=>'<button type="button" class="register-action" data-register-type="'+type+'"><strong>'+label+'</strong><small>'+description+'</small></button>').join('');
+      const more=registerMore.map(([type,label])=>'<button type="button" class="register-more-action" data-register-type="'+type+'">'+label+'</button>').join('');
+      registerDialog.innerHTML='<div class="dialog-head"><div><div class="eyebrow">NUEVO REGISTRO</div><h2>¿Qué quieres registrar?</h2></div><button type="button" class="close" data-register-close aria-label="Cerrar">×</button></div><div class="register-action-grid">'+cards+'</div><details class="register-more"><summary>Más opciones</summary><div>'+more+'</div></details><div class="dialog-actions"><button type="button" class="button button-outline" data-register-close>Cancelar</button></div>';
+      document.body.appendChild(registerDialog);
+      registerDialog.addEventListener('click',event=>{
+        if(event.target.closest('[data-register-close]')){registerDialog.close();return;}
+        const action=event.target.closest('[data-register-type]');
+        if(action)launchRegisterAction(action.dataset.registerType);
+      });
+    }
+    registerDialog.showModal();
+  }
   function bindActions() {
     document.querySelectorAll('[data-money-tab]').forEach(button=>{if(!button.dataset.moneyTabBound){button.dataset.moneyTabBound='true';button.addEventListener('click',()=>showMoneyTab(button.dataset.moneyTab));}});
     const reserveList=$('v2AllocationList');
@@ -771,11 +807,11 @@
         if (button) handleGoalListClick(button);
       });
     }
-    $('v2NewMovement').onclick=()=>openMovement();
+    $('v2NewMovement').onclick=openRegisterSheet;
     $('v2NewAccount')?.addEventListener('click',()=>openAccountEditor());
     const accountList=$('v2AccountList');
     if(accountList&&!accountList.dataset.accountActionsBound){accountList.dataset.accountActionsBound='true';accountList.addEventListener('click',handleAccountListClick);}
-    $('quickAdd').onclick=()=>openMovement();
+    $('quickAdd').onclick=openRegisterSheet;
     $('v2NewAllocation').onclick=createAllocation;
     const goalFilter=$('v2GoalFilter');
     if(goalFilter){goalFilter.value=goalStatusFilter;goalFilter.onchange=()=>{goalStatusFilter=goalFilter.value;render();};}
