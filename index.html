@@ -91,6 +91,7 @@
         <button class="more-link" data-goto="configuracion"><span class="more-icon">⚙</span><strong>Configuración</strong><small>Preferencias del planificador y la aplicación</small></button>
         <button class="more-link" data-goto="informes"><span class="more-icon">▥</span><strong>Informes</strong><small>Períodos y patrimonio</small></button>
         <button class="more-link" data-goto="ajustes"><span class="more-icon">▧</span><strong>Copias de seguridad</strong><small>Exportar, importar y proteger tus datos</small></button>
+        <button class="more-link" data-goto="acerca"><span class="more-icon">ⓘ</span><strong>Acerca de</strong><small>Versión, privacidad y funcionamiento</small></button>
       </div>
     </section>
 
@@ -112,6 +113,21 @@
     <section id="view-alertas" class="view hidden">
       <div class="section-head"><div><div class="eyebrow">SEGUIMIENTO FINANCIERO</div><h2>Centro de alertas</h2></div><button class="button button-outline" data-goto="mas">Volver a Más</button></div>
       <div id="stageGAlerts"></div>
+    </section>
+
+    <section id="view-acerca" class="view hidden">
+      <div class="section-head"><div><div class="eyebrow">INFORMACIÓN DE LA APLICACIÓN</div><h2>Acerca de</h2></div><button class="button button-outline" data-goto="mas">Volver a Más</button></div>
+      <article class="panel">
+        <h3>Finanzas personales</h3>
+        <p>Una herramienta privada para registrar tus movimientos, organizar compromisos y planificar el uso del dinero que realmente tienes disponible.</p>
+        <div class="goal-meta"><span>Versión instalada</span><strong>v0.2.0-alpha.57</strong></div>
+        <h3>Privacidad y almacenamiento</h3>
+        <p>Los datos financieros se guardan localmente en este dispositivo. La aplicación no envía tus movimientos ni saldos a un servidor.</p>
+        <p class="muted">Exporta copias de seguridad periódicamente y conserva al menos una copia fuera del dispositivo. Una copia interna ayuda a recuperar datos ante ciertos cambios, pero no sustituye una copia externa.</p>
+        <h3>Cómo interpretar la planificación</h3>
+        <p>Los presupuestos, fechas de cobro y compromisos son estimaciones para ayudarte a decidir. Un ingreso previsto no aumenta tus saldos: registra únicamente el dinero que hayas recibido.</p>
+        <p class="muted">Las monedas se mantienen separadas. La aplicación no inventa ni aplica tasas de cambio automáticas entre CUP, EUR y USD.</p>
+      </article>
     </section>
 
     <section id="view-recurrentes" class="view hidden">
@@ -138,7 +154,7 @@
       <div class="panel"><h3>Historial de recuperación</h3><p class="muted">La aplicación conserva hasta tres copias internas creadas antes de importar, migrar o restablecer datos. Puedes recuperar una copia; antes se guardará el estado actual.</p><div id="snapshotList"><p class="empty">Cargando copias internas…</p></div></div>
       <div class="panel"><h3>Restablecer datos</h3><p class="muted">Borra los datos financieros de este dispositivo y permite comenzar de nuevo. Antes se guarda una copia interna de recuperación.</p><button id="resetBtn" class="button button-danger">Borrar todos los datos</button></div>
       <p class="privacy">Los datos se guardan localmente en este dispositivo. Esta versión no envía tus movimientos a ningún servidor.</p>
-      <p class="app-version">Finanzas personales · v0.2.0-alpha.56</p>
+      <p class="app-version">Finanzas personales · v0.2.0-alpha.57</p>
     </section>
   </main>
 
