@@ -113,6 +113,42 @@ test('migra el almacenamiento del dispositivo y conserva un snapshot anterior', 
   delete global.localStorage;
 });
 
+test('el adaptador heredado conserva cuentas y categorías personalizadas', () => {
+  installMemoryStorage();
+  const state=storage.baseState('2026-12-01');
+  state.cuentas=[
+    {id:'account-cash',nombre:'Efectivo',moneda:'CUP',tipo:'efectivo',operativa:true,saldo_inicial_minor:100000,fecha_saldo_inicial:'2026-12-01',estado:'activa'},
+    {id:'custom-wallet',nombre:'Billetera personal',moneda:'CUP',tipo:'billetera',operativa:false,saldo_inicial_minor:45000,fecha_saldo_inicial:'2026-12-01',estado:'activa'}
+  ];
+  state.categorias.push({id:'custom-category',nombre:'Gastos de mascota',personalizada:true,estado:'activa'});
+  storage.saveState(state);
+  const legacyView=storage.legacyView(state);
+  legacyView.opening.cash=1250;
+  storage.saveLegacyState(legacyView);
+  const persisted=storage.readCurrent();
+  assert.equal(persisted.cuentas.length,2);
+  assert.equal(persisted.cuentas.find(a=>a.id==='account-cash').saldo_inicial_minor,125000);
+  assert.equal(persisted.cuentas.find(a=>a.id==='custom-wallet').saldo_inicial_minor,45000);
+  assert.equal(persisted.categorias.some(c=>c.id==='custom-category'),true);
+});
+
+test('restablecer datos crea snapshot y reactiva el asistente inicial', () => {
+  installMemoryStorage();
+  const state=storage.baseState('2026-12-01');
+  state.cuentas.push({id:'custom-wallet',nombre:'Billetera personal',moneda:'CUP',tipo:'billetera',operativa:true,saldo_inicial_minor:50000,fecha_saldo_inicial:'2026-12-01',estado:'activa'});
+  state.movimientos.push({id:'expense-1',tipo:'gasto',fecha:'2026-12-01',importe_minor:500,moneda:'CUP',descripcion:'Prueba',cuenta_id:'custom-wallet',estado:'vigente'});
+  storage.saveState(state);
+  const reset=storage.resetToInitial('2026-12-10');
+  const snapshots=JSON.parse(global.localStorage.getItem(storage.KEYS.snapshots));
+  assert.equal(reset.cuentas.length,0);
+  assert.equal(reset.movimientos.length,0);
+  assert.deepEqual(reset.metadatos.asistente_primer_uso,{paso:1,completado:false,iniciado:false,actualizado_en:reset.metadatos.asistente_primer_uso.actualizado_en});
+  assert.equal(snapshots.length,1);
+  assert.equal(snapshots[0].datos.cuentas[0].id,'custom-wallet');
+  assert.equal(storage.readCurrent().metadatos.app_version,storage.APP_VERSION);
+  delete global.localStorage;
+});
+
 test('exporta una copia con checksum y detecta modificaciones', async () => {
   const local = installMemoryStorage();
   const data = storage.migrateLegacy(legacy);
@@ -120,6 +156,7 @@ test('exporta una copia con checksum y detecta modificaciones', async () => {
   const exported = await storage.exportBackup();
   const validated = await storage.validateBackup(exported);
   assert.equal(validated.data.schema_version, 2);
+  assert.equal(JSON.parse(exported).app_version, storage.APP_VERSION);
   const altered = JSON.parse(exported);
   altered.datos.movimientos[0].importe_minor += 1;
   await assert.rejects(() => storage.validateBackup(JSON.stringify(altered)), /checksum SHA-256/);
