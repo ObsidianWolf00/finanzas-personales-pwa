@@ -9,7 +9,7 @@ test('el calendario permite navegar por meses y consultar el detalle de cada dí
  assert.match(ui,/calendarSelected=button\.dataset\.calendarDay/);
 });
 test('la configuración laboral guarda días habituales mediante validación del motor',()=>{
- assert.match(ui,/input\[name="workday":checked\]/);
+ assert.match(ui,/querySelectorAll\('input\[name="workday"\]:checked'\)/);
  assert.match(ui,/FinanzasStageCEngine\.validateConfig\(next\)/);
  assert.match(ui,/Configuración guardada/);
 });
