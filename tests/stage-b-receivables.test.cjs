@@ -1,0 +1,72 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const Engine = require('../finance-engine');
+
+const root = path.join(__dirname, '..');
+const stageB = fs.readFileSync(path.join(root, 'stage-b-ui.js'), 'utf8');
+const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+
+function account(id, opening = 50000) {
+  return { id, nombre: id, moneda: 'CUP', estado: 'activa', saldo_inicial_minor: opening, operativa: true };
+}
+function advanceState() {
+  return {
+    cuentas: [account('cash')], asignaciones: [],
+    movimientos: [{
+      id: 'advance-1', tipo: 'adelanto', fecha: '2026-12-01',
+      moneda: 'CUP', importe_minor: 10000, importe_por_cobrar_minor: 15000,
+      cuenta_id: 'cash', persona: 'Persona', descripcion: 'Adelanto', estado: 'vigente'
+    }]
+  };
+}
+
+test('la sección Por cobrar es una pestaña propia de Dinero', () => {
+  assert.match(index, /data-money-tab="por-cobrar"/);
+  assert.match(index, /data-money-panel="por-cobrar"/);
+  assert.match(index, /v2ReceivableSummary/);
+  assert.match(index, /v2ReceivableFilter/);
+  assert.match(stageB, /'por-cobrar'/);
+});
+
+test('Por cobrar muestra adelantos, pendiente y el historial de recuperaciones', () => {
+  assert.match(stageB, /function renderReceivables\(\)/);
+  assert.match(stageB, /advanceOutstanding\(data,advance\.id\)/);
+  assert.match(stageB, /recuperacion_adelanto/);
+  assert.match(stageB, /Historial · /);
+  assert.match(stageB, /data-receivable-recover/);
+});
+
+test('la acción de recuperar abre el formulario existente vinculado al adelanto', () => {
+  assert.match(stageB, /tipo:'recuperacion_adelanto',adelanto_id:advance\.id/);
+  assert.match(stageB, /defaults\.adelanto_id/);
+  assert.match(stageB, /openMovement\(null,\{tipo:'recuperacion_adelanto'/);
+});
+
+test('el motor descuenta las recuperaciones parciales y cierra el saldo al recuperar todo', () => {
+  let state = advanceState();
+  assert.equal(Engine.advanceOutstanding(state, 'advance-1'), 15000);
+  state = Engine.appendMovement(state, {
+    id: 'recovery-1', tipo: 'recuperacion_adelanto', fecha: '2026-12-05',
+    moneda: 'CUP', importe_minor: 5000, adelanto_id: 'advance-1',
+    cuenta_id: 'cash', descripcion: 'Primera devolución'
+  });
+  assert.equal(Engine.advanceOutstanding(state, 'advance-1'), 10000);
+  state = Engine.appendMovement(state, {
+    id: 'recovery-2', tipo: 'recuperacion_adelanto', fecha: '2026-12-08',
+    moneda: 'CUP', importe_minor: 10000, adelanto_id: 'advance-1',
+    cuenta_id: 'cash', descripcion: 'Devolución final'
+  });
+  assert.equal(Engine.advanceOutstanding(state, 'advance-1'), 0);
+  assert.equal(Engine.calculateBalances(state).cuentas.cash, 45000);
+});
+
+test('el motor impide recuperar más dinero del pendiente', () => {
+  const state = advanceState();
+  assert.throws(() => Engine.appendMovement(state, {
+    id: 'recovery-over', tipo: 'recuperacion_adelanto', fecha: '2026-12-05',
+    moneda: 'CUP', importe_minor: 15001, adelanto_id: 'advance-1',
+    cuenta_id: 'cash', descripcion: 'Importe excesivo'
+  }), /supera el importe pendiente/);
+});
