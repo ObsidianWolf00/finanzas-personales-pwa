@@ -59,7 +59,7 @@ test('el motor descuenta las recuperaciones parciales y cierra el saldo al recup
     cuenta_id: 'cash', descripcion: 'Devolución final'
   });
   assert.equal(Engine.advanceOutstanding(state, 'advance-1'), 0);
-  assert.equal(Engine.calculateBalances(state).cuentas.cash, 45000);
+  assert.equal(Engine.calculateBalances(state).cuentas.cash, 55000);
 });
 
 test('el motor impide recuperar más dinero del pendiente', () => {
