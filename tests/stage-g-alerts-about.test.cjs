@@ -5,6 +5,7 @@ const path = require('node:path');
 
 const alerts = fs.readFileSync(path.join(__dirname, '..', 'stage-g-ui.js'), 'utf8');
 const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'android-apk.yml'), 'utf8');
 
 test('cada alerta financiera dirige a la sección que permite resolverla', () => {
   assert.match(alerts, /case 'deuda_vencida':[\s\S]*case 'deuda_proxima':[\s\S]*root\.goto\?\.\('deudas'\)/);
@@ -23,4 +24,9 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
   assert.match(index, /Un ingreso previsto no aumenta tus saldos/);
   assert.match(index, /no inventa ni aplica tasas de cambio automáticas/);
   assert.match(index, /v0\.2\.0-alpha\.57/);
+});
+
+test('alpha57 incrementa versionCode Android respecto a alpha56', () => {
+  assert.match(workflow, /previous_version_code = 64/);
+  assert.match(workflow, /version_code = 65/);
 });
