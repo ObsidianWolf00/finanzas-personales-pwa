@@ -11,7 +11,8 @@ test('cada alerta financiera dirige a la sección que permite resolverla', () =>
   assert.match(alerts, /case 'deuda_vencida':[\s\S]*case 'deuda_proxima':[\s\S]*root\.goto\?\.\('deudas'\)/);
   assert.match(alerts, /case 'recurrente_vencido':[\s\S]*root\.goto\?\.\('recurrentes'\)/);
   assert.match(alerts, /case 'reservas_descubiertas':[\s\S]*root\.showMoneyTab\?\.\('cuentas'\)/);
-  assert.match(alerts, /case 'fondo_bajo':[\s\S]*root\.showMoneyTab\?\.\('reservas'\)/);\n  assert.match(alerts, /case 'obligacion_otra_moneda':[\s\S]*root\.goto\?\.\('plan'\)[\s\S]*root\.showPlanTab\?\.\('presupuesto'\)/);
+  assert.match(alerts, /case 'fondo_bajo':[\s\S]*root\.showMoneyTab\?\.\('reservas'\)/);
+  assert.match(alerts, /case 'obligacion_otra_moneda':[\s\S]*root\.goto\?\.\('plan'\)[\s\S]*root\.showPlanTab\?\.\('presupuesto'\)/);
   assert.match(alerts, /case 'periodo_no_configurado':[\s\S]*root\.goto\?\.\('calendario'\)/);
   assert.match(alerts, /case 'copia_desactualizada':[\s\S]*root\.goto\?\.\('ajustes'\)/);
   assert.match(alerts, /case 'gasto_esencial_sin_definir':[\s\S]*root\.goto\?\.\('configuracion'\)/);
@@ -27,6 +28,6 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
 });
 
 test('alpha58 incrementa versionCode Android respecto a alpha57', () => {
-  assert.match(workflow, /previous_version_code = 66/);
-  assert.match(workflow, /version_code = 65/);
+  assert.match(workflow, /previous_version_code = 65/);
+  assert.match(workflow, /version_code = 66/);
 });
