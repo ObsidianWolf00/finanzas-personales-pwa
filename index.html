@@ -67,7 +67,7 @@
         <div class="panel"><h3>Fondo y ahorros</h3><div id="v2AllocationList" class="list-card"></div></div>
         <div class="panel">
           <div class="section-head"><h3>Objetivos personales</h3><button id="v2NewAllocation" class="button button-primary">+ Nuevo objetivo</button></div>
-          <label class="goal-filter-label">Mostrar<select id="v2GoalFilter"><option value="activos">Activos</option><option value="pausados">Pausados</option><option value="cumplidos">Cumplidos</option><option value="archivados">Archivados</option></select></label>
+          <label class="goal-filter-label">Mostrar<select id="v2GoalFilter"><option value="activos">Activos</option><option value="pausados">Pausados</option><option value="cumplidos">Cumplidos</option><option value="cancelados">Cancelados</option><option value="archivados">Archivados</option></select></label>
           <div id="goalList"></div>
         </div>
         <div class="panel"><h3>Reservas en divisas</h3><div id="v2ForeignReserves" class="list-card"></div></div>
@@ -171,6 +171,7 @@
         <label>Meta (0 = sin meta)<input id="goalTarget" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 1500"></label>
         <label>Moneda<select id="goalCurrency"><option value="CUP">CUP</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label>
       </div>
+      <label>Fecha objetivo (opcional)<input id="goalDate" type="date"></label>
       <label>Prioridad<select id="goalPriority"><option value="alta">Alta</option><option value="media" selected>Media</option><option value="baja">Baja</option></select></label>
       <p class="muted">El dinero ahorrado se registra mediante aportaciones reales desde la sección Dinero. Crear o editar un objetivo no modifica ningún saldo.</p>
       <p id="goalError" class="error" role="alert"></p>
