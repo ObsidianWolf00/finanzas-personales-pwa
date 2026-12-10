@@ -47,35 +47,44 @@ function bindWeightsForm(el){
 }
 function renderHome(){
  const el=$('stageEHome');if(!el||!plan)return;
+ const balances=plan.balances||E().calculatePlan(data,today()).balances;
+ const cupTotal=balances.por_cuenta_y_moneda?.CUP||0,cupReserved=balances.reservado_por_moneda?.CUP||0,cupOperational=balances.dinero_operativo_CUP||0;
+ const eurTotal=balances.por_cuenta_y_moneda?.EUR||0,usdTotal=balances.por_cuenta_y_moneda?.USD||0;
+ const reserveAlert=plan.alertas?.find(a=>a.codigo==='reservas_descubiertas');
+ const moneySummary='<article class="e-card e-money-summary"><div class="section-head"><h3>Tu dinero en CUP</h3><button class="text-button" data-e-goto-money>Ver cuentas</button></div><div class="e-money-main"><span>Operativo</span><strong>'+money(cupOperational)+'</strong></div><div class="e-money-breakdown"><div><span>Reservado</span><strong>'+money(cupReserved)+'</strong></div><div><span>Total</span><strong>'+money(cupTotal)+'</strong></div></div>'+((eurTotal||usdTotal)?'<div class="e-foreign-summary">'+(eurTotal?'<div><span>EUR</span><strong>'+money(eurTotal,'EUR')+'</strong></div>':'')+(usdTotal?'<div><span>USD</span><strong>'+money(usdTotal,'USD')+'</strong></div>':'')+'</div>':'')+'</article>';
+ const reserveBanner=reserveAlert?'<div class="e-banner critical"><strong>Reservas descubiertas</strong><span>'+esc(reserveAlert.mensaje)+'</span><button class="text-button" data-e-goto-money>Revisar reservas</button></div>':'';
  if(!plan.configurado){
-  el.innerHTML='<article class="e-card e-neutral"><div class="eyebrow">PRESUPUESTO PERSONAL</div><h2>Completa tu configuración</h2><p>Confirma la fecha y el mes de tu último cobro en «Cobro y calendario». Hasta entonces no calcularemos un límite diario ni asumiremos ingresos.</p><button class="button button-primary" id="eConfigurePeriod">Configurar período</button></article>';
-  $('eConfigurePeriod').onclick=()=>root.goto?.('calendario');return;
+  el.innerHTML=moneySummary+reserveBanner+'<article class="e-card e-neutral"><div class="eyebrow">PRESUPUESTO PERSONAL</div><h2>Completa tu configuración</h2><p>Confirma la fecha y el mes de tu último cobro en «Cobro y calendario». Hasta entonces no calcularemos un límite diario ni asumiremos ingresos.</p><button class="button button-primary" id="eConfigurePeriod">Configurar período</button></article>';
+  $('eConfigurePeriod').onclick=()=>root.goto?.('calendario');bindHomeLinks(el);return;
  }
  const mode=plan.estado==='deficit'?'critical':plan.modo==='prudente'?'warning':'ok';
  const headline=plan.estado==='deficit'?'Faltan '+money(plan.deficit_minor):whole(plan.disponible_hoy_minor);
  const status=plan.estado==='deficit'?'Déficit antes del cobro':plan.modo==='prudente'?'Modo prudente':'Modo normal';
- const banner=plan.estado==='deficit'?'<div class="e-banner critical"><strong>Déficit</strong><span>Hay que reducir partidas discrecionales y después importantes. No se recomiendan aportaciones ni se utilizan reservas.</span><button class="text-button" data-e-goto-plan>Ver qué se puede recortar</button></div>':plan.modo==='prudente'?'<div class="e-banner warning"><strong>Cobro retrasado</strong><span>Presupuesto calculado a siete días, con margen de seguridad mayor. Las partidas excluidas se muestran en Plan.</span></div>':'';
+ const statusBanner=plan.estado==='deficit'?'<div class="e-banner critical"><strong>Déficit</strong><span>Hay que reducir partidas discrecionales y después importantes. No se recomiendan aportaciones ni se utilizan reservas.</span><button class="text-button" data-e-goto-plan>Ver qué se puede recortar</button></div>':plan.modo==='prudente'?'<div class="e-banner warning"><strong>Cobro retrasado</strong><span>Presupuesto calculado a siete días, con margen de seguridad mayor. Las partidas excluidas se muestran en Plan.</span></div>':'';
  const bar=moneyProgress(plan.gastos_hoy_minor,plan.limite_diario_minor);
  const items=[...plan.recurrentes.items.map(x=>({...x,tipo:'Recurrente'})),...plan.deudas.items.map(x=>({...x,fecha:x.fecha_limite||plan.fecha_hoy,nombre:x.acreedor,tipo:'Deuda'}))].sort((a,b)=>a.fecha.localeCompare(b.fecha)).slice(0,3);
  const next=items.length?items.map(x=>'<div class="e-due-row"><span>'+esc(x.fecha)+'</span><strong>'+esc(x.nombre)+'</strong><small>'+x.tipo+'</small><b>'+money(x.importe_minor)+'</b></div>').join(''):'<p class="muted">No hay compromisos CUP pendientes dentro del horizonte.</p>';
- const alerts=plan.alertas.filter(a=>a.codigo!=='reservas_descubiertas').slice(0,3).map(a=>'<div class="e-alert '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'"><strong>'+esc(a.nivel==='critica'?'Crítica':a.nivel==='advertencia'?'Aviso':'Información')+'</strong><span>'+esc(a.mensaje)+'</span></div>').join('');
+ const alerts=plan.alertas.filter(a=>!['reservas_descubiertas','periodo_no_configurado'].includes(a.codigo)).slice(0,3).map(a=>'<div class="e-alert '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'"><strong>'+esc(a.nivel==='critica'?'Crítica':a.nivel==='advertencia'?'Aviso':'Información')+'</strong><span>'+esc(a.mensaje)+'</span></div>').join('');
  const latestIncome=(data.movimientos||[]).filter(m=>m.tipo==='ingreso'&&m.es_cobro_principal&&m.estado!=='anulado').sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
  const hasPlan=data.planes.some(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id);
  const newPay=latestIncome&&latestIncome.fecha===plan.periodo_inicio&&!hasPlan?'<div class="e-banner info"><strong>Nuevo período</strong><span>Ya registraste el cobro principal. Puedes revisar una propuesta de reparto sin mover dinero automáticamente.</span><button class="text-button" data-e-plan-tab="reparto">Ver plan de reparto</button></div>':'';
- el.innerHTML=banner+
+ el.innerHTML=moneySummary+reserveBanner+statusBanner+
  '<article class="e-card e-budget '+mode+'"><div class="e-card-head"><div><div class="eyebrow">PUEDES GASTAR HOY</div><div class="e-main-value">'+headline+'</div></div><span class="e-mode">'+status+'</span></div>'+
  (plan.estado==='deficit'?'<p>Tu dinero flexible es negativo. El límite diario queda en cero.</p>':'<p>Límite diario orientativo · '+whole(plan.limite_diario_minor)+' CUP</p>')+
  '<div class="e-budget-meta"><span>Gastado hoy: '+money(plan.gastos_hoy_minor)+'</span><span>Límite: '+whole(plan.limite_diario_minor)+'</span></div>'+bar+
- '<div class="e-budget-foot"><div><strong>'+whole(plan.presupuesto_7_dias_minor)+'</strong><small>Próximos 7 días</small></div><div><strong>'+esc(plan.fecha_max||plan.horizonte)+'</strong><small>Fecha máxima de cobro</small></div><div><strong>'+plan.dias_restantes+'</strong><small>Días restantes</small></div></div>'+
+ '<div class="e-budget-foot"><div><strong>'+whole(plan.presupuesto_7_dias_minor)+'</strong><small>Próximos 7 días</small></div><div><strong>'+esc(plan.fecha_max||plan.horizonte)+'</strong><small>'+(plan.modo==='prudente'?'Horizonte prudente':'Fecha máxima de cobro')+'</small></div><div><strong>'+plan.dias_restantes+'</strong><small>Días restantes</small></div></div>'+
  '<div class="button-row e-quick"><button class="button button-outline" id="eQuickExpense">− Gasto</button><button class="button button-outline" id="eQuickIncome">+ Ingreso</button></div><button class="text-button" data-e-plan-tab="presupuesto">¿Cómo se calculó?</button></article>'+
  newPay+
  '<article class="e-card"><div class="section-head"><h3>Comprometido hasta el cobro</h3><button class="text-button" data-e-plan-tab="presupuesto">Ver todo</button></div><div class="e-commit-total">'+money(plan.comprometido_minor)+' <small>+ margen '+money(plan.margen_minor)+'</small></div>'+next+'</article>'+
- (plan.otras_monedas.length?'<article class="e-card"><h3>Obligaciones en otras monedas</h3>'+plan.otras_monedas.map(x=>'<div class="e-due-row"><strong>'+x.moneda+'</strong><span>Saldo '+money(x.saldo_minor,x.moneda)+'</span><b>'+money(x.comprometido_minor,x.moneda)+'</b><small class="'+(x.alcanza?'positive':'negative')+'">'+(x.alcanza?'Alcanza':'No alcanza')+'</small></div>').join('')+'</article>':'')+
  (alerts?'<article class="e-card"><h3>Alertas</h3>'+alerts+'</article>':'');
  $('eQuickExpense').onclick=()=>root.openMovement?.(null,{tipo:'gasto',moneda:'CUP',cuenta_id:'account-cash'});
  $('eQuickIncome').onclick=()=>root.openMovement?.(null,{tipo:'ingreso',moneda:'CUP',cuenta_id:'account-cash'});
+ bindHomeLinks(el);
  el.querySelectorAll('[data-e-goto-plan]').forEach(b=>b.onclick=()=>{root.goto?.('plan');showPlanTab('presupuesto')});
  el.querySelectorAll('[data-e-plan-tab]').forEach(b=>b.onclick=()=>{root.goto?.('plan');showPlanTab(b.dataset.ePlanTab)});
+}
+function bindHomeLinks(el){
+ el.querySelectorAll('[data-e-goto-money]').forEach(b=>b.onclick=()=>{root.goto?.('cuentas');root.showMoneyTab?.('reservas')});
 }
 function renderPlan(){
  const el=$('stageEPlan'),rec=$('stageDRecurringApp');if(!el||!plan)return;
