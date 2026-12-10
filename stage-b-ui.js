@@ -217,7 +217,7 @@
     const type = $('v2Type').value;
     const editing = Boolean($('v2EditId').value);
     let html = '';
-    if(editing){$('v2DynamicFields').innerHTML='<p class="muted">En esta versión solo puedes modificar la fecha y la descripción. Para cambiar otros datos, anula el movimiento y registra uno nuevo.</p>';return;}
+    if(editing&&!['cambio_divisa','adelanto'].includes(type)){$('v2DynamicFields').innerHTML='<p class="muted">En esta versión solo puedes modificar la fecha y la descripción. Para cambiar otros datos, anula el movimiento y registra uno nuevo.</p>';return;}
     if (type === 'gasto') {
       html += '<label>Importe realmente pagado<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
       html += '<label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label>';
