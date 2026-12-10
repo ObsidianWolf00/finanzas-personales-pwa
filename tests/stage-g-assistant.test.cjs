@@ -1,0 +1,30 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'stage-g-settings-ui.js'), 'utf8');
+const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+test('el asistente no ofrece una opción para repetir la configuración', () => {
+  assert.doesNotMatch(source, /gRepeatAssistant|Repetir asistente/);
+  assert.match(source, /if\(progress\?\.completado\)return/);
+});
+
+test('el asistente conserva el paso y puede reanudarse desde Inicio', () => {
+  assert.match(source, /asistente_primer_uso:\{\.\.\.previous,paso:stepNo/);
+  assert.match(source, /id="assistantPendingCard"/);
+  assert.match(source, /id="assistantPendingButton"/);
+  assert.match(source, /addEventListener\('click',startAssistant\)/);
+});
+
+test('una migración nunca se trata como instalación nueva por carecer de movimientos', () => {
+  assert.match(source, /!data\.metadatos\?\.migrado_desde&&\(data\.movimientos\|\|\[\]\)\.length===0/);
+  assert.match(source, /Boolean\(data\.metadatos\?\.migrado_desde\)/);
+  assert.doesNotMatch(source, /Conciliar saldos/);
+});
+
+test('la configuración completada no vuelve a iniciar el asistente', () => {
+  assert.match(source, /if\(progress&&!progress\.completado&&!progress\.iniciado\)startAssistant\(\)/);
+  assert.match(index, /v0\.2\.0-alpha\.41/);
+});
