@@ -235,7 +235,7 @@ jobs:
           # Android exige un versionCode superior al de cualquier APK instalada.
           # La APK alpha.55 utiliza versionCode 63; esta compilación pasa a 64.
           previous_version_code = 63
-          version_code = 64
+          version_code = 65
           if version_code <= previous_version_code:
               raise SystemExit(
                   f"versionCode debe ser mayor que {previous_version_code}; "
