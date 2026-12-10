@@ -1,0 +1,27 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const ui=fs.readFileSync('stage-d-debt-ui.js','utf8');
+test('el flujo de pago usa formulario en pantalla y elimina prompt/confirm',()=>{
+ assert.match(ui,/function beginPay\(id\)/);
+ assert.match(ui,/Registrar pago/);
+ assert.match(ui,/name="cuenta_id"/);
+ assert.match(ui,/name="fecha"/);
+ assert.match(ui,/cuenta_como_cuota/);
+ assert.doesNotMatch(ui,/\bprompt\s*\(|\bconfirm\s*\(|\balert\s*\(/);
+});
+test('la cancelación exige motivo y confirmación explícita',()=>{
+ assert.match(ui,/name="motivo"/);
+ assert.match(ui,/name="confirmar"/);
+ assert.match(ui,/Confirmo que la deuda fue condonada o cancelada/);
+});
+test('el detalle distingue pagos vigentes, anulados y revertidos',()=>{
+ assert.match(ui,/Revertido/);
+ assert.match(ui,/Anulado/);
+ assert.match(ui,/Historial de pagos/);
+});
+test('la ficha separa saldo pendiente, original y pagado',()=>{
+ assert.match(ui,/Saldo pendiente/);
+ assert.match(ui,/Importe original/);
+ assert.match(ui,/Pagado/);
+});
