@@ -7,12 +7,30 @@ const order={critica:0,advertencia:1,informativa:2};
 let filter='todas';
 function destination(alert){
  const code=alert.codigo||'';
- if(code.includes('deuda'))root.goto?.('deudas');
- else if(code.includes('recurrente'))root.goto?.('recurrentes');
- else if(code.includes('fondo')||code.includes('reserva')||code.includes('objetivo'))root.goto?.('objetivos');
- else if(code==='periodo_no_configurado')root.goto?.('calendario');
- else if(code==='copia_desactualizada')root.goto?.('ajustes');
- else root.goto?.('plan');
+ switch(code){
+  case 'deuda_vencida':
+  case 'deuda_proxima':
+   root.goto?.('deudas');break;
+  case 'recurrente_vencido':
+   root.goto?.('recurrentes');break;
+  case 'reservas_descubiertas':
+   root.goto?.('cuentas');root.showMoneyTab?.('cuentas');break;
+  case 'fondo_bajo':
+  case 'obligacion_otra_moneda':
+   root.goto?.('cuentas');root.showMoneyTab?.('reservas');break;
+  case 'periodo_no_configurado':
+   root.goto?.('calendario');break;
+  case 'copia_desactualizada':
+   root.goto?.('ajustes');break;
+  case 'gasto_esencial_sin_definir':
+   root.goto?.('configuracion');break;
+  case 'datos_insuficientes':
+  case 'capacidad_mensual_negativa':
+  case 'deficit':
+  case 'modo_prudente':
+  default:
+   root.goto?.('plan');break;
+ }
 }
 function render(){
  const host=$('stageGAlerts');if(!host)return;
