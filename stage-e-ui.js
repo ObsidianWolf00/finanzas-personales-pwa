@@ -45,6 +45,21 @@ function bindWeightsForm(el){
   persist({...data,config:{...data.config,pesos_reparto:weights,flexible_minimo_pct:minimum}});
  }catch(error){root.alert(error.message)}};
 }
+function payHomeMarkup(){
+ const engine=root.FinanzasStageCEngine,period=engine?.currentPeriod(data),cfg=data.config||{},days=cfg.dias_cobro||{min:4,habitual:8,max:10};
+ if(!period){
+  return '<article class="e-card e-pay"><div class="eyebrow">COBRO</div><h3>Próximo cobro</h3><p class="muted">Todavía no hay un período financiero configurado. Confirma la fecha del último cobro para calcular la próxima ventana.</p><button class="text-button" data-e-goto-pay>Configurar cobro</button></article>';
+ }
+ const window=engine.calculatePayWindow(period,today(),cfg),target=window.mes_objetivo;
+ const min=engine.monthDate(target,days.min),usual=engine.monthDate(target,days.habitual),max=window.fecha_max;
+ let working=0;for(let date=min;date<=max;date=engine.addDays(date,1)){if(engine.isWorkingDay(cfg,date))working++;}
+ const label=window.modo==='prudente'?'Fecha máxima superada':'Ventana esperada';
+ const detail=window.modo==='prudente'?'El cobro aún no está registrado. Se mantiene el modo prudente hasta que confirmes el ingreso recibido.':'El ingreso se incorpora al saldo únicamente cuando registres el cobro real.';
+ return '<article class="e-card e-pay"><div class="section-head"><div><div class="eyebrow">COBRO</div><h3>Próximo ingreso principal</h3></div><button class="text-button" data-e-goto-pay>Calendario</button></div>'+
+ '<div class="e-pay-window"><span>'+label+'</span><strong>'+min+' – '+max+'</strong><small>Día habitual: '+usual+'</small></div>'+
+ '<div class="e-pay-calendar"><span>Calendario laboral asociado</span><strong>'+working+' días laborales previstos</strong><small>'+days.min+'–'+days.max+' del mes '+target+'</small></div>'+
+ '<p class="muted">'+detail+'</p><button class="text-button" data-e-goto-pay>Ver cobro y calendario</button></article>';
+}
 function renderHome(){
  const el=$('stageEHome');if(!el||!plan)return;
  const balances=plan.balances||E().calculatePlan(data,today()).balances;
@@ -54,8 +69,8 @@ function renderHome(){
  const moneySummary='<article class="e-card e-money-summary"><div class="section-head"><h3>Tu dinero en CUP</h3><button class="text-button" data-e-goto-money>Ver cuentas</button></div><div class="e-money-main"><span>Operativo</span><strong>'+money(cupOperational)+'</strong></div><div class="e-money-breakdown"><div><span>Reservado</span><strong>'+money(cupReserved)+'</strong></div><div><span>Total</span><strong>'+money(cupTotal)+'</strong></div></div>'+((eurTotal||usdTotal)?'<div class="e-foreign-summary">'+(eurTotal?'<div><span>EUR</span><strong>'+money(eurTotal,'EUR')+'</strong></div>':'')+(usdTotal?'<div><span>USD</span><strong>'+money(usdTotal,'USD')+'</strong></div>':'')+'</div>':'')+'</article>';
  const reserveBanner=reserveAlert?'<div class="e-banner critical"><strong>Reservas descubiertas</strong><span>'+esc(reserveAlert.mensaje)+'</span><button class="text-button" data-e-goto-money>Revisar reservas</button></div>':'';
  if(!plan.configurado){
-  el.innerHTML=moneySummary+reserveBanner+'<article class="e-card e-neutral"><div class="eyebrow">PRESUPUESTO PERSONAL</div><h2>Completa tu configuración</h2><p>Confirma la fecha y el mes de tu último cobro en «Cobro y calendario». Hasta entonces no calcularemos un límite diario ni asumiremos ingresos.</p><button class="button button-primary" id="eConfigurePeriod">Configurar período</button></article>';
-  $('eConfigurePeriod').onclick=()=>root.goto?.('calendario');bindHomeLinks(el);return;
+  el.innerHTML=moneySummary+reserveBanner+payHomeMarkup()+'<article class="e-card e-neutral"><div class="eyebrow">PRESUPUESTO PERSONAL</div><h2>Completa tu configuración</h2><p>Confirma la fecha y el mes de tu último cobro en «Cobro y calendario». Hasta entonces no calcularemos un límite diario ni asumiremos ingresos.</p><button class="button button-primary" id="eConfigurePeriod">Configurar período</button></article>';
+  $('eConfigurePeriod').onclick=()=>root.goto?.('calendario');bindHomeLinks(el);el.querySelectorAll('[data-e-goto-pay]').forEach(b=>b.onclick=()=>root.goto?.('calendario'));return;
  }
  const mode=plan.estado==='deficit'?'critical':plan.modo==='prudente'?'warning':'ok';
  const headline=plan.estado==='deficit'?'Faltan '+money(plan.deficit_minor):whole(plan.disponible_hoy_minor);
@@ -76,10 +91,11 @@ function renderHome(){
  '<div class="button-row e-quick"><button class="button button-outline" id="eQuickExpense">− Gasto</button><button class="button button-outline" id="eQuickIncome">+ Ingreso</button></div><button class="text-button" data-e-plan-tab="presupuesto">¿Cómo se calculó?</button></article>'+
  newPay+
  '<article class="e-card"><div class="section-head"><h3>Comprometido hasta el cobro</h3><button class="text-button" data-e-plan-tab="presupuesto">Ver todo</button></div><div class="e-commit-total">'+money(plan.comprometido_minor)+' <small>+ margen '+money(plan.margen_minor)+'</small></div>'+next+'</article>'+
- (alerts?'<article class="e-card"><h3>Alertas</h3>'+alerts+'</article>':'');
+ payHomeMarkup()+(alerts?'<article class="e-card"><h3>Alertas</h3>'+alerts+'</article>':'');
  $('eQuickExpense').onclick=()=>root.openMovementV2?.(null,{tipo:'gasto',moneda:'CUP',cuenta_id:'account-cash'});
  $('eQuickIncome').onclick=()=>root.openMovementV2?.(null,{tipo:'ingreso',moneda:'CUP',cuenta_id:'account-cash'});
  bindHomeLinks(el);
+ el.querySelectorAll('[data-e-goto-pay]').forEach(b=>b.onclick=()=>root.goto?.('calendario'));
  el.querySelectorAll('[data-e-goto-plan]').forEach(b=>b.onclick=()=>{root.goto?.('plan');showPlanTab('presupuesto')});
  el.querySelectorAll('[data-e-plan-tab]').forEach(b=>b.onclick=()=>{root.goto?.('plan');showPlanTab(b.dataset.ePlanTab)});
 }
