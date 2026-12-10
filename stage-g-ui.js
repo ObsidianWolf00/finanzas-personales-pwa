@@ -18,7 +18,7 @@ function destination(alert){
   case 'fondo_bajo':
    root.goto?.('cuentas');root.showMoneyTab?.('reservas');break;
   case 'obligacion_otra_moneda':
-   root.goto?.('plan');break;
+   root.goto?.('plan');root.showPlanTab?.('presupuesto');break;
   case 'periodo_no_configurado':
    root.goto?.('calendario');break;
   case 'copia_desactualizada':
