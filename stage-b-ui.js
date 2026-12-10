@@ -383,6 +383,12 @@
     if (!Number.isFinite(value) || value < 0) throw new Error('Introduce un importe válido.');
     return Math.round((value + Number.EPSILON) * 100);
   }
+  function requireActiveAccount(id,currency,label='cuenta') {
+    const account=data.cuentas.find(a=>a.id===id);
+    if(!account||account.estado!=='activa')throw new Error('Selecciona una '+label+' activa.');
+    if(currency&&account.moneda!==currency)throw new Error('La '+label+' debe estar en '+currency+'.');
+    return account;
+  }
   function submitMovement(event) {
     event.preventDefault();
     const type = $('v2Type').value;
@@ -390,6 +396,7 @@
     try {
       if (id) {
         const original = data.movimientos.find(m=>m.id===id);
+        if(!original)throw new Error('El movimiento que intentas editar ya no existe. Actualiza la lista e inténtalo de nuevo.');
         const changes = { fecha:$('v2Date').value, descripcion:$('v2Description').value.trim() };
         if ($('v2Amount') && !['ajuste_conciliacion','cambio_divisa'].includes(original.tipo)) changes.importe_minor = minor('v2Amount');
         if (original.tipo === 'cambio_divisa' && $('v2Given')) {
@@ -406,7 +413,9 @@
       } else {
         const m = { id:uuid(), tipo:type, fecha:$('v2Date').value, descripcion:$('v2Description').value.trim(), estado:'vigente' };
         if (type === 'gasto') {
-          const account=data.cuentas.find(a=>a.id===$('v2Account').value);
+          const account=requireActiveAccount($('v2Account').value,$('v2Currency').value);
+          const category=data.categorias.find(c=>c.id===$('v2Category').value&&c.estado==='activa');
+          if(!category)throw new Error('Selecciona una categoría activa.');
           if (!account.operativa && !confirm('Esta cuenta no es operativa: registrar el gasto utilizará dinero de una reserva. ¿Confirmas que realmente pagaste desde esa reserva?')) return;
           const amount=minor('v2Amount');
           const original=$('v2OriginalPrice').value===''?null:minor('v2OriginalPrice');
@@ -414,10 +423,22 @@
           Object.assign(m,{moneda:$('v2Currency').value,importe_minor:amount,cuenta_id:account.id,categoria_id:$('v2Category').value,naturaleza:$('v2Nature').value,precio_original_minor:original,descuento_minor:discount});
         }
         if (type === 'ingreso') { const account=data.cuentas.find(a=>a.id===$('v2Account').value); if(!account||account.estado!=='activa'||account.moneda!==$('v2Currency').value) throw new Error('Selecciona una cuenta activa de la misma moneda.'); const subtype=$('v2Subtype').value; Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_id:account.id,subtipo:subtype,es_cobro_principal:subtype==='habitual'&&$('v2Principal').checked,mes_cobro:$('v2PayMonth').value || $('v2Date').value.slice(0,7)}); }
-        if (type === 'transferencia') Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_origen_id:$('v2From').value,cuenta_destino_id:$('v2To').value});
+        if (type === 'transferencia') {
+          const currency=$('v2Currency').value;
+          const from=requireActiveAccount($('v2From').value,currency,'cuenta de origen');
+          const to=requireActiveAccount($('v2To').value,currency,'cuenta de destino');
+          if(from.id===to.id)throw new Error('La cuenta de origen y destino deben ser diferentes.');
+          Object.assign(m,{moneda:currency,importe_minor:minor('v2Amount'),cuenta_origen_id:from.id,cuenta_destino_id:to.id});
+        }
         if (type === 'cambio_divisa') {
-          const from = data.cuentas.find(a=>a.id===$('v2From').value);
-          Object.assign(m,{moneda:from.moneda,importe_minor:minor('v2Given'),importe_entregado_minor:minor('v2Given'),importe_recibido_minor:minor('v2Received'),comision_minor:minor('v2Fee'),cuenta_origen_id:from.id,cuenta_destino_id:$('v2To').value});
+          const from=requireActiveAccount($('v2From').value,null,'cuenta de origen');
+          const to=requireActiveAccount($('v2To').value,null,'cuenta de destino');
+          if(from.id===to.id)throw new Error('El cambio de divisa necesita dos cuentas diferentes.');
+          if(from.moneda===to.moneda)throw new Error('Las cuentas del cambio deben tener monedas diferentes.');
+          const given=minor('v2Given'),received=minor('v2Received'),fee=minor('v2Fee');
+          if(given<=0||received<=0)throw new Error('Los importes entregado y recibido deben ser mayores que cero.');
+          if(fee>given)throw new Error('La comisión no puede superar el importe entregado.');
+          Object.assign(m,{moneda:from.moneda,importe_minor:given,importe_entregado_minor:given,importe_recibido_minor:received,comision_minor:fee,cuenta_origen_id:from.id,cuenta_destino_id:to.id});
         }
         if (type === 'aportacion' || type === 'retirada') {
           const allocation=data.asignaciones.find(a=>a.id===$('v2Allocation').value);
@@ -443,7 +464,7 @@
         if (type === 'pago_deuda') {
           const debt=data.deudas.find(d=>d.id===$('v2Debt').value);
           if(!debt||debt.estado==='cancelada'||debt.tipo==='compromiso_condicionado')throw new Error('Selecciona una deuda activa que admita pagos.');
-          const details={id:m.id,fecha:m.fecha,hoy:today(),importe_minor:minor('v2Amount'),cuenta_id:$('v2Account').value,descripcion:m.descripcion||('Pago a '+debt.acreedor)};
+          const paymentAccount=requireActiveAccount($('v2Account').value,debt.moneda,'cuenta de pago'); const details={id:m.id,fecha:m.fecha,hoy:today(),importe_minor:minor('v2Amount'),cuenta_id:paymentAccount.id,descripcion:m.descripcion||('Pago a '+debt.acreedor)};
           let result=window.FinanzasStageDDebtEngine.registerPayment(data,debt.id,details);
           if(result.requires_installment_confirmation){
             const cuota=money(result.cuota_minor,debt.moneda);
@@ -453,16 +474,17 @@
           data=result;
         }
         if (type === 'adelanto') {
-          const account=data.cuentas.find(a=>a.id===$('v2Account').value);
-          if(!account||account.estado!=='activa'||account.moneda!=='CUP') throw new Error('Selecciona una cuenta CUP activa para entregar el adelanto.');
+          const account=requireActiveAccount($('v2Account').value,'CUP');
           const amount=minor('v2Amount'), receivable=minor('v2Receivable'), person=$('v2Person').value.trim();
           if(amount<=0||receivable<=0) throw new Error('Los importes entregado y por recuperar deben ser mayores que cero.');
           if(!person) throw new Error('Indica quién debe devolverte el dinero.');
           Object.assign(m,{moneda:account.moneda,importe_minor:amount,importe_por_cobrar_minor:receivable,cuenta_id:account.id,persona:person});
         }
         if (type === 'recuperacion_adelanto') {
-          const advance=data.movimientos.find(x=>x.id===$('v2Advance').value);
-          Object.assign(m,{moneda:advance.moneda,importe_minor:minor('v2Amount'),adelanto_id:advance.id,cuenta_id:$('v2Account').value});
+          const advance=data.movimientos.find(x=>x.id===$('v2Advance').value&&x.tipo==='adelanto'&&x.estado!=='anulado');
+          if(!advance)throw new Error('Selecciona un adelanto vigente.');
+          const account=requireActiveAccount($('v2Account').value,advance.moneda,'cuenta de ingreso');
+          Object.assign(m,{moneda:advance.moneda,importe_minor:minor('v2Amount'),adelanto_id:advance.id,cuenta_id:account.id});
         }
         if (type === 'ajuste_conciliacion') {
           const preview=window.FinanzasEngineV2.reconciliationPreview(data,$('v2Account').value,minor('v2Actual'));
