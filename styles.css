@@ -221,3 +221,5 @@ button:focus-visible {
 
 /* Inicio v1.0: resumen operativo sin bloques heredados redundantes */
 .e-money-summary{margin-top:12px}.e-money-main{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 12px;border-bottom:1px solid var(--line)}.e-money-main span,.e-money-breakdown span,.e-foreign-summary span{font-size:11px;color:var(--muted)}.e-money-main strong{font-size:25px;letter-spacing:-.5px}.e-money-breakdown,.e-foreign-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:12px}.e-money-breakdown>div,.e-foreign-summary>div{display:flex;flex-direction:column;gap:4px}.e-money-breakdown strong,.e-foreign-summary strong{font-size:15px}.e-foreign-summary{border-top:1px solid var(--line);margin-top:12px}
+
+@media(max-width:390px){.e-money-main strong{font-size:21px}.e-money-breakdown strong,.e-foreign-summary strong{font-size:13px}}
