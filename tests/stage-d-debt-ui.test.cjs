@@ -36,3 +36,11 @@ test('la lista distingue deudas pendientes, parciales y canceladas',()=>{
  assert.match(ui,/filter==='canceladas'&&d\.estado_derivado==='cancelada'/);
  assert.match(ui,/'Pago parcial':'Pendiente'/);
 });
+
+test('la confirmación de deuda usa toast y no queda fija en la pantalla',()=>{
+ assert.match(ui,/window\.showToast\(notice\);notice='';/);
+ assert.doesNotMatch(ui,/debt-feedback/);
+});
+test('guardar una deuda refresca el contador de alertas sin abrir el centro',()=>{
+ assert.match(ui,/window\.refreshStageGAlerts\?\.\(\)/);
+});
