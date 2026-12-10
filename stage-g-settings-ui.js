@@ -276,6 +276,7 @@ function init(){
  }
  renderSettings();updateAssistantReminder();
  $('themeQuickSelect')?.addEventListener('change',ev=>setQuickTheme(ev.target.value));
+ $('assistantPendingButton')?.addEventListener('click',startAssistant);
  if(progress&&!progress.completado&&!progress.iniciado)startAssistant();
 }
 function refresh(){
