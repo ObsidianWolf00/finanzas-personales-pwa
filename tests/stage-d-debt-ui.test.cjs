@@ -25,3 +25,14 @@ test('la ficha separa saldo pendiente, original y pagado',()=>{
  assert.match(ui,/Importe original/);
  assert.match(ui,/Pagado/);
 });
+
+test('el formulario comunica si la próxima cuota avanzó o se mantuvo',()=>{
+ assert.match(ui,/La próxima cuota ahora vence el/);
+ assert.match(ui,/La próxima cuota se mantiene para el/);
+ assert.match(ui,/cuenta_como_cuota\|\|amount>=d\.cuota_minor/);
+});
+test('la lista distingue deudas pendientes, parciales y canceladas',()=>{
+ assert.match(ui,/\['canceladas','Canceladas'\]/);
+ assert.match(ui,/filter==='canceladas'&&d\.estado_derivado==='cancelada'/);
+ assert.match(ui,/'Pago parcial':'Pendiente'/);
+});
