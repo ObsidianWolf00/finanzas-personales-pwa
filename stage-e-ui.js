@@ -104,7 +104,8 @@ function bindHomeLinks(el){
 }
 function renderPlan(){
  const el=$('stageEPlan'),rec=$('stageDRecurringApp');if(!el||!plan)return;
- const tabs='<div class="e-tabs">'+[['presupuesto','Presupuesto'],['recurrentes','Recurrentes'],['reparto','Reparto']].map(([v,l])=>'<button class="e-tab '+(tab===v?'active':'')+'" data-e-tab="'+v+'">'+l+'</button>').join('')+'</div>';
+ const tabs='<div class="e-tabs">'+[['presupuesto','Presupuesto'],['recurrentes','Recurrentes'],['reparto','Reparto'],['historial','Historial de planes']].map(([v,l])=>'<button class="e-tab '+(tab===v?'active':'')+'" data-e-tab="'+v+'">'+l+'</button>').join('')+'</div>';
+ if(tab==='historial'){renderPlanHistory(el,tabs);return;}
  if(tab==='recurrentes'){
   el.classList.remove('hidden');el.innerHTML=tabs;if(rec)rec.classList.remove('hidden');
   bindTabs(el);root.refreshStageD?.();return;
@@ -116,6 +117,22 @@ function renderPlan(){
  }
  if(tab==='presupuesto'){renderBudget(el,tabs);bindManualSettings(el)}
  else {renderDistribution(el,tabs);bindWeightsForm(el)}
+ bindTabs(el);
+}
+function renderPlanHistory(el,tabs){
+ const records=[...(data.planes||[])].filter(p=>p.tipo==='reparto').sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||(b.creado_en||'').localeCompare(a.creado_en||''));
+ const periods=data.periodos||[];
+ const cards=records.map(record=>{
+  const period=periods.find(p=>p.id===record.periodo_id);
+  const periodLabel=period?period.inicio+' → '+(period.cierre||'abierto'):'Período no disponible';
+  const decision=record.decision==='aceptado'?'Aceptado':record.decision==='rechazado'?'Rechazado':'Propuesta registrada';
+  const lines=(record.lineas||[]).map(line=>'<div class="e-due-row"><strong>'+esc(labelFor(line.destino))+'</strong><span>'+esc(line.nombre||line.razon||'')+'</span><b>'+money(line.importe_minor||0)+'</b></div>').join('');
+  const contributions=(record.movimientos_aportacion||[]).map(id=>data.movimientos.find(m=>m.id===id)).filter(Boolean);
+  const contributionHtml=contributions.length?'<h4>Aportaciones registradas</h4>'+contributions.map(m=>'<div class="e-due-row"><span>'+esc(m.fecha)+' · '+esc(m.descripcion||'Aportación')+'</span><b>'+money(m.importe_minor,m.moneda)+'</b></div>').join(''):'';
+  const debtRows=Object.entries(record.pagos_deuda_minor||{}).filter(([,amount])=>amount>0).map(([id,amount])=>{const debt=data.deudas.find(d=>d.id===id);return '<div class="e-due-row"><span>'+esc(debt?.acreedor||'Deuda no disponible')+' · pagos confirmados</span><b>'+money(amount,debt?.moneda||'CUP')+'</b></div>'}).join('');
+  return '<article class="e-card e-plan-history-card"><div class="section-head"><div><h3>'+decision+'</h3><p class="muted">'+esc(record.fecha||'Fecha no disponible')+' · '+esc(periodLabel)+'</p></div><span class="e-mode">'+(record.decision==='aceptado'?'Registrado':'Sin aportaciones')+'</span></div>'+(lines?'<h4>Distribución decidida</h4>'+lines:'<p class="muted">No se aceptaron aportaciones en esta propuesta.</p>')+contributionHtml+(debtRows?'<h4>Pagos de deuda confirmados</h4>'+debtRows:'')+'</article>';
+ }).join('');
+ el.innerHTML=tabs+'<article class="e-card"><h3>Historial de decisiones de reparto</h3><p class="muted">Aquí aparecen las propuestas aceptadas o rechazadas por período. Las aportaciones solo figuran como ejecutadas cuando existe un movimiento real vinculado; los pagos de deuda se registran por separado.</p></article>'+(cards||'<div class="empty">Todavía no hay decisiones de reparto guardadas.</div>');
  bindTabs(el);
 }
 function bindTabs(el){el.querySelectorAll('[data-e-tab]').forEach(b=>b.onclick=()=>showPlanTab(b.dataset.eTab))}
