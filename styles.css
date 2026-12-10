@@ -246,3 +246,18 @@ button:focus-visible {
 @media(max-width:390px){.register-action-grid{gap:7px}.register-action{padding:10px;min-height:76px}.register-more>div{grid-template-columns:1fr}}
 
 .receivable-filter-label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;font-weight:700}.receivable-filter-label select{width:auto;max-width:150px;padding:8px}.receivable-card .goal-line strong{font-size:16px}.receivable-card .progress{margin:10px 0}.receivable-card .goal-history{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.receivable-card .goal-history summary{color:var(--blue);font-size:11px;font-weight:750;cursor:pointer}.receivable-card .goal-history-body{padding-top:8px}.receivable-card .goal-history-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.receivable-card .goal-history-row:last-child{border-bottom:0}.receivable-card .goal-history-row strong{display:block;font-size:11px}.receivable-card .goal-history-row small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+
+/* Etapa D2: detalles y acciones guiadas de deudas. */
+.debt-card{display:flex;flex-direction:column;gap:12px}
+.debt-balance,.debt-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+.debt-balance>div,.debt-detail-grid>div{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--line);border-radius:10px}
+.debt-balance span,.debt-detail-grid span{font-size:.78rem;color:var(--muted)}
+.debt-balance strong{font-size:1rem}
+.debt-details,.debt-action-form{margin-top:4px}
+.debt-details h4{margin:16px 0 8px}
+.debt-history-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.debt-history-row>div{display:flex;flex-direction:column;gap:3px}
+.debt-history-row small{color:var(--muted)}
+.debt-action-form{display:flex;flex-direction:column;gap:12px}
+.debt-action-form .check-row{display:flex;align-items:flex-start;gap:9px;font-weight:400}
+.debt-action-form .check-row input{width:auto;margin-top:3px;flex:0 0 auto}
