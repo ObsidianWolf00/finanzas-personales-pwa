@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { App } from '@capacitor/app';
 
 const BackupSaver = registerPlugin('BackupSaver');
 
@@ -11,3 +12,6 @@ window.FinanzasBackup = {
     return await BackupSaver.load();
   }
 };
+
+window.FinanzasNativeApp = { exitApp: () => App.exitApp() };
+App.addListener('backButton', () => window.handleAndroidBackButton?.());

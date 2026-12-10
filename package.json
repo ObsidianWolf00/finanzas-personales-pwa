@@ -1,6 +1,6 @@
 {
   "name": "finanzas-personales-android",
-  "version": "0.2.0-alpha.51",
+  "version": "0.2.0-alpha.52",
   "private": true,
   "description": "Empaquetado Android de la PWA Finanzas personales",
   "scripts": {
@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
-    "@capacitor/core": "^7.4.3"
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/app": "^7.0.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",

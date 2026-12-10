@@ -81,3 +81,18 @@ test('la navegación conserva el historial y permite volver con Atrás', () => {
   assert.match(app, /history\.pushState\(\{appView:view\}/);
   assert.match(app, /addEventListener\('popstate'/);
 });
+
+test('el botón Atrás de Android cierra primero diálogos, retrocede entre vistas y sale solo desde Inicio', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const bridge = fs.readFileSync(path.join(root, 'capacitor-bridge.js'), 'utf8');
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.ok(app.includes('function handleAndroidBackButton()'));
+  assert.ok(app.includes("document.querySelector('dialog[open]')"));
+  assert.ok(app.includes("if(currentView!=='inicio')"));
+  assert.ok(app.includes('history.back()'));
+  assert.ok(app.includes('window.FinanzasNativeApp?.exitApp?.()'));
+  assert.ok(bridge.includes("import { App } from '@capacitor/app'"));
+  assert.ok(bridge.includes("App.addListener('backButton'"));
+  assert.ok(bridge.includes('App.exitApp()'));
+  assert.equal(pkg.dependencies['@capacitor/app'], '^7.0.1');
+});

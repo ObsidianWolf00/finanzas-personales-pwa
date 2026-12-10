@@ -130,6 +130,17 @@ function bind(){document.querySelectorAll('.tab').forEach(b=>b.addEventListener(
  }catch(error){console.error('No se pudieron restablecer los datos:',error);showToast(error.message||'No se pudieron restablecer los datos');}
 };document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());document.addEventListener('click',e=>{const b=e.target.closest('.edit-movement');if(!b)return;const t=state.transactions.find(x=>x.id===b.dataset.id);if(t)openMovement(t)});}
 window.updateAlertBadge=function(count){const button=$('alertBell'),badge=$('alertBellCount');if(!button||!badge)return;const value=Math.max(0,Number(count)||0);badge.textContent=value>99?'99+':String(value);badge.classList.toggle('hidden',value===0);button.setAttribute('aria-label',value+' alertas pendientes');};
+function handleAndroidBackButton(){
+ const dialog=document.querySelector('dialog[open]');
+ if(dialog){dialog.close();return}
+ if(currentView!=='inicio'){
+  if(history.state?.appView)history.back();
+  else goto('inicio');
+  return;
+ }
+ window.FinanzasNativeApp?.exitApp?.();
+}
+window.handleAndroidBackButton=handleAndroidBackButton;
 window.goto=goto;window.openMovement=openMovement;
 window.refreshLegacyView=function(){try{state=loadState();render();if(window.refreshStageB)window.refreshStageB()}catch(error){console.error('No se pudo actualizar la vista heredada:',error)}};
 async function boot(){const nativeCleanup=window.__FINANZAS_NATIVE_CACHE_CLEANUP__;if(nativeCleanup&&!(await nativeCleanup))return;await loadSeed();try{state=loadState()}catch(error){console.error('No se pudo iniciar la aplicación sin poner en riesgo los datos:',error);alert('No se pudieron cargar tus datos. No se ha restablecido ni borrado nada. Realiza una copia si tienes otra disponible y solicita ayuda antes de continuar.\\n\\nDetalle: '+(error.message||'Error de almacenamiento'));return}bind();navigationReady=true;history.replaceState({appView:'inicio'},'','#inicio');window.addEventListener('popstate',event=>{const target=event.state?.appView||location.hash.slice(1)||'inicio';goto(target,{fromPop:true});});render();renderSnapshots();if(window.initStageB)window.initStageB();if(window.initStageC)window.initStageC();if(window.initStageD)window.initStageD();if(window.initStageDDebt)window.initStageDDebt();if(window.initStageE)window.initStageE();if(window.initStageFReports)window.initStageFReports();if(window.initStageGAlerts)window.initStageGAlerts();if(window.initStageGCategories)window.initStageGCategories();if(window.initStageGSettings)window.initStageGSettings();}
