@@ -38,6 +38,7 @@ function submitAction(ev){
    if(!f.elements.confirmar.checked)throw new Error('Confirma expresamente la cancelación.');
    data=E().cancelDebt(data,d.id,f.elements.motivo.value);notice='Deuda cancelada. El historial de pagos se conserva.';
   }
+  if(window.showToast)window.showToast(notice);
   save();
  }catch(e){$('stageDDebtActionError').textContent=e.message}
 }
