@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const money=(n,c)=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' '+c;
 let data=null,editing=null,filter='pendientes',expanded=null,action=null,notice='';
-function save(){try{window.FinanzasStorageV2.saveState(data)}catch(e){data=window.FinanzasStorageV2.readCurrent();render();throw e}action=null;render();window.refreshStageB?.()}
+function save(){try{window.FinanzasStorageV2.saveState(data)}catch(e){data=window.FinanzasStorageV2.readCurrent();render();throw e}action=null;render();window.refreshStageB?.();window.refreshStageGAlerts?.()}
 function horizon(){const p=window.FinanzasStageCEngine?.currentPeriod(data);if(!p)return today();const w=window.FinanzasStageCEngine.calculatePayWindow(p,today(),data.config);return w.horizonte||today()}
 function derived(){return (data.deudas||[]).map(d=>E().deriveDebt(data,d,today(),horizon()))}
 function open(d){
@@ -38,7 +38,7 @@ function submitAction(ev){
    if(!f.elements.confirmar.checked)throw new Error('Confirma expresamente la cancelación.');
    data=E().cancelDebt(data,d.id,f.elements.motivo.value);notice='Deuda cancelada. El historial de pagos se conserva.';
   }
-  if(window.showToast)window.showToast(notice);
+  if(window.showToast)window.showToast(notice);notice='';
   save();
  }catch(e){$('stageDDebtActionError').textContent=e.message}
 }
@@ -56,7 +56,7 @@ function render(){
  const sums=currencies.map(c=>({currency:c,total:items.filter(d=>d.moneda===c&&!['cancelada','saldada'].includes(d.estado_derivado)&&!d.informativo).reduce((n,d)=>n+d.saldo_pendiente_minor,0)}));
  const urgent=items.filter(d=>d.urgente&&!d.informativo&&d.saldo_pendiente_minor>0).length,next=items.filter(d=>d.fecha_limite&&d.saldo_pendiente_minor>0&&!d.informativo).sort((a,b)=>a.fecha_limite.localeCompare(b.fecha_limite))[0];
  const visible=items.filter(d=>filter==='todas'||(filter==='pendientes'&&!['saldada','cancelada'].includes(d.estado_derivado))||(filter==='saldadas'&&d.estado_derivado==='saldada')||(filter==='canceladas'&&d.estado_derivado==='cancelada'));
- host.innerHTML=(notice?'<div class="note-card debt-feedback" role="status">'+esc(notice)+'</div>':'')+'<div class="stat-grid">'+sums.map(x=>'<article class="stat"><span>Pendiente · '+x.currency+'</span><strong>'+money(x.total,x.currency)+'</strong><small>Deudas y obligaciones confirmadas</small></article>').join('')+'</div>'+
+ host.innerHTML='<div class="stat-grid">'+sums.map(x=>'<article class="stat"><span>Pendiente · '+x.currency+'</span><strong>'+money(x.total,x.currency)+'</strong><small>Deudas y obligaciones confirmadas</small></article>').join('')+'</div>'+
  '<div class="note-card"><strong>'+urgent+' obligación(es) urgente(s)</strong><p>'+(next?'Próximo vencimiento: '+esc(next.fecha_limite)+' · '+esc(next.acreedor):'No hay vencimientos registrados.')+' El compromiso condicionado es solo informativo y no se suma al presupuesto ni al patrimonio.</p></div>'+
  '<div class="section-head"><h3>Mis deudas y obligaciones</h3><button id="stageDDebtNew" class="button button-primary">+ Nueva</button></div>'+
  '<div class="filter-row recurring-filters">'+[['pendientes','Pendientes'],['saldadas','Saldadas'],['canceladas','Canceladas'],['todas','Todas']].map(([v,l])=>'<button type="button" class="button '+(filter===v?'button-primary':'button-outline')+'" data-debt-filter="'+v+'">'+l+'</button>').join('')+'</div>'+
