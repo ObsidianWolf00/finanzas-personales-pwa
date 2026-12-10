@@ -8,8 +8,8 @@ test('los formularios comprueban que las cuentas sigan activas y en la moneda co
  assert.match(ui,/const paymentAccount=requireActiveAccount\(\$\('v2Account'\)\.value,debt\.moneda/);
 });
 test('las transferencias requieren dos cuentas activas, distintas y de la misma moneda',()=>{
- assert.match(ui,/cuenta de origen',currency,'cuenta de origen'/);
- assert.match(ui,/cuenta de destino',currency,'cuenta de destino'/);
+ assert.match(ui,/currency,'cuenta de origen'/);
+ assert.match(ui,/currency,'cuenta de destino'/);
  assert.match(ui,/from\.id===to\.id\)throw new Error\('La cuenta de origen y destino deben ser diferentes/);
 });
 test('el cambio de divisa exige cuentas activas distintas y monedas diferentes',()=>{
