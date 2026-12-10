@@ -417,23 +417,69 @@
   }
 
   function createReconciliation(state, preview, details = {}) {
-    if (!preview || !preview.requiere_confirmacion) return state;
-    const movement = {
-      id: details.id || (root.crypto?.randomUUID ? root.crypto.randomUUID() : 'adj-' + Date.now()),
-      tipo: 'ajuste_conciliacion',
-      fecha: details.fecha || new Date().toISOString().slice(0, 10),
-      importe_minor: Math.abs(preview.diferencia_minor),
-      diferencia_minor: preview.diferencia_minor,
-      saldo_registrado_minor: preview.saldo_registrado_minor,
-      saldo_real_minor: preview.saldo_real_minor,
-      moneda: preview.moneda,
-      descripcion: details.descripcion || 'Ajuste por conciliación',
-      motivo: details.motivo || '',
-      cuenta_id: preview.cuenta_id,
-      estado: 'vigente'
+    if (!preview || !preview.cuenta_id) throw new Error('La conciliación no contiene una cuenta válida.');
+    const fresh = reconciliationPreview(state, preview.cuenta_id, preview.saldo_real_minor);
+    if (fresh.saldo_registrado_minor !== preview.saldo_registrado_minor ||
+        fresh.diferencia_minor !== preview.diferencia_minor) {
+      throw new Error('El saldo de la cuenta cambió. Actualiza la conciliación antes de confirmarla.');
+    }
+    const fecha = details.fecha || new Date().toISOString().slice(0, 10);
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha)) throw new Error('La fecha de conciliación no es válida.');
+    const [year, month, day] = fecha.split('-').map(Number);
+    const check = new Date(year, month - 1, day);
+    if (check.getFullYear() !== year || check.getMonth() !== month - 1 || check.getDate() !== day) {
+      throw new Error('La fecha de conciliación no existe en el calendario.');
+    }
+    const account = accountById(state, fresh.cuenta_id);
+    const difference = fresh.diferencia_minor;
+    const outcome = details.resultado || (difference === 0 ? 'sin_diferencia' : 'ajuste');
+    let movement = null;
+    if (difference === 0) {
+      if (outcome !== 'sin_diferencia') throw new Error('No hay diferencia que clasificar.');
+    } else {
+      const amount = Math.abs(difference);
+      const common = {
+        id: details.id || (root.crypto?.randomUUID ? root.crypto.randomUUID() : 'rec-' + Date.now()),
+        fecha, importe_minor: amount, moneda: fresh.moneda,
+        descripcion: details.descripcion || 'Registro derivado de conciliación',
+        cuenta_id: fresh.cuenta_id, estado: 'vigente',
+        conciliacion: true, saldo_registrado_minor: fresh.saldo_registrado_minor,
+        saldo_real_minor: fresh.saldo_real_minor, diferencia_minor: difference,
+        motivo: String(details.motivo || '').trim()
+      };
+      if (outcome === 'ajuste') {
+        movement = { ...common, tipo: 'ajuste_conciliacion', descripcion: details.descripcion || 'Ajuste por conciliación' };
+      } else if (outcome === 'gasto_no_registrado') {
+        if (difference >= 0) throw new Error('El saldo real no es inferior al registrado; no corresponde registrar un gasto no anotado.');
+        movement = { ...common, tipo: 'gasto', categoria_id: details.categoria_id,
+          naturaleza: details.naturaleza || 'extraordinario' };
+      } else if (outcome === 'ingreso_no_registrado') {
+        if (difference <= 0) throw new Error('El saldo real no es superior al registrado; no corresponde registrar un ingreso no anotado.');
+        movement = { ...common, tipo: 'ingreso', subtipo: details.subtipo || 'extraordinario' };
+      } else {
+        throw new Error('Selecciona cómo deseas registrar la diferencia.');
+      }
+      validateMovement(state, movement);
+    }
+    const record = {
+      id: details.record_id || (root.crypto?.randomUUID ? root.crypto.randomUUID() : 'hist-' + Date.now()),
+      fecha, cuenta_id: fresh.cuenta_id, moneda: fresh.moneda,
+      saldo_registrado_minor: fresh.saldo_registrado_minor,
+      saldo_real_minor: fresh.saldo_real_minor, diferencia_minor: difference,
+      resultado: outcome, motivo: String(details.motivo || '').trim(),
+      movimiento_id: movement?.id || null,
+      creada_en: new Date().toISOString()
     };
-    validateMovement(state, movement);
-    return { ...state, movimientos: [...state.movimientos, movement] };
+    const updatedAccount = {
+      ...account, ultima_conciliacion: record,
+      historial_conciliaciones: [...(account.historial_conciliaciones || []), record],
+      actualizado_en: new Date().toISOString()
+    };
+    return {
+      ...state,
+      cuentas: state.cuentas.map(item => item.id === account.id ? updatedAccount : item),
+      movimientos: movement ? [...(state.movimientos || []), movement] : [...(state.movimientos || [])]
+    };
   }
 
   const api = {
