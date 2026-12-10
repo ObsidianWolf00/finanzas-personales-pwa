@@ -7,6 +7,13 @@ const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'stage-e-ui.js'), 'utf8');
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
+test('el presupuesto presenta obligaciones previstas en EUR y USD por separado',()=>{
+  assert.match(source,/const foreign=plan\.otras_monedas\|\|\[\]/);
+  assert.match(source,/Obligaciones en otras monedas/);
+  assert.match(source,/Saldo insuficiente/);
+  assert.match(source,/money\(row\.saldo_minor,row\.moneda\)/);
+  assert.match(source,/money\(row\.comprometido_minor,row\.moneda\)/);
+});
 test('Plan incluye una pestaña independiente de historial de decisiones', () => {
   assert.match(source, /\['historial','Historial de planes'\]/);
   assert.match(source, /if\(tab==='historial'\)\{if\(rec\)rec\.classList\.add\('hidden'\);el\.classList\.remove\('hidden'\);renderPlanHistory\(el,tabs\);return;\}/);
