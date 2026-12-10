@@ -624,7 +624,7 @@
       }catch(error){alert(error.message||'No se pudo actualizar el objetivo.');}
   }
   function showMoneyTab(tab){
-    const selected=['cuentas','reservas','deudas'].includes(tab)?tab:'cuentas';
+    const selected=['cuentas','por-cobrar','reservas','deudas'].includes(tab)?tab:'cuentas';
     document.querySelectorAll('[data-money-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.moneyPanel!==selected));
     document.querySelectorAll('[data-money-tab]').forEach(button=>{
       const active=button.dataset.moneyTab===selected;
