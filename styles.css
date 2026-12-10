@@ -223,3 +223,24 @@ button:focus-visible {
 .e-money-summary{margin-top:12px}.e-money-main{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 12px;border-bottom:1px solid var(--line)}.e-money-main span,.e-money-breakdown span,.e-foreign-summary span{font-size:11px;color:var(--muted)}.e-money-main strong{font-size:25px;letter-spacing:-.5px}.e-money-breakdown,.e-foreign-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:12px}.e-money-breakdown>div,.e-foreign-summary>div{display:flex;flex-direction:column;gap:4px}.e-money-breakdown strong,.e-foreign-summary strong{font-size:15px}.e-foreign-summary{border-top:1px solid var(--line);margin-top:12px}
 
 @media(max-width:390px){.e-money-main strong{font-size:21px}.e-money-breakdown strong,.e-foreign-summary strong{font-size:13px}}
+
+/* Etapa B — hoja Registrar, alertas y transición de período */
+.alert-bell{position:relative;display:grid;place-items:center;width:38px;height:38px;border:1px solid #52627a;border-radius:11px;background:#1b2b43;color:#fff;font-size:20px}
+.alert-bell-count{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#c43e49;color:#fff;font-size:10px;font-weight:800;line-height:17px;text-align:center}
+.register-sheet{width:min(94vw,520px);max-height:85vh;overflow:auto}
+.register-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.register-action{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:82px;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--surface,#fff);color:var(--text,#25344d);text-align:left}
+.register-action strong{font-size:13px}
+.register-action small{font-size:10px;line-height:1.4;color:var(--muted)}
+.register-more{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.register-more summary{cursor:pointer;color:var(--blue);font-size:12px;font-weight:750}
+.register-more>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.register-more-action{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:var(--text,#25344d);font-size:11px;text-align:left}
+.period-transition-dialog{width:min(94vw,520px);max-height:86vh;overflow:auto}
+.period-summary-card{border:1px solid var(--line);border-radius:13px;padding:13px;margin:12px 0}
+.period-summary-card h3{font-size:13px;margin:0 0 7px}
+.period-summary-row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:9px 0;font-size:11px}
+.period-summary-row span{color:var(--muted)}
+.period-summary-row strong{white-space:nowrap}
+:root[data-theme="oscuro"] .register-action,:root[data-theme="oscuro"] .register-more-action,:root[data-theme="oscuro"] .period-summary-card{background:#1b2738;color:#e6edf7;border-color:#344154}
+@media(max-width:390px){.register-action-grid{gap:7px}.register-action{padding:10px;min-height:76px}.register-more>div{grid-template-columns:1fr}}
