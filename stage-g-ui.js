@@ -16,8 +16,9 @@ function destination(alert){
   case 'reservas_descubiertas':
    root.goto?.('cuentas');root.showMoneyTab?.('cuentas');break;
   case 'fondo_bajo':
-  case 'obligacion_otra_moneda':
    root.goto?.('cuentas');root.showMoneyTab?.('reservas');break;
+  case 'obligacion_otra_moneda':
+   root.goto?.('plan');break;
   case 'periodo_no_configurado':
    root.goto?.('calendario');break;
   case 'copia_desactualizada':
