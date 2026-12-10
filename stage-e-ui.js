@@ -105,7 +105,7 @@ function bindHomeLinks(el){
 function renderPlan(){
  const el=$('stageEPlan'),rec=$('stageDRecurringApp');if(!el||!plan)return;
  const tabs='<div class="e-tabs">'+[['presupuesto','Presupuesto'],['recurrentes','Recurrentes'],['reparto','Reparto'],['historial','Historial de planes']].map(([v,l])=>'<button class="e-tab '+(tab===v?'active':'')+'" data-e-tab="'+v+'">'+l+'</button>').join('')+'</div>';
- if(tab==='historial'){renderPlanHistory(el,tabs);return;}
+ if(tab==='historial'){if(rec)rec.classList.add('hidden');el.classList.remove('hidden');renderPlanHistory(el,tabs);return;}
  if(tab==='recurrentes'){
   el.classList.remove('hidden');el.innerHTML=tabs;if(rec)rec.classList.remove('hidden');
   bindTabs(el);root.refreshStageD?.();return;
