@@ -89,8 +89,13 @@
         throw new Error('El descuento no coincide con la diferencia entre precio original e importe pagado.');
       }
     }
-    if (m.tipo === 'adelanto' && !String(m.persona || '').trim() && !m.legacy_type && !m.legacy_origin_type) {
-      throw new Error('El adelanto necesita indicar a quién se entregó.');
+    if (m.tipo === 'adelanto') {
+      const receivable = m.importe_por_cobrar_minor ?? m.importe_minor;
+      assertMinor(receivable, 'importe_por_cobrar_minor');
+      if (receivable <= 0) throw new Error('El importe por recuperar debe ser mayor que cero.');
+      if (!String(m.persona || '').trim() && !m.legacy_type && !m.legacy_origin_type) {
+        throw new Error('El adelanto necesita indicar a quién se entregó.');
+      }
     }
 
     switch (m.tipo) {
