@@ -357,6 +357,12 @@
         if (original.tipo === 'cambio_divisa' && $('v2Given')) {
           changes.importe_minor = minor('v2Given');
           changes.importe_entregado_minor = minor('v2Given');
+          changes.importe_recibido_minor = minor('v2Received');
+          changes.comision_minor = minor('v2Fee');
+        }
+        if (original.tipo === 'adelanto') {
+          changes.importe_por_cobrar_minor = minor('v2Receivable');
+          changes.persona = $('v2Person').value.trim();
         }
         data = window.FinanzasEngineV2.editMovement(data,id,changes);
       } else {
