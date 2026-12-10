@@ -63,7 +63,7 @@
       ['Patrimonio neto USD', money(b.patrimonio_neto.USD,'USD')]
     ].map(([label,value]) => '<article class="stat"><span>'+label+'</span><strong>'+value+'</strong></article>').join('');
     $('v2AccountList').innerHTML = activeAccounts().map(a =>
-      '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · '+(a.operativa?'Operativa':'Reserva')+' · '+esc(a.tipo||'otra')+'</small><div class="v2-actions"><button type="button" class="text-button" data-account-edit="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-account-archive="'+esc(a.id)+'" '+((b.cuentas[a.id]||0)!==0?'disabled':'')+'>Archivar</button></div></div><div class="amount">'+money(b.cuentas[a.id] || 0,a.moneda)+'</div></div>'
+      '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · '+(a.operativa?'Operativa':'Reserva')+' · '+esc(a.tipo||'otra')+'</small><div class="v2-actions"><button type="button" class="text-button" data-account-detail="'+esc(a.id)+'">Ver detalle</button><button type="button" class="text-button" data-account-edit="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-account-archive="'+esc(a.id)+'" '+((b.cuentas[a.id]||0)!==0?'disabled':'')+'>Archivar</button></div></div><div class="amount">'+money(b.cuentas[a.id] || 0,a.moneda)+'</div></div>'
     ).join('') || '<div class="empty">No hay cuentas activas.</div>';
     $('v2AllocationList').innerHTML = activeAllocations().filter(a=>a.tipo!=='objetivo').map(a => {
       const balance = b.asignaciones[a.id] || 0;
@@ -210,7 +210,7 @@
     dialog.innerHTML = '<form id="v2MovementForm"><div class="dialog-head"><h2 id="v2DialogTitle">Nuevo movimiento</h2><button type="button" class="close" id="v2Close">×</button></div><input id="v2EditId" type="hidden"><label>Tipo<select id="v2Type">'+options(Object.keys(typeNames).filter(x=>x!=='reversion'&&x!=='ajuste_legacy'),x=>x,x=>typeNames[x])+'</select></label><div id="v2DynamicFields"></div><label>Fecha<input id="v2Date" type="date" required></label><label>Descripción<input id="v2Description" maxlength="160" required></label><p id="v2Error" class="error"></p><div class="dialog-actions"><button type="button" class="button button-outline" id="v2Cancel">Cancelar</button><button type="submit" class="button button-primary">Guardar movimiento</button></div></form>';
     document.body.appendChild(dialog);
     $('v2Close').onclick = $('v2Cancel').onclick = () => dialog.close();
-    $('v2Type').onchange = renderFields;
+    $('v2Type').onchange = () => { if ($('v2Type').value === 'ajuste_conciliacion') { dialog.close(); openReconciliationDialog(); } else renderFields(); };
     $('v2MovementForm').onsubmit = submitMovement;
   }
   function renderFields(existing) {
@@ -636,9 +636,111 @@
     $('v2AccountDialogTitle').textContent=current?'Editar cuenta':'Nueva cuenta';
     dlg.showModal();
   }
+  function openAccountDetail(accountId) {
+    const account=data.cuentas.find(a=>a.id===accountId);
+    if(!account)return;
+    const balances=window.FinanzasEngineV2.calculateBalances(data);
+    const balance=balances.cuentas[account.id]||0;
+    const linked=data.movimientos.filter(m=>m.cuenta_id===account.id||m.cuenta_origen_id===account.id||m.cuenta_destino_id===account.id)
+      .slice().sort((a,b)=>b.fecha.localeCompare(a.fecha));
+    const history=(account.historial_conciliaciones||[]).slice().sort((a,b)=>b.fecha.localeCompare(a.fecha));
+    let dlg=$('v2AccountDetailDialog');
+    if(!dlg){
+      dlg=document.createElement('dialog');dlg.id='v2AccountDetailDialog';dlg.className='dialog account-detail-dialog';
+      dlg.innerHTML='<div class="dialog-head"><h2 id="v2AccountDetailTitle">Detalle de cuenta</h2><button type="button" class="close" data-account-detail-close>×</button></div><div id="v2AccountDetailBody"></div><div class="dialog-actions"><button type="button" class="button button-outline" data-account-detail-close>Cerrar</button></div>';
+      document.body.appendChild(dlg);
+      dlg.querySelectorAll('[data-account-detail-close]').forEach(x=>x.addEventListener('click',()=>dlg.close()));
+      dlg.addEventListener('click',event=>{
+        const edit=event.target.closest('[data-detail-edit-account]');
+        const reconcile=event.target.closest('[data-detail-reconcile-account]');
+        if(edit){const id=edit.dataset.detailEditAccount;dlg.close();const current=data.cuentas.find(a=>a.id===id);if(current)openAccountEditor(current);}
+        if(reconcile){const id=reconcile.dataset.detailReconcileAccount;dlg.close();openReconciliationDialog(id);}
+      });
+    }
+    $('v2AccountDetailTitle').textContent=account.nombre;
+    const last=account.ultima_conciliacion;
+    const lastText=last?formatDate(last.fecha)+' · '+(last.diferencia_minor===0?'Sin diferencias':money(Math.abs(last.diferencia_minor),account.moneda)+' de diferencia'):'Nunca conciliada';
+    const movementRows=linked.length?linked.slice(0,15).map(m=>{
+      const amount=m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,data.cuentas.find(a=>a.id===m.cuenta_destino_id)?.moneda||''):money(m.importe_minor||0,m.moneda||account.moneda);
+      const state=m.estado==='anulado'?' · Anulado':'';
+      return '<div class="account-history-row"><div><strong>'+esc(m.descripcion||typeNames[m.tipo]||m.tipo)+'</strong><small>'+formatDate(m.fecha)+' · '+esc(typeNames[m.tipo]||m.tipo)+state+'</small></div><b>'+amount+'</b></div>';
+    }).join(''):'<p class="muted">Esta cuenta todavía no tiene movimientos.</p>';
+    const reconciliationRows=history.length?history.map(h=>{
+      const result=h.resultado==='sin_diferencia'?'Sin diferencias':h.resultado==='gasto_no_registrado'?'Gasto no registrado':h.resultado==='ingreso_no_registrado'?'Ingreso no registrado':'Ajuste de conciliación';
+      const difference=h.diferencia_minor===0?'Sin diferencia':(h.diferencia_minor>0?'+':'−')+money(Math.abs(h.diferencia_minor),account.moneda);
+      return '<div class="account-history-row"><div><strong>'+result+'</strong><small>'+formatDate(h.fecha)+' · Registrado '+money(h.saldo_registrado_minor,account.moneda)+' · Real '+money(h.saldo_real_minor,account.moneda)+(h.motivo?' · '+esc(h.motivo):'')+'</small></div><b>'+difference+'</b></div>';
+    }).join(''):'<p class="muted">Todavía no hay conciliaciones registradas.</p>';
+    $('v2AccountDetailBody').innerHTML='<div class="account-detail-balance"><span>Saldo actual</span><strong>'+money(balance,account.moneda)+'</strong><small>'+account.moneda+' · '+(account.operativa?'Operativa':'Reserva')+' · '+esc(account.tipo||'otra')+'</small></div><dl><dt>Saldo inicial</dt><dd>'+money(account.saldo_inicial_minor||0,account.moneda)+'</dd><dt>Fecha del saldo inicial</dt><dd>'+ (account.fecha_saldo_inicial?formatDate(account.fecha_saldo_inicial):'No registrada')+'</dd><dt>Última conciliación</dt><dd>'+lastText+'</dd></dl><div class="dialog-actions account-detail-actions"><button type="button" class="button button-outline" data-detail-edit-account="'+esc(account.id)+'">Editar cuenta</button><button type="button" class="button button-primary" data-detail-reconcile-account="'+esc(account.id)+'">Conciliar cuenta</button></div><h3>Historial de conciliaciones · '+history.length+'</h3>'+reconciliationRows+'<h3>Movimientos de la cuenta · '+linked.length+'</h3>'+movementRows;
+    dlg.showModal();
+  }
+  function openReconciliationDialog(accountId=null) {
+    const active=activeAccounts();
+    if(!active.length){alert('Primero debes crear una cuenta activa.');return;}
+    const selected=active.find(a=>a.id===accountId)||active[0];
+    let dlg=$('v2ReconciliationDialog');
+    if(!dlg){
+      dlg=document.createElement('dialog');dlg.id='v2ReconciliationDialog';dlg.className='dialog';
+      dlg.innerHTML='<form id="v2ReconciliationForm" novalidate><div class="dialog-head"><h2>Conciliar cuenta</h2><button type="button" class="close" data-reconcile-close>×</button></div><label>Cuenta<select id="v2ReconcileAccount"></select></label><div class="reconcile-summary"><div><span>Saldo registrado</span><strong id="v2ReconcileRegistered">—</strong></div><div><span>Diferencia</span><strong id="v2ReconcileDifference">—</strong></div></div><label>Saldo real que tienes<input id="v2ReconcileActual" type="number" min="0" step="0.01" required></label><p id="v2ReconcileExplanation" class="muted">Introduce el saldo real para calcular la diferencia.</p><label>Cómo registrar la diferencia<select id="v2ReconcileOutcome"></select></label><div id="v2ReconcileExpenseFields" class="hidden"><label>Categoría<select id="v2ReconcileCategory"></select></label><label>Naturaleza<select id="v2ReconcileNature"><option value="esencial">Esencial</option><option value="importante">Importante</option><option value="discrecional">Discrecional</option><option value="extraordinario" selected>Extraordinario</option></select></label></div><label>Fecha de conciliación<input id="v2ReconcileDate" type="date" required></label><label>Motivo o nota (opcional)<input id="v2ReconcileReason" maxlength="160"></label><p class="muted">La conciliación no convierte monedas. Un ajuste no se considera ingreso ni gasto de consumo. Si clasificas una diferencia como ingreso o gasto, se registrará en su historial habitual.</p><p id="v2ReconcileError" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="button button-outline" data-reconcile-close>Cancelar</button><button type="submit" class="button button-primary">Confirmar conciliación</button></div></form>';
+      document.body.appendChild(dlg);
+      dlg.querySelectorAll('[data-reconcile-close]').forEach(x=>x.addEventListener('click',()=>dlg.close()));
+      $('v2ReconcileAccount').addEventListener('change',()=>updateReconciliationPreview());
+      $('v2ReconcileActual').addEventListener('input',()=>updateReconciliationPreview());
+      $('v2ReconcileOutcome').addEventListener('change',()=>updateReconciliationOutcomeFields());
+      $('v2ReconciliationForm').addEventListener('submit',submitReconciliation);
+    }
+    $('v2ReconcileAccount').innerHTML=options(active,a=>a.id,a=>a.nombre+' ('+a.moneda+')');
+    $('v2ReconcileAccount').value=selected.id;
+    $('v2ReconcileActual').value=((window.FinanzasEngineV2.calculateBalances(data).cuentas[selected.id]||0)/100).toFixed(2);
+    $('v2ReconcileDate').value=new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0');
+    $('v2ReconcileReason').value='';
+    $('v2ReconcileError').textContent='';
+    $('v2ReconcileCategory').innerHTML=options(data.categorias.filter(c=>c.estado==='activa'),c=>c.id,c=>c.nombre);
+    updateReconciliationPreview();
+    dlg.showModal();
+  }
+  function updateReconciliationPreview() {
+    const account=data.cuentas.find(a=>a.id===$('v2ReconcileAccount')?.value);
+    if(!account)return;
+    const registered=window.FinanzasEngineV2.calculateBalances(data).cuentas[account.id]||0;
+    const raw=String($('v2ReconcileActual').value||'').trim().replace(',','.');
+    const valid=raw!==''&&Number.isFinite(Number(raw))&&Number(raw)>=0;
+    $('v2ReconcileRegistered').textContent=money(registered,account.moneda);
+    if(!valid){$('v2ReconcileDifference').textContent='—';$('v2ReconcileExplanation').textContent='Introduce un saldo real válido.';$('v2ReconcileOutcome').innerHTML='';$('v2ReconcileExpenseFields').classList.add('hidden');return;}
+    const actual=Math.round((Number(raw)+Number.EPSILON)*100),difference=actual-registered;
+    $('v2ReconcileDifference').textContent=(difference>0?'+':difference<0?'−':'')+money(Math.abs(difference),account.moneda);
+    $('v2ReconcileExplanation').textContent=difference===0?'Los saldos coinciden. Se guardará la fecha de conciliación sin crear un movimiento.':difference>0?'El saldo real es mayor. Puedes registrar un ajuste o un ingreso que no habías anotado.':'El saldo real es menor. Puedes registrar un ajuste o un gasto que no habías anotado.';
+    const previous=$('v2ReconcileOutcome').value;
+    const choices=difference===0?[['sin_diferencia','Los saldos coinciden']]:difference>0?[['ajuste','Registrar ajuste de conciliación'],['ingreso_no_registrado','Era un ingreso no registrado']]:[['ajuste','Registrar ajuste de conciliación'],['gasto_no_registrado','Era un gasto no registrado']];
+    $('v2ReconcileOutcome').innerHTML=choices.map(([v,label])=>'<option value="'+v+'">'+label+'</option>').join('');
+    $('v2ReconcileOutcome').value=choices.some(x=>x[0]===previous)?previous:choices[0][0];
+    updateReconciliationOutcomeFields();
+  }
+  function updateReconciliationOutcomeFields() {
+    $('v2ReconcileExpenseFields').classList.toggle('hidden',$('v2ReconcileOutcome').value!=='gasto_no_registrado');
+  }
+  function submitReconciliation(event) {
+    event.preventDefault();
+    const account=data.cuentas.find(a=>a.id===$('v2ReconcileAccount').value);
+    const raw=String($('v2ReconcileActual').value||'').trim().replace(',','.');
+    if(!account||raw===''||!Number.isFinite(Number(raw))||Number(raw)<0){$('v2ReconcileError').textContent='Introduce un saldo real válido.';return;}
+    const actual=Math.round((Number(raw)+Number.EPSILON)*100);
+    try{
+      const preview=window.FinanzasEngineV2.reconciliationPreview(data,account.id,actual);
+      const outcome=$('v2ReconcileOutcome').value;
+      const details={fecha:$('v2ReconcileDate').value,resultado:outcome,motivo:$('v2ReconcileReason').value.trim(),descripcion:outcome==='gasto_no_registrado'?'Gasto no registrado detectado al conciliar':outcome==='ingreso_no_registrado'?'Ingreso no registrado detectado al conciliar':'Ajuste por conciliación'};
+      if(outcome==='gasto_no_registrado'){details.categoria_id=$('v2ReconcileCategory').value;details.naturaleza=$('v2ReconcileNature').value;}
+      const explanation=preview.diferencia_minor===0?'Los saldos coinciden. Se guardará el registro histórico sin crear movimientos.':outcome==='ajuste'?'Se creará un ajuste especial, sin clasificarlo como ingreso ni gasto.':outcome==='gasto_no_registrado'?'Se registrará un gasto normal en la categoría seleccionada.':'Se registrará un ingreso extraordinario en la cuenta.';
+      if(!confirm('Cuenta: '+account.nombre+'\nSaldo registrado: '+money(preview.saldo_registrado_minor,account.moneda)+'\nSaldo real: '+money(preview.saldo_real_minor,account.moneda)+'\nDiferencia: '+money(Math.abs(preview.diferencia_minor),account.moneda)+'\n\n'+explanation+'\n\n¿Confirmas la conciliación?'))return;
+      data=window.FinanzasEngineV2.createReconciliation(data,preview,details);
+      persist();$('v2ReconciliationDialog').close();
+      if(window.showToast)window.showToast('Conciliación guardada');
+    }catch(error){$('v2ReconcileError').textContent=error.message||'No se pudo guardar la conciliación.';}
+  }
   function handleAccountListClick(event){
+    const detail=event.target.closest('[data-account-detail]');
     const edit=event.target.closest('[data-account-edit]');
     const archive=event.target.closest('[data-account-archive]');
+    if(detail){openAccountDetail(detail.dataset.accountDetail);return}
     if(edit){const account=data.cuentas.find(a=>a.id===edit.dataset.accountEdit);if(account)openAccountEditor(account);return}
     if(archive){
       const account=data.cuentas.find(a=>a.id===archive.dataset.accountArchive);if(!account)return;
