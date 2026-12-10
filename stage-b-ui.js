@@ -35,6 +35,7 @@
     }
     render();
     if (window.refreshLegacyView) window.refreshLegacyView();
+    window.refreshStageGAlerts?.();
   }
   function render() {
     if (!data) return;
