@@ -77,14 +77,14 @@ function renderHome(){
  newPay+
  '<article class="e-card"><div class="section-head"><h3>Comprometido hasta el cobro</h3><button class="text-button" data-e-plan-tab="presupuesto">Ver todo</button></div><div class="e-commit-total">'+money(plan.comprometido_minor)+' <small>+ margen '+money(plan.margen_minor)+'</small></div>'+next+'</article>'+
  (alerts?'<article class="e-card"><h3>Alertas</h3>'+alerts+'</article>':'');
- $('eQuickExpense').onclick=()=>root.openMovement?.(null,{tipo:'gasto',moneda:'CUP',cuenta_id:'account-cash'});
- $('eQuickIncome').onclick=()=>root.openMovement?.(null,{tipo:'ingreso',moneda:'CUP',cuenta_id:'account-cash'});
+ $('eQuickExpense').onclick=()=>root.openMovementV2?.(null,{tipo:'gasto',moneda:'CUP',cuenta_id:'account-cash'});
+ $('eQuickIncome').onclick=()=>root.openMovementV2?.(null,{tipo:'ingreso',moneda:'CUP',cuenta_id:'account-cash'});
  bindHomeLinks(el);
  el.querySelectorAll('[data-e-goto-plan]').forEach(b=>b.onclick=()=>{root.goto?.('plan');showPlanTab('presupuesto')});
  el.querySelectorAll('[data-e-plan-tab]').forEach(b=>b.onclick=()=>{root.goto?.('plan');showPlanTab(b.dataset.ePlanTab)});
 }
 function bindHomeLinks(el){
- el.querySelectorAll('[data-e-goto-money]').forEach(b=>b.onclick=()=>{root.goto?.('cuentas');root.showMoneyTab?.('reservas')});
+ el.querySelectorAll('[data-e-goto-money]').forEach(b=>b.onclick=()=>{root.goto?.('cuentas');root.showMoneyTab?.('cuentas')});
 }
 function renderPlan(){
  const el=$('stageEPlan'),rec=$('stageDRecurringApp');if(!el||!plan)return;
