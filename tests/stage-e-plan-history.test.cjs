@@ -15,7 +15,7 @@ test('Plan incluye una pestaña independiente de historial de decisiones', () =>
 
 test('el historial ordena decisiones y muestra período, estado y líneas de reparto', () => {
   assert.match(source, /filter\(p=>p\.tipo==='reparto'\)\.sort/);
-  assert.match(source, /periods\\.find\(p=>p\.id===record\.periodo_id\)/);
+  assert.match(source, /periods\.find\(p=>p\.id===record\.periodo_id\)/);
   assert.match(source, /record\.decision==='aceptado'\?'Aceptado'/);
   assert.match(source, /record\.lineas\|\|\[\]/);
   assert.match(source, /Distribución decidida/);
