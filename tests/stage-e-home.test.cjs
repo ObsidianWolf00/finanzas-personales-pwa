@@ -51,3 +51,33 @@ test('Inicio muestra un bloque Cobro independiente con ventana y calendario labo
   assert.match(home, /isWorkingDay\(cfg,date\)/);
   assert.match(home, /data-e-goto-pay/);
 });
+
+test('la hoja Registrar centraliza acciones y mantiene las opciones avanzadas separadas', () => {
+  const stageB = fs.readFileSync(path.join(root, 'stage-b-ui.js'), 'utf8');
+  assert.match(stageB, /function openRegisterSheet\(\)/);
+  for (const type of ['gasto','ingreso','transferencia','aportacion','retirada','adelanto','cambio_divisa','pago_deuda','recuperacion_adelanto','ajuste_conciliacion']) {
+    assert.match(stageB, new RegExp("\\['"+type+"'"));
+  }
+  assert.match(stageB, /\$\('quickAdd'\)\.onclick=openRegisterSheet/);
+  assert.match(stageB, /\$\('v2NewMovement'\)\.onclick=openRegisterSheet/);
+});
+test('la campana refleja el total de alertas y abre el centro de alertas', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const alerts = fs.readFileSync(path.join(root, 'stage-g-ui.js'), 'utf8');
+  assert.match(index, /id="alertBell"/);
+  assert.match(app, /\$\('alertBell'\)\.onclick=\(\)=>goto\('alertas'\)/);
+  assert.match(alerts, /updateAlertBadge\?\.\(alerts\.length\)/);
+});
+test('el registro de cobro muestra el resumen de transición de períodos', () => {
+  const stageC = fs.readFileSync(path.join(root, 'stage-c-ui.js'), 'utf8');
+  assert.match(stageC, /function showPeriodTransition\(result\)/);
+  assert.match(stageC, /Tu nuevo período ha comenzado/);
+  assert.match(stageC, /Período anterior/);
+  assert.match(stageC, /Nuevo período/);
+  assert.match(stageC, /data-period-plan/);
+});
+test('la navegación conserva el historial y permite volver con Atrás', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /history\.pushState\(\{appView:view\}/);
+  assert.match(app, /addEventListener\('popstate'/);
+});
