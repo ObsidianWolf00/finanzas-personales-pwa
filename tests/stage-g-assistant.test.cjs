@@ -26,5 +26,5 @@ test('una migración nunca se trata como instalación nueva por carecer de movim
 
 test('la configuración completada no vuelve a iniciar el asistente', () => {
   assert.match(source, /if\(progress&&!progress\.completado&&!progress\.iniciado\)startAssistant\(\)/);
-  assert.match(index, /v0.2.0-alpha.58/);
+  assert.match(index, /v0.2.0-alpha\.59/);
 });
