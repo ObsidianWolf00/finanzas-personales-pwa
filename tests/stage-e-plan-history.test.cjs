@@ -9,7 +9,7 @@ const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 test('Plan incluye una pestaña independiente de historial de decisiones', () => {
   assert.match(source, /\['historial','Historial de planes'\]/);
-  assert.match(source, /if\(tab==='historial'\)\{renderPlanHistory\(el,tabs\);return;\}/);
+  assert.match(source, /if\(tab==='historial'\)\{if\(rec\)rec\.classList\.add\('hidden'\);el\.classList\.remove\('hidden'\);renderPlanHistory\(el,tabs\);return;\}/);
   assert.match(source, /function renderPlanHistory\(el,tabs\)/);
 });
 
