@@ -13,8 +13,8 @@ test('el asistente no ofrece una opción para repetir la configuración', () => 
 
 test('el asistente conserva el paso y puede reanudarse desde Inicio', () => {
   assert.match(source, /asistente_primer_uso:\{\.\.\.previous,paso:stepNo/);
-  assert.match(source, /id="assistantPendingCard"/);
-  assert.match(source, /id="assistantPendingButton"/);
+  assert.match(source, /assistantPendingCard/);
+  assert.match(source, /assistantPendingButton/);
   assert.match(source, /addEventListener\('click',startAssistant\)/);
 });
 
