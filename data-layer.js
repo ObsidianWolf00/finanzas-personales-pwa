@@ -9,7 +9,7 @@
     snapshots: 'finanzas-personales-snapshots-v2'
   };
   const SCHEMA_VERSION = 2;
-  const APP_VERSION = '0.2.0-alpha.43';
+  const APP_VERSION = '0.2.0-alpha.44';
   const CURRENCIES = ['CUP', 'EUR', 'USD'];
   const CATEGORY_NAMES = [
     'Vivienda', 'Alimentación', 'Transporte', 'Comunicaciones',
@@ -416,6 +416,83 @@
     const digest = await root.crypto.subtle.digest('SHA-256', bytes);
     return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
   }
+
+  function validDate(value) {
+    if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  }
+  function validateV2Data(data) {
+    const fail = message => { throw new Error('La estructura de datos de la copia no es válida: ' + message); };
+    if (!data || typeof data !== 'object' || Array.isArray(data) || data.schema_version !== SCHEMA_VERSION ||
+        !data.config || typeof data.config !== 'object' || Array.isArray(data.config) ||
+        !data.metadatos || typeof data.metadatos !== 'object' || Array.isArray(data.metadatos)) {
+      fail('faltan la configuración, los metadatos o la versión de esquema.');
+    }
+    const collections = ['cuentas','asignaciones','movimientos','categorias','deudas','recurrentes','periodos','planes'];
+    for (const key of collections) if (!Array.isArray(data[key])) fail('la colección «' + key + '» no es una lista.');
+    const ids = {};
+    for (const key of ['cuentas','asignaciones','movimientos','categorias','deudas','recurrentes']) {
+      ids[key] = new Set();
+      for (const item of data[key]) {
+        if (!item || typeof item !== 'object' || Array.isArray(item) || typeof item.id !== 'string' || !item.id.trim()) {
+          fail('hay un registro sin identificador válido en «' + key + '».');
+        }
+        if (ids[key].has(item.id)) fail('hay identificadores duplicados en «' + key + '».');
+        ids[key].add(item.id);
+        if (item.moneda != null && !CURRENCIES.includes(item.moneda)) fail('hay una moneda no admitida en «' + key + '».');
+        for (const [field, value] of Object.entries(item)) {
+          if (field.endsWith('_minor') && value != null && (!Number.isSafeInteger(value) || value < 0)) {
+            fail('el campo «' + field + '» contiene un importe inválido.');
+          }
+        }
+      }
+    }
+    const accounts = new Map(data.cuentas.map(item => [item.id, item]));
+    const allocations = new Map(data.asignaciones.map(item => [item.id, item]));
+    const categories = new Map(data.categorias.map(item => [item.id, item]));
+    const debts = new Map(data.deudas.map(item => [item.id, item]));
+    for (const account of data.cuentas) {
+      if (typeof account.nombre !== 'string' || !account.nombre.trim() ||
+          !Number.isSafeInteger(account.saldo_inicial_minor) || account.saldo_inicial_minor < 0) {
+        fail('una cuenta tiene nombre o saldo inicial inválido.');
+      }
+      if (account.fecha_saldo_inicial != null && !validDate(account.fecha_saldo_inicial)) fail('una cuenta tiene fecha de saldo inicial inválida.');
+    }
+    for (const movement of data.movimientos) {
+      if (typeof movement.tipo !== 'string' || !['gasto','ingreso','transferencia','cambio_divisa','aportacion','retirada','pago_deuda','adelanto','recuperacion_adelanto','ajuste_conciliacion','reversion','ajuste_legacy'].includes(movement.tipo)) {
+        fail('hay un tipo de movimiento desconocido.');
+      }
+      if (!validDate(movement.fecha) || !CURRENCIES.includes(movement.moneda) ||
+          typeof movement.descripcion !== 'string' || !movement.descripcion.trim()) {
+        fail('un movimiento tiene fecha, moneda o descripción inválida.');
+      }
+      if (movement.importe_minor == null && movement.tipo !== 'cambio_divisa') fail('un movimiento no tiene importe.');
+      if (movement.estado != null && !['vigente','anulado'].includes(movement.estado)) fail('un movimiento tiene estado inválido.');
+      for (const field of ['cuenta_id','cuenta_origen_id','cuenta_destino_id']) {
+        if (movement[field] != null && !accounts.has(movement[field])) fail('un movimiento referencia una cuenta inexistente.');
+      }
+      if (movement.categoria_id != null && !categories.has(movement.categoria_id)) fail('un movimiento referencia una categoría inexistente.');
+      if (movement.asignacion_id != null && !allocations.has(movement.asignacion_id)) fail('un movimiento referencia una reserva u objetivo inexistente.');
+      if (movement.deuda_id != null && !debts.has(movement.deuda_id)) fail('un movimiento referencia una deuda inexistente.');
+      if (movement.adelanto_id != null && !data.movimientos.some(item => item.id === movement.adelanto_id && item.tipo === 'adelanto')) fail('una recuperación referencia un adelanto inexistente.');
+      if (movement.reversa_de != null && !data.movimientos.some(item => item.id === movement.reversa_de)) fail('una reversión referencia un movimiento inexistente.');
+      if (movement.tipo === 'transferencia' && (!movement.cuenta_origen_id || !movement.cuenta_destino_id)) fail('una transferencia no identifica origen y destino.');
+      if (movement.tipo === 'cambio_divisa' && (!movement.cuenta_origen_id || !movement.cuenta_destino_id ||
+          !Number.isSafeInteger(movement.importe_entregado_minor) || movement.importe_entregado_minor <= 0 ||
+          !Number.isSafeInteger(movement.importe_recibido_minor) || movement.importe_recibido_minor <= 0)) {
+        fail('un cambio de divisa tiene cuentas o importes inválidos.');
+      }
+    }
+    for (const recurring of data.recurrentes) {
+      if (recurring.moneda != null && !CURRENCIES.includes(recurring.moneda)) fail('un gasto recurrente tiene moneda inválida.');
+      if (recurring.categoria_id != null && !categories.has(recurring.categoria_id)) fail('un gasto recurrente referencia una categoría inexistente.');
+      if (recurring.cuenta_habitual_id != null && !accounts.has(recurring.cuenta_habitual_id)) fail('un gasto recurrente referencia una cuenta inexistente.');
+    }
+    return true;
+  }
+
   async function exportBackup() {
     const data = readCurrent();
     if (!data) throw new Error('No hay datos para exportar.');
@@ -445,28 +522,7 @@
     const checksum = await sha256(serialized);
     if (checksum !== backup.checksum_sha256) throw new Error('La copia está dañada: el checksum SHA-256 no coincide.');
     const data = backup.datos;
-    if (data.schema_version !== SCHEMA_VERSION ||
-        !data.config || typeof data.config !== 'object' ||
-        !Array.isArray(data.cuentas) || !Array.isArray(data.asignaciones) ||
-        !Array.isArray(data.movimientos) || !Array.isArray(data.categorias) ||
-        !Array.isArray(data.deudas) || !Array.isArray(data.recurrentes) ||
-        !Array.isArray(data.periodos) || !Array.isArray(data.planes) ||
-        !data.metadatos || typeof data.metadatos !== 'object') {
-      throw new Error('La estructura de datos de la copia no es válida.');
-    }
-    for (const account of data.cuentas) {
-      if (!account || !CURRENCIES.includes(account.moneda) ||
-          !Number.isSafeInteger(account.saldo_inicial_minor) || account.saldo_inicial_minor < 0) {
-        throw new Error('La copia contiene una cuenta o saldo inicial no válido.');
-      }
-    }
-    for (const movement of data.movimientos) {
-      if (!movement || typeof movement.id !== 'string' ||
-          !Number.isSafeInteger(movement.importe_minor) || movement.importe_minor < 0 ||
-          !CURRENCIES.includes(movement.moneda)) {
-        throw new Error('La copia contiene un movimiento no válido.');
-      }
-    }
+    validateV2Data(data);
     return { data, summary: { ...summarizeV2(data), copia_creada_en: backup.creado_en || null }, migrated: false };
   }
   function summarizeV2(data) {
@@ -491,10 +547,42 @@
     writeAtomic(importedData);
     return { legacy: legacyView(importedData), summary: validated.summary, migrated: validated.migrated };
   }
+
+  function listSnapshots() {
+    return snapshots().map((snapshot, index) => ({
+      indice: index,
+      creado_en: snapshot.creado_en || null,
+      motivo: snapshot.motivo || 'Copia interna',
+      schema_version: snapshot.schema_version || snapshot.datos?.schema_version || 1,
+      movimientos: snapshot.datos?.movimientos?.length ?? snapshot.datos?.transactions?.length ?? 0
+    }));
+  }
+  function restoreSnapshot(index) {
+    const list = snapshots();
+    if (!Number.isInteger(index) || index < 0 || index >= list.length) throw new Error('La copia interna seleccionada ya no está disponible.');
+    const snapshot = list[index];
+    let restored;
+    if (snapshot.schema_version === 1 && snapshot.datos?.version === 1) {
+      assertLegacy(snapshot.datos);
+      restored = migrateLegacy(snapshot.datos);
+    } else {
+      validateV2Data(snapshot.datos);
+      restored = snapshot.datos;
+    }
+    const current = readCurrent();
+    if (current) createSnapshot(current, 'Antes de recuperar una copia interna');
+    restored = {
+      ...restored,
+      metadatos: { ...(restored.metadatos || {}), recuperado_de_snapshot: { fecha: nowIso(), motivo: snapshot.motivo || 'Copia interna' } }
+    };
+    writeAtomic(restored);
+    return restored;
+  }
+
   const api = {
     SCHEMA_VERSION, APP_VERSION, KEYS, toMinor, fromMinor, baseState, migrateLegacy,
     legacyView, loadLegacyState, saveLegacyState, saveState, createSnapshot,
-    exportBackup, validateBackup, importBackup, resetToInitial, readCurrent, summarizeV2
+    exportBackup, validateBackup, importBackup, resetToInitial, listSnapshots, restoreSnapshot, readCurrent, summarizeV2
   };
   root.FinanzasStorageV2 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

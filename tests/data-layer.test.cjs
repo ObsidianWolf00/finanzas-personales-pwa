@@ -202,6 +202,47 @@ test('el adaptador heredado no degrada movimientos ni asignaciones v2 al guardar
   assert.equal(persisted.asignaciones.find(a=>a.id==='goal-v2').notas,'Prioridad alta');
 });
 
+test('rechaza copias con checksum correcto pero referencias financieras rotas', async () => {
+  const local=installMemoryStorage();
+  local.setItem(storage.KEYS.current,JSON.stringify(storage.migrateLegacy(legacy)));
+  const backup=JSON.parse(await storage.exportBackup());
+  backup.datos.movimientos[0].cuenta_id='cuenta-inexistente';
+  const bytes=new TextEncoder().encode(JSON.stringify(backup.datos));
+  const digest=await globalThis.crypto.subtle.digest('SHA-256',bytes);
+  backup.checksum_sha256=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  await assert.rejects(()=>storage.validateBackup(JSON.stringify(backup)),/referencia una cuenta inexistente/);
+  delete global.localStorage;
+});
+
+test('rechaza identificadores duplicados en copias v2', async () => {
+  const local=installMemoryStorage();
+  local.setItem(storage.KEYS.current,JSON.stringify(storage.migrateLegacy(legacy)));
+  const backup=JSON.parse(await storage.exportBackup());
+  backup.datos.cuentas.push({...backup.datos.cuentas[0]});
+  const bytes=new TextEncoder().encode(JSON.stringify(backup.datos));
+  const digest=await globalThis.crypto.subtle.digest('SHA-256',bytes);
+  backup.checksum_sha256=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  await assert.rejects(()=>storage.validateBackup(JSON.stringify(backup)),/identificadores duplicados/);
+  delete global.localStorage;
+});
+
+test('permite listar y recuperar snapshots sin perder el estado reemplazado', () => {
+  const local=installMemoryStorage();
+  const original=storage.migrateLegacy(legacy);
+  local.setItem(storage.KEYS.current,JSON.stringify(original));
+  storage.createSnapshot(original,'Antes de una prueba');
+  const changed={...original,cuentas:original.cuentas.map(a=>a.id==='account-cash'?{...a,saldo_inicial_minor:999}:a)};
+  storage.saveState(changed);
+  assert.equal(storage.listSnapshots().length,1);
+  const restored=storage.restoreSnapshot(0);
+  assert.equal(restored.cuentas.find(a=>a.id==='account-cash').saldo_inicial_minor,100000);
+  assert.equal(restored.metadatos.recuperado_de_snapshot.motivo,'Antes de una prueba');
+  const snapshots=storage.listSnapshots();
+  assert.equal(snapshots.length,2);
+  assert.equal(snapshots[0].motivo,'Antes de recuperar una copia interna');
+  delete global.localStorage;
+});
+
 test('migra y conserva el saldo inicial de USD sin exigirlo en copias antiguas', () => {
   const oldCopy=storage.migrateLegacy(legacy,{today:'2026-12-01'});
   assert.equal(oldCopy.cuentas.find(a=>a.id==='account-usd').saldo_inicial_minor,0);

@@ -39,6 +39,28 @@ function markBackupExported(){
  window.FinanzasStorageV2.saveState({...current,metadatos:{...(current.metadatos||{}),ultima_exportacion:new Date().toISOString()}});
  window.refreshStageGAlerts?.();
 }
+
+function refreshAfterDataReplacement(){
+ window.refreshStageB?.();window.refreshStageC?.();window.refreshStageD?.();window.refreshStageDDebt?.();
+ window.refreshStageE?.();window.refreshStageFReports?.();window.refreshStageGAlerts?.();window.refreshStageGCategories?.();window.refreshStageGSettings?.();
+}
+function renderSnapshots(){
+ const host=$('snapshotList');if(!host)return;
+ try{
+  const items=window.FinanzasStorageV2.listSnapshots();
+  host.innerHTML=items.length?items.map(item=>'<article class="goal-card"><div class="goal-line"><strong>'+esc(item.motivo)+'</strong><span>'+item.movimientos+' movimientos</span></div><small class="muted">'+(item.creado_en?new Date(item.creado_en).toLocaleString('es-ES'):'Fecha no disponible')+' · esquema '+item.schema_version+'</small><button type="button" class="button button-outline" data-restore-snapshot="'+item.indice+'">Recuperar esta copia</button></article>').join(''):'<p class="empty">Todavía no hay copias internas de recuperación.</p>';
+  host.querySelectorAll('[data-restore-snapshot]').forEach(button=>button.addEventListener('click',()=>{
+   const index=Number(button.dataset.restoreSnapshot),item=items[index];
+   if(!item||!confirm('Se reemplazarán los datos actuales por la copia interna «'+item.motivo+'». Antes se guardará el estado actual como otra copia de recuperación. ¿Continuar?'))return;
+   try{
+    const restored=window.FinanzasStorageV2.restoreSnapshot(index);
+    state=window.FinanzasStorageV2.legacyView(restored);render();refreshAfterDataReplacement();renderSnapshots();
+    showToast('Copia interna recuperada correctamente.');
+   }catch(error){console.error('No se pudo recuperar la copia interna:',error);showToast(error.message||'No se pudo recuperar la copia.');}
+  }));
+ }catch(error){host.innerHTML='<p class="error">No se pudo leer el historial de recuperación: '+esc(error.message)+'</p>';}
+}
+
 async function exportData(){
  const filename='mis-finanzas-respaldo-'+new Date().toISOString().slice(0,10)+'.json';
  try{
@@ -69,7 +91,7 @@ async function applyBackup(content){
   const imported=await window.FinanzasStorageV2.importBackup(content);
   state=imported.legacy;
   render();
-  if(window.refreshStageB)window.refreshStageB();
+  refreshAfterDataReplacement();renderSnapshots();
   showToast('Copia importada correctamente');
  }catch(error){
   console.error('Error al importar la copia de seguridad:',error);
@@ -101,13 +123,13 @@ function bind(){document.querySelectorAll('.tab').forEach(b=>b.addEventListener(
   const fresh=window.FinanzasStorageV2.resetToInitial();
   state=window.FinanzasStorageV2.legacyView(fresh);
   render();
-  window.refreshStageB?.();window.refreshStageC?.();window.refreshStageD?.();window.refreshStageDDebt?.();window.refreshStageE?.();window.refreshStageFReports?.();window.refreshStageGAlerts?.();window.refreshStageGCategories?.();window.refreshStageGSettings?.();
+  refreshAfterDataReplacement();renderSnapshots();
   window.startStageGAssistant?.();
   showToast('Datos restablecidos. Comienza la configuración inicial.');
  }catch(error){console.error('No se pudieron restablecer los datos:',error);showToast(error.message||'No se pudieron restablecer los datos');}
 };document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());document.addEventListener('click',e=>{const b=e.target.closest('.edit-movement');if(!b)return;const t=state.transactions.find(x=>x.id===b.dataset.id);if(t)openMovement(t)});}
 window.goto=goto;window.openMovement=openMovement;
 window.refreshLegacyView=function(){try{state=loadState();render();if(window.refreshStageB)window.refreshStageB()}catch(error){console.error('No se pudo actualizar la vista heredada:',error)}};
-async function boot(){const nativeCleanup=window.__FINANZAS_NATIVE_CACHE_CLEANUP__;if(nativeCleanup&&!(await nativeCleanup))return;await loadSeed();try{state=loadState()}catch(error){console.error('No se pudo iniciar la aplicación sin poner en riesgo los datos:',error);alert('No se pudieron cargar tus datos. No se ha restablecido ni borrado nada. Realiza una copia si tienes otra disponible y solicita ayuda antes de continuar.\\n\\nDetalle: '+(error.message||'Error de almacenamiento'));return}bind();render();if(window.initStageB)window.initStageB();if(window.initStageC)window.initStageC();if(window.initStageD)window.initStageD();if(window.initStageDDebt)window.initStageDDebt();if(window.initStageE)window.initStageE();if(window.initStageFReports)window.initStageFReports();if(window.initStageGAlerts)window.initStageGAlerts();if(window.initStageGCategories)window.initStageGCategories();if(window.initStageGSettings)window.initStageGSettings();}
+async function boot(){const nativeCleanup=window.__FINANZAS_NATIVE_CACHE_CLEANUP__;if(nativeCleanup&&!(await nativeCleanup))return;await loadSeed();try{state=loadState()}catch(error){console.error('No se pudo iniciar la aplicación sin poner en riesgo los datos:',error);alert('No se pudieron cargar tus datos. No se ha restablecido ni borrado nada. Realiza una copia si tienes otra disponible y solicita ayuda antes de continuar.\\n\\nDetalle: '+(error.message||'Error de almacenamiento'));return}bind();render();renderSnapshots();if(window.initStageB)window.initStageB();if(window.initStageC)window.initStageC();if(window.initStageD)window.initStageD();if(window.initStageDDebt)window.initStageDDebt();if(window.initStageE)window.initStageE();if(window.initStageFReports)window.initStageFReports();if(window.initStageGAlerts)window.initStageGAlerts();if(window.initStageGCategories)window.initStageGCategories();if(window.initStageGSettings)window.initStageGSettings();}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').classList.remove('hidden')});$('installBtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('installBtn').classList.add('hidden')};
 boot();
