@@ -345,6 +345,10 @@
     root.localStorage.setItem(KEYS.snapshots, JSON.stringify(list.slice(0, 3)));
   }
   function writeAtomic(data) {
+    data = {
+      ...data,
+      metadatos: { ...(data.metadatos || {}), app_version: APP_VERSION }
+    };
     const serialized = JSON.stringify(data);
     if (serialized.length >= 3 * 1024 * 1024 && typeof root.alert === 'function') {
       root.alert('Tus datos se acercan a 3 MB. Exporta una copia de seguridad y evita acumular archivos o imágenes dentro de la aplicación.');
