@@ -20,6 +20,7 @@
   const accountName = id => data.cuentas.find(x => x.id === id)?.nombre || 'Cuenta';
   const allocationName = id => data.asignaciones.find(x => x.id === id)?.nombre || 'Reserva';
   const activeAccounts = () => data.cuentas.filter(x => x.estado === 'activa');
+  const archivedAccounts = () => data.cuentas.filter(x => x.estado === 'archivada');
   const activeAllocations = () => data.asignaciones.filter(x => !['cancelada','archivada'].includes(x.estado));
   const formatDate = value => {
     const [y,m,d] = value.split('-').map(Number);
@@ -66,6 +67,11 @@
     $('v2AccountList').innerHTML = activeAccounts().map(a =>
       '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · '+(a.operativa?'Operativa':'Reserva')+' · '+esc(a.tipo||'otra')+'</small><div class="v2-actions"><button type="button" class="text-button" data-account-detail="'+esc(a.id)+'">Ver detalle</button><button type="button" class="text-button" data-account-edit="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-account-archive="'+esc(a.id)+'" '+((b.cuentas[a.id]||0)!==0?'disabled':'')+'>Archivar</button></div></div><div class="amount">'+money(b.cuentas[a.id] || 0,a.moneda)+'</div></div>'
     ).join('') || '<div class="empty">No hay cuentas activas.</div>';
+    const archived=archivedAccounts();
+    $('v2ArchivedAccountPanel')?.classList.toggle('hidden',archived.length===0);
+    if($('v2ArchivedAccountList')) $('v2ArchivedAccountList').innerHTML=archived.map(a=>
+      '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · '+(a.operativa?'Operativa':'Reserva')+' · Archivada · historial conservado</small><div class="v2-actions"><button type="button" class="text-button" data-account-detail="'+esc(a.id)+'">Ver detalle</button><button type="button" class="text-button" data-account-edit="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-account-restore="'+esc(a.id)+'">Restaurar</button></div></div><div class="amount">'+money(b.cuentas[a.id]||0,a.moneda)+'</div></div>'
+    ).join('') || '<div class="empty">No hay cuentas archivadas.</div>';
     $('v2AllocationList').innerHTML = activeAllocations().filter(a=>a.tipo!=='objetivo'&&a.tipo!=='financiacion_objetivo_divisa').map(a => {
       const balance = b.asignaciones[a.id] || 0;
       const goal = a.meta_minor ? ' · Meta '+money(a.meta_minor,a.moneda) : '';
@@ -817,8 +823,18 @@
     const detail=event.target.closest('[data-account-detail]');
     const edit=event.target.closest('[data-account-edit]');
     const archive=event.target.closest('[data-account-archive]');
+    const restore=event.target.closest('[data-account-restore]');
     if(detail){openAccountDetail(detail.dataset.accountDetail);return}
     if(edit){const account=data.cuentas.find(a=>a.id===edit.dataset.accountEdit);if(account)openAccountEditor(account);return}
+    if(restore){
+      const account=data.cuentas.find(a=>a.id===restore.dataset.accountRestore&&a.estado==='archivada');if(!account)return;
+      const duplicate=data.cuentas.find(a=>a.id!==account.id&&a.estado==='activa'&&a.nombre.trim().toLocaleLowerCase('es')===account.nombre.trim().toLocaleLowerCase('es'));
+      if(duplicate){alert('Ya existe una cuenta activa con ese nombre. Edita primero el nombre de una de las dos cuentas y vuelve a restaurarla.');return}
+      if(!confirm('¿Restaurar «'+account.nombre+'»? Volverá a estar disponible para nuevos movimientos. Se conservarán su saldo, historial y conciliaciones.'))return;
+      data={...data,cuentas:data.cuentas.map(a=>a.id===account.id?{...a,estado:'activa',actualizado_en:new Date().toISOString()}:a)};
+      try{persist();if(window.showToast)window.showToast('Cuenta restaurada.')}catch(e){alert(e.message)}
+      return;
+    }
     if(archive){
       const account=data.cuentas.find(a=>a.id===archive.dataset.accountArchive);if(!account)return;
       const balance=window.FinanzasEngineV2.calculateBalances(data).cuentas[account.id]||0;
