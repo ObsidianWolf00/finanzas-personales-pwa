@@ -1,5 +1,5 @@
 name: Build Android APK
-# Alpha.64: corrige el guardado de cuentas y conserva el editor para cuentas activas y archivadas.
+# Alpha.64: corrige el guardado de cuentas activas y archivadas; versión Android 72.
 
 on:
   workflow_dispatch:
