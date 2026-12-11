@@ -195,14 +195,15 @@ test('evalúa candidatos con capacidad, primer pago y fondo de un mes',()=>{
 test('obligaciones en EUR comparan el saldo libre tras reservas y no alteran CUP',()=>{
  let s=fixture({cash:100000});
  s.cuentas.find(a=>a.id==='account-eur').saldo_inicial_minor=50000;
+ s.cuentas.push({id:'account-eur-operational',nombre:'EUR operativo',moneda:'EUR',tipo:'efectivo',operativa:true,saldo_inicial_minor:70000,fecha_saldo_inicial:'2026-12-01',estado:'activa'});
  s.asignaciones.push({id:'eur-reserve',nombre:'Reserva EUR',tipo:'objetivo',moneda:'EUR',estado:'activa',meta_minor:50000,prioridad:'media'});
  s=finance.appendMovement(s,{id:'eur-save',tipo:'aportacion',fecha:'2026-11-20',importe_minor:30000,moneda:'EUR',descripcion:'Reserva EUR',asignacion_id:'eur-reserve',estado:'vigente'});
  s.deudas.push({id:'eur-debt',acreedor:'Obligación EUR',tipo:'obligacion_confirmada',moneda:'EUR',importe_original_minor:40000,fecha_registro:'2026-11-01',fecha_limite:'2026-12-05',prioridad:'alta',estado:'pendiente'});
  const p=planner.calculatePlan(s,'2026-12-01');
  assert.equal(p.dinero_operativo_minor,100000);
- assert.equal(p.otras_monedas[0].saldo_minor,20000);
+ assert.equal(p.otras_monedas[0].saldo_minor,40000);
  assert.equal(p.otras_monedas[0].comprometido_minor,40000);
- assert.equal(p.otras_monedas[0].alcanza,false);
+ assert.equal(p.otras_monedas[0].alcanza,true);
 });
 
 test('los objetivos EUR/USD participan en el reparto mediante una partida mensual CUP sin conversión',()=>{
