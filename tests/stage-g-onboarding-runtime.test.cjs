@@ -470,7 +470,7 @@ test('las cinco plantillas Anexo A se guardan con importes, frecuencias y catego
 
   const recurring = h.stored().recurrentes;
   assert.equal(h.error().textContent, '');
-  assert.equal(recurring.length, 5);
+  assert.equal(recurring.length, 5, h.error().textContent);
   const byKey = Object.fromEntries(recurring.map(item => [item.origen_plantilla_asistente, item]));
   assert.deepEqual(
     ['work-lunch', 'second-lunch', 'mobile-data', 'gym', 'peanuts'].map(key => [
