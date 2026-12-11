@@ -1,0 +1,144 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const settings = fs.readFileSync(path.join(__dirname, '..', 'stage-g-settings-ui.js'), 'utf8');
+const styles = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+const accounts = fs.readFileSync(path.join(__dirname, '..', 'stage-b-ui.js'), 'utf8');
+const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+test('el asistente vuelve a leer el estado persistido antes de guardar el progreso', () => {
+  assert.match(settings, /function setWizard\(stepNo,completed=false\)\{\s*read\(\);/);
+  assert.match(settings, /function advanceWizard\(host\)\{\s*\/\/ Recupera el estado persistido más reciente[\s\S]*?\s*read\(\);/);
+});
+
+test('el recurrente creado desde el asistente se vuelve a cargar antes de renderizarlo', () => {
+  assert.match(settings, /openStageDRecurringFromAssistant\?\.\(host,\(\)=>\{read\(\);renderWizard\(\)\}\)/);
+});
+
+test('el paso de cuentas contempla todas las monedas y permite marcar cualquier cuenta como operativa', () => {
+  assert.match(settings, /const accounts=data\.cuentas\.filter\(a=>a\.estado==='activa'\)/);
+  assert.match(settings, /const ACCOUNT_TEMPLATES=\[/);
+  assert.match(settings, /data-wizard-account-template/);
+  assert.match(settings, /function openWizardAccountEditor\(template\)/);
+  assert.match(settings, /moneda:currency,tipo:type,operativa:operational/);
+  assert.match(settings, /form\.elements\.classification\.value=template\?\.operational\?'operativa':'reserva'/);
+  assert.doesNotMatch(settings, /gNewAccountOperational/);
+});
+
+test('el tema oscuro conserva el acento azul más profundo', () => {
+  assert.match(styles, /:root\[data-theme="oscuro"\]\{[^}]*--blue:#285bd6/);
+});
+
+test('Dinero permite crear, editar y archivar cuentas desde la lista de cuentas', () => {
+  assert.match(index, /id="v2NewAccount"/);
+  assert.match(accounts, /function openAccountEditor\(account=null\)/);
+  assert.match(accounts, /moneda:currency,tipo:type,operativa:operational/);
+  assert.match(accounts, /data-account-edit/);
+  assert.match(accounts, /data-account-archive/);
+  assert.match(accounts, /No puedes cambiar la moneda de una cuenta que ya tiene movimientos/);
+});
+
+test('el asistente exige al menos una cuenta antes de avanzar al paso de saldos', () => {
+  assert.match(settings, /if\(!data\.cuentas\.some\(a=>a\.estado==='activa'\)\)throw new Error\('Añade al menos una cuenta/);
+});
+
+test('el asistente incluye las ocho etapas y permite omitir los pasos opcionales', () => {
+  assert.ok(settings.includes("DE 8</div>"));
+  assert.match(settings, /if\(step<8\)/);
+  assert.match(settings, /step===7/);
+  assert.match(settings, /step===8/);
+});
+
+test('las plantillas del asistente coinciden con el Anexo A y comienzan sin marcar', () => {
+  for (const name of ['Almuerzo en el trabajo','Segundo ticket de almuerzo','Paquete de datos','Gimnasio','Maní']) {
+    assert.ok(settings.includes(name), 'Falta la plantilla '+name);
+  }
+  assert.ok(settings.includes("value=\"'+t.amount+'\" required"));
+  assert.ok(settings.includes("name=\"template\" value=\"'+t.key+'\""));
+  assert.ok(settings.includes("name=\"date_'+t.key+'\" type=\"date\""));
+  assert.match(settings, /frequency:'cada_n_dias'.*nDays:15/);
+});
+
+test('el gasto esencial mensual muestra primero su estimación calculada', () => {
+  assert.match(settings, /FinanzasStageDEngine\.monthlyEstimate/);
+  assert.match(settings, /Gasto esencial mensual calculado a partir de recurrentes esenciales activos/);
+});
+
+test('el paso de deudas registra el saldo pendiente actual sin inventar pagos', () => {
+  assert.match(settings, /Saldo pendiente declarado durante el asistente; sin pagos históricos/);
+  assert.match(settings, /FinanzasStageDDebtEngine\.saveDebt/);
+  assert.match(settings, /importe_original_minor:amount/);
+});
+
+test('el paso de reservas registra aportaciones iniciales y limita el dinero operativo', () => {
+  assert.match(settings, /amount>balances\.dinero_operativo_CUP/);
+  assert.match(settings, /tipo:'aportacion'/);
+  assert.match(settings, /Aportación inicial declarada durante el asistente/);
+  assert.match(settings, /fecha_inicio_real:isFreshInstallation\(\)\?today\(\)/);
+});
+
+test('la bienvenida distingue instalación nueva, migración y restablecimiento', () => {
+  assert.match(settings, /Bienvenida: migración conservada/);
+  assert.match(settings, /Comienzas desde cero/);
+  assert.match(settings, /gWizardImportBackup/);
+  assert.match(settings, /root\.goto\?\.\('ajustes'\)/);
+});
+
+test('el asistente permite registrar más de una deuda y más de una reserva', () => {
+  assert.match(settings, /id="gWizardAddDebt"/);
+  assert.match(settings, /id="gWizardAddReserve"/);
+  assert.match(settings, /Guardar deuda y añadir otra/);
+  assert.match(settings, /Guardar reserva y añadir otra/);
+});
+
+test('las plantillas que ya se añadieron no vuelven a ofrecerse', () => {
+  assert.match(settings, /ACCOUNT_TEMPLATES\.filter\(t=>!\(data\.cuentas\|\|\[\]\)\.some\(a=>a\.estado!=='archivada'&&a\.origen_plantilla_asistente===t\.key\)\)/);
+  assert.match(settings, /origen_plantilla_asistente:dlg\.dataset\.templateKey\|\|null/);
+  assert.match(settings, /dlg\.dataset\.templateKey=template\?\.key\|\|''/);
+});
+
+test('el módulo del asistente mantiene sintaxis JavaScript válida', () => {
+  assert.doesNotThrow(() => new vm.Script(settings));
+});
+
+test('la versión visible coincide con la versión del paquete y la caché se invalida', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(index.includes('v' + pkg.version));
+  assert.match(sw, /finanzas-pwa-v69/);
+});
+
+test('alpha77 sincroniza nombre, caché y versionCode Android', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'android-apk.yml'), 'utf8');
+  assert.equal(pkg.version, '0.2.0-alpha.77');
+  assert.match(sw, /finanzas-pwa-v69/);
+  assert.match(workflow, /previous_version_code = 84/);
+  assert.match(workflow, /version_code = 85/);
+});
+
+test('la barra de progreso alcanza el 100 % en el octavo paso', () => {
+  assert.match(settings, /Math\.round\(\(step-1\)\/7\*100\)/);
+});
+
+test('el saldo inicial vacío no se interpreta silenciosamente como cero', () => {
+  assert.ok(settings.includes("const rawAmount=f.elements['opening_'+account.id]?.value"));
+  assert.ok(settings.includes("if(rawAmount==null||String(rawAmount).trim()==='')"));
+  assert.match(settings, /escribe 0 si no tienes dinero en esa cuenta/);
+});
+
+test('la versión de los metadatos coincide con el paquete instalado', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  const layer = fs.readFileSync(path.join(__dirname, '..', 'data-layer.js'), 'utf8');
+  assert.ok(layer.includes("const APP_VERSION = '" + pkg.version + "';"));
+});
+
+
+test('el paso de reservas usa el tipo seleccionado al crear asignaciones', () => {
+  assert.equal((settings.match(/moneda:currency,tipo:type,estado:'activa'/g) || []).length, 2);
+  assert.doesNotMatch(settings, /moneda:currency,tipo,estado:'activa'/);
+});
