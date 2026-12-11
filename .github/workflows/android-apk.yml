@@ -1,5 +1,5 @@
 name: Build Android APK
-# Alpha.35: incluye mejoras de tema, asistente de cuentas/saldos iniciales y recurrentes.
+# Alpha.64: corrige el guardado de cuentas y conserva el editor para cuentas activas y archivadas.
 
 on:
   workflow_dispatch:
