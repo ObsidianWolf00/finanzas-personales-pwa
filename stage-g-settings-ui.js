@@ -135,7 +135,7 @@ function categoryId(name){
 function renderWizard(){
  const host=$('stageGOnboarding');if(!host||!data)return;
  const current=root.FinanzasStageCEngine.currentPeriod(data);
- const progress=Math.round((step-1)/8*100);
+ const progress=Math.round((step-1)/7*100);
  let body='';
  if(step===1){
   const accounts=data.cuentas.filter(a=>a.estado==='activa');
