@@ -161,7 +161,8 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
     constructor() {}
     get(name) { return elements[name]?.value ?? null; }
   }
-  const context = { window: root, document, console, structuredClone, FormData: TestFormData, crypto: { randomUUID: () => 'test-uuid' } };
+  let uuidCounter = 0;
+  const context = { window: root, document, console, structuredClone, FormData: TestFormData, crypto: { randomUUID: () => 'test-uuid-' + (++uuidCounter) } };
   vm.runInNewContext(source, context, { filename: 'stage-g-settings-ui.js' });
   root.startStageGAssistant();
   return { root, stored: () => stored, next: () => node('gWizardNext'), exit: () => node('gWizardExit'), error: () => node('gWizardError'), essential: () => essentialInput, click: id => node(id).listeners.click?.(), host };
