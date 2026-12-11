@@ -17,7 +17,7 @@ test('Recurrentes tiene un único contenedor dentro de Plan y no conserva la vis
 test('el botón flotante Registrar aparece solo en las vistas que admiten movimientos', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   assert.match(app, /\$\('quickAdd'\)\.classList\.toggle\('hidden',!\['inicio','movimientos','plan'\]\.includes\(view\)\)/);
-  assert.match(app, /\$\('quickAdd'\)\.onclick=openRegisterSheet/);
+  assert.match(app, /\$\('quickAdd'\)\.onclick=\(\)=>\{if\(window\.openRegisterSheet\)window\.openRegisterSheet\(\);else openMovement\(\);\}/);
   assert.match(index, /id="quickAdd" class="fab" aria-label="Añadir movimiento"/);
 });
 
