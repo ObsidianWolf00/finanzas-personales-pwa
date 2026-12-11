@@ -233,8 +233,8 @@ jobs:
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
           # Android exige un versionCode superior al de cualquier APK instalada.
-          # La APK alpha.60 utiliza versionCode 68; esta compilación pasa a 69.
-          previous_version_code = 68
+          # La APK alpha.61 utiliza versionCode 69; esta compilación pasa a 70.
+          previous_version_code = 70
           version_code = 69
           if version_code <= previous_version_code:
               raise SystemExit(
