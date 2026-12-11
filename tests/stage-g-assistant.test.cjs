@@ -5,6 +5,7 @@ const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'stage-g-settings-ui.js'), 'utf8');
 const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
 
 test('el asistente no ofrece una opción para repetir la configuración', () => {
   assert.doesNotMatch(source, /gRepeatAssistant|Repetir asistente/);
