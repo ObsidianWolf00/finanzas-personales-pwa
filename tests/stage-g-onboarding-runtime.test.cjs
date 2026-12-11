@@ -477,14 +477,14 @@ test('las cinco plantillas Anexo A se guardan con importes, frecuencias y catego
   assert.deepEqual(
     ['work-lunch', 'second-lunch', 'mobile-data', 'gym', 'peanuts'].map(key => [
       byKey[key].importe_minor, byKey[key].frecuencia, byKey[key].naturaleza,
-      byKey[key].categoria_id, byKey[key].estado
+      byKey[key].categoria_id, byKey[key].estado, byKey[key].proxima_fecha
     ]),
     [
-      [2000, 'laboral', 'esencial', 'cat-food', 'activo'],
-      [2000, 'laboral', 'discrecional', 'cat-food', 'previsto'],
-      [32400, 'cada_n_dias', 'importante', 'cat-comms', 'activo'],
-      [200000, 'mensual', 'importante', 'cat-health', 'previsto'],
-      [23000, 'laboral', 'discrecional', 'cat-food', 'previsto']
+      [2000, 'laboral', 'esencial', 'cat-food', 'activo', '2026-12-01'],
+      [2000, 'laboral', 'discrecional', 'cat-food', 'previsto', '2026-12-01'],
+      [32400, 'cada_n_dias', 'importante', 'cat-comms', 'activo', '2026-12-01'],
+      [200000, 'mensual', 'importante', 'cat-health', 'previsto', '2026-12-01'],
+      [23000, 'laboral', 'discrecional', 'cat-food', 'previsto', '2026-12-01']
     ]
   );
   assert.equal(byKey['mobile-data'].n_dias, 15);
