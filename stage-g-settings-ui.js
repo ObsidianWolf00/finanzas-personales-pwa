@@ -299,7 +299,7 @@ function advanceWizard(host){
    }
   }else if(step===8){
    const name=String(f.elements.reserve_name.value||'').trim(),amountText=String(f.elements.reserve_amount.value||'').trim(),amount=amountText===''?0:wizardMinorAmount(amountText,'El saldo reservado',{allowZero:true}),type=f.elements.reserve_type.value,currency=f.elements.reserve_currency.value,targetText=String(f.elements.reserve_target.value||'').trim(),target=type==='objetivo'&&targetText!==''?wizardMinorAmount(targetText,'La meta del objetivo',{allowZero:true}):0;
-   if(name||amountText){
+   if(name||amountText||targetText){
     if(!name||!Number.isSafeInteger(amount)||amount<0)throw new Error('Completa el nombre y un saldo reservado válido.');
     if(currency!=='CUP'&&amount>0)throw new Error('Las reservas EUR/USD deben permanecer en sus cuentas; no registres una aportación duplicada.');
     if(type==='objetivo'&&(!Number.isSafeInteger(target)||target<0))throw new Error('Introduce una meta válida para el objetivo.');
