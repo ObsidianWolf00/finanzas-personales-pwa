@@ -14,6 +14,13 @@ test('Recurrentes tiene un único contenedor dentro de Plan y no conserva la vis
   assert.match(app, /if\(view==='recurrentes'\)\{view='plan';window\.showPlanTab\?\.\('recurrentes'\)\}/);
 });
 
+test('el botón flotante Registrar aparece solo en las vistas que admiten movimientos', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /\$\('quickAdd'\)\.classList\.toggle\('hidden',!\['inicio','movimientos','plan'\]\.includes\(view\)\)/);
+  assert.match(app, /\$\('quickAdd'\)\.onclick=openRegisterSheet/);
+  assert.match(index, /id="quickAdd" class="fab" aria-label="Añadir movimiento"/);
+});
+
 test('Inicio presenta el resumen CUP y separa las divisas', () => {
   assert.match(home, /Tu dinero en CUP/);
   assert.match(home, /Operativo/);
