@@ -21,3 +21,7 @@ test('al editar una cuenta sin movimientos se guarda la moneda seleccionada',()=
  assert.match(ui,/form\.elements\.currency\.disabled=!!hasMovements/);
  assert.match(ui,/if\(current&&hasMovements&&currency!==current\.moneda\)/);
 });
+
+test('crear cuentas no depende de crypto.randomUUID disponible en WebView',()=>{
+ assert.match(ui,/const uuid = \(\) => window\.crypto\?\.randomUUID\?\.\(\) \|\| 'v2-'/);
+});
