@@ -332,3 +332,32 @@ test('una importación inválida no crea snapshots ni modifica el estado actual'
   assert.equal(storage.listSnapshots().length,0);
   delete global.localStorage;
 });
+
+
+test('restablecer reinicia el asistente sin perder el progreso anterior recuperable', () => {
+  const local=installMemoryStorage();
+  const state=storage.baseState('2026-12-01');
+  state.cuentas.push({
+    id:'cash-before-reset',nombre:'Efectivo',moneda:'CUP',tipo:'efectivo',
+    operativa:true,saldo_inicial_minor:87500,fecha_saldo_inicial:'2026-12-01',estado:'activa'
+  });
+  state.metadatos.asistente_primer_uso={
+    paso:6,completado:false,iniciado:true,actualizado_en:'2026-12-05T12:00:00.000Z'
+  };
+  storage.saveState(state);
+
+  const fresh=storage.resetToInitial('2026-12-11');
+  assert.equal(fresh.cuentas.length,0);
+  assert.deepEqual(fresh.metadatos.asistente_primer_uso,{
+    paso:1,completado:false,iniciado:false,actualizado_en:fresh.metadatos.asistente_primer_uso.actualizado_en
+  });
+  assert.equal(storage.listSnapshots()[0].motivo,'Antes de restablecer todos los datos');
+  assert.equal(storage.readCurrent().metadatos.asistente_primer_uso.paso,1);
+
+  const restored=storage.restoreSnapshot(0);
+  assert.equal(restored.cuentas[0].saldo_inicial_minor,87500);
+  assert.equal(restored.metadatos.asistente_primer_uso.paso,6);
+  assert.equal(restored.metadatos.asistente_primer_uso.completado,false);
+  assert.ok(restored.metadatos.recuperado_de_snapshot);
+  delete global.localStorage;
+});
