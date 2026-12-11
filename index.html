@@ -187,9 +187,8 @@
         <label>Moneda<select id="goalCurrency"><option value="CUP">CUP</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label>
       </div>
       <label>Fecha objetivo (opcional)<input id="goalDate" type="date"></label>
-      <label id="goalFundingWrap" class="hidden">Apartar mensualmente para comprar divisa (CUP)<input id="goalFundingAmount" type="number" min="0" step="0.01" placeholder="Ej. 500"></label>
       <label>Prioridad<select id="goalPriority"><option value="alta">Alta</option><option value="media" selected>Media</option><option value="baja">Baja</option></select></label>
-      <p class="muted">El dinero ahorrado se registra mediante aportaciones reales desde la sección Dinero. Crear o editar un objetivo no modifica ningún saldo.</p>
+      <p class="muted">Si la meta está en EUR o USD, el planificador propondrá una partida en CUP para comprar divisas. Crear o editar un objetivo no modifica ningún saldo.</p>
       <p id="goalError" class="error" role="alert"></p>
       <div class="dialog-actions"><button type="button" class="button button-outline" data-close="goalDialog">Cancelar</button><button id="goalSaveButton" type="submit" class="button button-primary">Crear objetivo</button></div>
     </form>
