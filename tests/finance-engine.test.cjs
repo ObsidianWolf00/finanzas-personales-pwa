@@ -305,3 +305,17 @@ test('anular y editar movimientos migrados conserva el nuevo estado y el histori
   assert.equal(persisted.movimientos.find(m=>m.id==='legacy-income').descripcion,'Ingreso corregido');
   assert.equal(persisted.movimientos.find(m=>m.id==='legacy-income').historial_cambios.length,1);
 });
+
+test('las cuentas operativas y de reserva se clasifican por separado en CUP, EUR y USD',()=>{
+  const state=fixture();
+  state.cuentas.push(
+    {id:'account-cup-reserve',nombre:'Reserva CUP',moneda:'CUP',tipo:'efectivo',operativa:false,saldo_inicial_minor:7000,fecha_saldo_inicial:'2026-12-01',estado:'activa'},
+    {id:'account-eur-operational',nombre:'EUR operativo',moneda:'EUR',tipo:'efectivo',operativa:true,saldo_inicial_minor:5000,fecha_saldo_inicial:'2026-12-01',estado:'activa'},
+    {id:'account-usd-operational',nombre:'USD operativo',moneda:'USD',tipo:'banco',operativa:true,saldo_inicial_minor:6000,fecha_saldo_inicial:'2026-12-01',estado:'activa'}
+  );
+  const b=engine.calculateBalances(state);
+  assert.equal(b.dinero_operativo_CUP,150000);
+  assert.deepEqual(b.dinero_operativo_por_moneda,{CUP:150000,EUR:5000,USD:6000});
+  assert.deepEqual(b.reservado_por_moneda,{CUP:7000,EUR:10000,USD:20000});
+  assert.deepEqual(b.por_cuenta_y_moneda,{CUP:157000,EUR:15000,USD:26000});
+});
