@@ -221,6 +221,17 @@ test('los objetivos EUR/USD participan en el reparto mediante una partida mensua
  assert.equal(s.movimientos.length,0);
 });
 
+test('el saldo CUP apartado no se contabiliza como progreso del objetivo USD',()=>{
+ let s=fixture({cash:100000});
+ s.asignaciones.push({id:'goal-usd',nombre:'Meta USD',moneda:'USD',tipo:'objetivo',estado:'activa',meta_minor:50000,prioridad:'alta',financiacion_mensual_cup_minor:50000});
+ s.asignaciones.push({id:'goal-usd-funding',nombre:'Compra de divisa · Meta USD',moneda:'CUP',tipo:'financiacion_objetivo_divisa',objetivo_divisa_id:'goal-usd',estado:'activa',meta_minor:0});
+ s=finance.appendMovement(s,{id:'funding-cup',tipo:'aportacion',fecha:'2026-12-01',importe_minor:12000,moneda:'CUP',descripcion:'Apartado para compra de divisa',asignacion_id:'goal-usd-funding',estado:'vigente'});
+ const balances=finance.calculateBalances(s);
+ assert.equal(balances.asignaciones['goal-usd-funding'],12000);
+ assert.equal(balances.asignaciones['goal-usd']||0,0);
+ assert.equal(balances.dinero_operativo_CUP,88000);
+});
+
 test('un objetivo extranjero sin financiación mensual CUP configurada no genera una aportación inventada',()=>{
  let s=fixture({cash:100000});
  s.asignaciones.push({id:'goal-eur',nombre:'Meta EUR',moneda:'EUR',tipo:'objetivo',estado:'activa',meta_minor:10000,prioridad:'media'});
