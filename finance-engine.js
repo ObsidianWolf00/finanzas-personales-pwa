@@ -256,7 +256,6 @@
       const paid = debtPayments[debt.id] || 0;
       debtByCurrency[debt.moneda] += Math.max(0, (debt.importe_original_minor || 0) - paid);
     }
-    const operationalTotal = operationalCUP.reduce((sum, id) => sum + (accounts[id] || 0), 0);
     const netWorth = {};
     for (const currency of CURRENCIES) {
       netWorth[currency] = accountTotals[currency] + receivableByCurrency[currency] - debtByCurrency[currency];
