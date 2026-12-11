@@ -466,6 +466,7 @@ test('las cinco plantillas Anexo A se guardan con importes, frecuencias y catego
     selectedTemplates: ['work-lunch', 'second-lunch', 'mobile-data', 'gym', 'peanuts']
   });
   h.root.FinanzasStageDEngine = require('../stage-d-engine.js');
+  assert.deepEqual(h.host.querySelectorAll('input[name="template"]:checked').map(x => x.value), ['work-lunch', 'second-lunch', 'mobile-data', 'gym', 'peanuts']);
   h.next().onclick();
 
   const recurring = h.stored().recurrentes;
