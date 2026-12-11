@@ -247,7 +247,9 @@ function advanceWizard(host){
   }else if(step===2&&isFreshInstallation()){
    const updates={};
    for(const account of data.cuentas.filter(a=>a.estado==='activa')){
-    const amount=Number(f.elements['opening_'+account.id]?.value);
+    const rawAmount=f.elements['opening_'+account.id]?.value;
+    if(rawAmount==null||String(rawAmount).trim()==='')throw new Error('Introduce el saldo inicial de «'+account.nombre+'» o escribe 0 si no tienes dinero en esa cuenta.');
+    const amount=Number(rawAmount);
     if(!Number.isFinite(amount)||amount<0)throw new Error('Introduce un saldo inicial válido para «'+account.nombre+'».');
     updates[account.id]=Math.round(amount*100);
    }
