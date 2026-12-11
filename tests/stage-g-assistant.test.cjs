@@ -20,7 +20,7 @@ test('el asistente conserva el paso y puede reanudarse desde Inicio', () => {
 });
 
 test('una migración nunca se trata como instalación nueva por carecer de movimientos', () => {
-  assert.match(source, /!data\.metadatos\?\.migrado_desde&&\(data\.movimientos\|\|\[\]\)\.length===0/);
+  assert.match(source, /!data\.metadatos\?\.migrado_desde&&!data\.metadatos\?\.fecha_inicio_real&&\(data\.movimientos\|\|\[\]\)\.length===0&&\(data\.periodos\|\|\[\]\)\.length===0&&\(data\.cuentas\|\|\[\]\)\.every\(account=>Number\(account\.saldo_inicial_minor\|\|0\)===0\)/);
   assert.match(source, /Boolean\(data\.metadatos\?\.migrado_desde\)/);
   assert.doesNotMatch(source, /Conciliar saldos/);
 });
