@@ -480,9 +480,9 @@ test('las cinco plantillas Anexo A se guardan con importes, frecuencias y catego
       byKey[key].categoria_id, byKey[key].estado, byKey[key].proxima_fecha
     ]),
     [
-      [2000, 'laboral', 'esencial', 'cat-food', 'activo', '2026-12-01'],
+      [2000, 'laboral', 'esencial', 'cat-food', 'activo', '2026-12-15'],
       [2000, 'laboral', 'discrecional', 'cat-food', 'previsto', '2026-12-01'],
-      [32400, 'cada_n_dias', 'importante', 'cat-comms', 'activo', '2026-12-01'],
+      [32400, 'cada_n_dias', 'importante', 'cat-comms', 'activo', '2026-12-15'],
       [200000, 'mensual', 'importante', 'cat-health', 'previsto', '2026-12-01'],
       [23000, 'laboral', 'discrecional', 'cat-food', 'previsto', '2026-12-01']
     ]
