@@ -56,7 +56,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
   Object.assign(elements, {
     debt_name: { value: options.debtName || '' },
     debt_amount: { value: options.debtAmount || '' },
-    debt_type: { value: 'personal' },
+    debt_type: { value: options.debtType || 'deuda_real' },
     debt_currency: { value: 'CUP' },
     debt_priority: { value: 'media' },
     reserve_name: { value: options.reserveName || '' },
@@ -492,6 +492,54 @@ test('el recorrido integrado simulado completa los ocho pasos sin duplicar datos
   assert.ok(finalState.metadatos.fecha_inicio_real);
 });
 
+
+test('el recorrido de ocho pasos integra los motores financieros reales', () => {
+  const h = createAssistantHarness('125', 1, {
+    selectedOperationalIds: ['cash-1'],
+    selectedWorkdays: ['1', '2', '3', '4', '5'],
+    selectedTemplates: ['work-lunch'],
+    templateAmount: 20,
+    debtName: 'Préstamo familiar',
+    debtAmount: '15.50',
+    reserveName: 'Fondo de emergencia',
+    reserveAmount: '25',
+    operationalBalance: 12500,
+    payDate: '2026-12-01',
+    payMonth: '2026-12'
+  });
+
+  h.root.FinanzasEngineV2 = require('../finance-engine.js');
+  h.root.FinanzasStageCEngine = require('../stage-c-engine.js');
+  h.root.FinanzasStageDEngine = require('../stage-d-engine.js');
+  h.root.FinanzasStageDDebtEngine = require('../stage-d-debt-engine.js');
+
+  for (const expected of [2, 3, 4, 5, 6, 7, 8]) {
+    h.next().onclick();
+    assert.equal(h.error().textContent, '', h.error().textContent);
+    assert.equal(h.stored().metadatos.asistente_primer_uso.paso, expected);
+  }
+  h.next().onclick();
+
+  const state = h.stored();
+  const balances = h.root.FinanzasEngineV2.calculateBalances(state);
+  assert.equal(h.error().textContent, '');
+  assert.equal(state.metadatos.asistente_primer_uso.completado, true);
+  assert.equal(state.periodos.length, 1);
+  assert.equal(state.periodos[0].origen, 'inicio_confirmado');
+  assert.equal(state.recurrentes.length, 1);
+  assert.equal(state.recurrentes[0].frecuencia, 'laboral');
+  assert.equal(state.deudas.length, 1);
+  assert.equal(state.deudas[0].tipo, 'deuda_real');
+  assert.equal(state.asignaciones.length, 1);
+  assert.equal(state.movimientos.length, 1);
+  assert.equal(state.movimientos[0].tipo, 'aportacion');
+  assert.equal(state.movimientos[0].importe_minor, 2500);
+  assert.equal(balances.cuentas['cash-1'], 12500);
+  assert.equal(balances.asignaciones[state.asignaciones[0].id], 2500);
+  assert.equal(balances.dinero_operativo_CUP, 10000);
+  assert.equal(balances.patrimonio_neto.CUP, 12500);
+  assert.equal(state.movimientos.some(m => m.tipo === 'ingreso'), false);
+});
 
 test('al importar o recuperar datos, el asistente sincroniza el paso guardado y respeta su finalización', () => {
   const h = createAssistantHarness('', 2);
