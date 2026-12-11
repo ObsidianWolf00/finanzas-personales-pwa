@@ -27,7 +27,7 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
   assert.match(index, /v0\.2\.0-alpha\.71/);
 });
 
-test('alpha71 incrementa versionCode Android respecto a alpha70', () => {
-  assert.match(workflow, /^\s*previous_version_code = 78$/m);
+test('alpha72 incrementa versionCode Android respecto a alpha71', () => {
+  assert.match(workflow, /^\s*previous_version_code = 80$/m);
   assert.match(workflow, /^\s*version_code = 79$/m);
 });
