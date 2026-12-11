@@ -138,7 +138,7 @@
     const month=details.mes_cobro;
     if(!Number.isSafeInteger(details.importe_minor)||details.importe_minor<=0)throw new Error('El cobro debe ser un importe positivo en unidades menores.');
     const account=(state.cuentas||[]).find(a=>a.id===details.cuenta_id&&a.estado!=='archivada');
-    if(!account||account.estado!=='activa'||account.moneda!=='CUP')throw new Error('El cobro principal debe registrarse en una cuenta activa en CUP.');
+    if(!account||account.estado==='archivada'||account.moneda!=='CUP')throw new Error('El cobro principal debe registrarse en una cuenta activa en CUP.');
     if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month||'')))throw new Error('Confirma el mes al que corresponde este cobro.');
     if((state.movimientos||[]).some(m=>m.tipo==='ingreso'&&m.es_cobro_principal&&m.estado!=='anulado'&&m.fecha===date))throw new Error('Ya existe un cobro principal vigente en esa fecha.');
     const current=currentPeriod(state);
