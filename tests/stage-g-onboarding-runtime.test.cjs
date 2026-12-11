@@ -37,7 +37,7 @@ function createAssistantHarness(openingValue) {
   };
 
   const elements = {
-    opening_cash_1: { value: openingValue },
+    'opening_cash-1': { value: openingValue },
   };
   const form = { elements };
   const nodes = new Map();
