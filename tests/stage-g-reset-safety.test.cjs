@@ -24,4 +24,4 @@ test('el almacenamiento crea una copia interna antes de restablecer', () => {
   assert.match(reset, /writeAtomic\(initial\)/);
 });
 
-// Regresión para alpha66: el restablecimiento requiere respaldo externo y confirmación explícita.
+// Regresión alpha66: copia externa confirmada y confirmación escrita antes del borrado.
