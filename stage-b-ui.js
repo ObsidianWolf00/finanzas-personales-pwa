@@ -700,7 +700,7 @@
                 const hasMovements=current&&(data.movimientos.some(m=>m.cuenta_id===id||m.cuenta_origen_id===id||m.cuenta_destino_id===id)||(current.historial_conciliaciones||[]).length>0);
                 if(current&&hasMovements&&currency!==current.moneda){error.textContent='No puedes cambiar la moneda de una cuenta que ya tiene movimientos.';return}
                 const now=new Date().toISOString();
-                const nextAccount=current?{...current,nombre,moneda:current.moneda,tipo:type,operativa:operational,...(!hasMovements?{saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate}:{}),actualizado_en:now}:{id:uuid(),nombre,moneda:currency,tipo:type,operativa:operational,saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate,estado:'activa',creado_en:now,actualizado_en:now};
+                const nextAccount=current?{...current,nombre:name,moneda:current.moneda,tipo:type,operativa:operational,...(!hasMovements?{saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate}:{}),actualizado_en:now}:{id:uuid(),nombre:name,moneda:currency,tipo:type,operativa:operational,saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate,estado:'activa',creado_en:now,actualizado_en:now};
                 const next={...data,cuentas:current?data.cuentas.map(a=>a.id===id?nextAccount:a):[...data.cuentas,nextAccount]};
                 try{data=next;persist();dlg.close();if(window.showToast)window.showToast(current?'Cuenta actualizada.':'Cuenta creada.')}
                 catch(e){error.textContent=e.message}
@@ -715,6 +715,7 @@
     }
     data=window.FinanzasStorageV2.readCurrent();
     const form=$('v2AccountForm'),current=account?data.cuentas.find(a=>a.id===account.id):null;
+    $('v2AccountFormError').textContent='';
     form.dataset.accountId=current?.id||'';
     form.elements.name.value=current?.nombre||'';
     form.elements.currency.value=current?.moneda||'CUP';
