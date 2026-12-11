@@ -493,6 +493,37 @@ test('el recorrido integrado simulado completa los ocho pasos sin duplicar datos
 });
 
 
+test('el asistente conserva saldos y permite cuentas EUR/USD operativas con el motor real', () => {
+  const accounts = [
+    { id: 'cash-1', nombre: 'Efectivo CUP', moneda: 'CUP', estado: 'activa', operativa: true, saldo_inicial_minor: 12500 },
+    { id: 'eur-1', nombre: 'Efectivo EUR', moneda: 'EUR', estado: 'activa', operativa: false, saldo_inicial_minor: 3500 },
+    { id: 'usd-1', nombre: 'Efectivo USD', moneda: 'USD', estado: 'activa', operativa: false, saldo_inicial_minor: 4200 }
+  ];
+  const h = createAssistantHarness('', 1, {
+    accounts,
+    selectedOperationalIds: ['cash-1', 'eur-1', 'usd-1']
+  });
+  h.root.FinanzasEngineV2 = require('../finance-engine.js');
+
+  h.next().onclick();
+  assert.equal(h.error().textContent, '');
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 2);
+  assert.deepEqual(
+    h.stored().cuentas.map(account => [account.id, account.operativa, account.saldo_inicial_minor]),
+    [['cash-1', true, 12500], ['eur-1', true, 3500], ['usd-1', true, 4200]]
+  );
+
+  h.next().onclick();
+  const balances = h.root.FinanzasEngineV2.calculateBalances(h.stored());
+  assert.equal(h.error().textContent, '');
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 3);
+  assert.equal(balances.por_cuenta_y_moneda.CUP, 12500);
+  assert.equal(balances.por_cuenta_y_moneda.EUR, 3500);
+  assert.equal(balances.por_cuenta_y_moneda.USD, 4200);
+  assert.equal(balances.dinero_operativo_CUP, 12500);
+  assert.equal(h.stored().movimientos.length, 0);
+});
+
 test('el recorrido de ocho pasos integra los motores financieros reales', () => {
   const h = createAssistantHarness('125', 1, {
     selectedOperationalIds: ['cash-1'],
