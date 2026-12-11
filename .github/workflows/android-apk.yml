@@ -234,8 +234,8 @@ jobs:
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
           # Android exige un versionCode superior al de cualquier APK instalada.
           # La APK alpha.66 utiliza versionCode 74; esta compilación pasa a 75.
-          previous_version_code = 75
-          version_code = 74
+          previous_version_code = 74
+          version_code = 75
           if version_code <= previous_version_code:
               raise SystemExit(
                   f"versionCode debe ser mayor que {previous_version_code}; "
