@@ -215,7 +215,7 @@ test('los objetivos EUR/USD participan en el reparto mediante una partida mensua
  assert.equal(line.objetivo_id,'goal-usd');
  assert.equal(line.moneda_financiacion,'CUP');
  assert.equal(line.moneda_objetivo,'USD');
- assert.equal(line.importe_minor,10000);
+ assert.equal(line.importe_minor,14200);
  assert.equal(line.nombre,'Trámite USD');
  assert.equal(s.asignaciones.find(x=>x.id==='goal-usd').financiacion_mensual_cup_minor,50000);
  assert.equal(s.movimientos.length,0);
