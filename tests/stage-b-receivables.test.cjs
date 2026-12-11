@@ -30,6 +30,19 @@ test('la sección Por cobrar es una pestaña propia de Dinero', () => {
   assert.match(stageB, /'por-cobrar'/);
 });
 
+test('las cuatro pestañas de Dinero alternan paneles y mantienen sincronizado el estado accesible', () => {
+  const start = stageB.indexOf('function showMoneyTab(tab)');
+  const end = stageB.indexOf('window.showMoneyTab=showMoneyTab;', start);
+  const handler = stageB.slice(start, end);
+  for (const tab of ['cuentas', 'por-cobrar', 'reservas', 'deudas']) {
+   assert.ok(handler.includes("'" + tab + "'"));
+  }
+  assert.match(handler, /panel\.classList\.toggle\('hidden',panel\.dataset\.moneyPanel!==selected\)/);
+  assert.match(handler, /button\.setAttribute\('aria-selected',String\(active\)\)/);
+  assert.match(handler, /if\(selected==='deudas'\)window\.refreshStageDDebt\?\.\(\)/);
+  assert.match(stageB, /button\.addEventListener\('click',\(\)=>showMoneyTab\(button\.dataset\.moneyTab\)\)/);
+});
+
 test('Por cobrar muestra adelantos, pendiente y el historial de recuperaciones', () => {
   assert.match(stageB, /function renderReceivables\(\)/);
   assert.match(stageB, /advanceOutstanding\(data,advance\.id\)/);
