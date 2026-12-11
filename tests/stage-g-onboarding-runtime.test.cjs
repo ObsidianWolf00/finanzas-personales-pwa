@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'stage-g-settings-ui.js'), 'utf8');
 
-function createAssistantHarness(openingValue) {
+function createAssistantHarness(openingValue, stepNo = 2) {
   let stored = {
     cuentas: [{
       id: 'cash-1', nombre: 'Efectivo', moneda: 'CUP', estado: 'activa',
@@ -32,13 +32,14 @@ function createAssistantHarness(openingValue) {
       ingreso_conservador_manual_minor: null
     },
     metadatos: {
-      asistente_primer_uso: { paso: 2, iniciado: true, completado: false }
+      asistente_primer_uso: { paso: stepNo, iniciado: true, completado: false }
     }
   };
 
   const elements = {
     'opening_cash-1': { value: openingValue },
   };
+  const essentialInput = { value: '0' };
   const form = { elements };
   const nodes = new Map();
   const node = id => {
@@ -49,6 +50,7 @@ function createAssistantHarness(openingValue) {
     innerHTML: '',
     querySelector(selector) {
       if (selector === 'form') return form;
+      if (selector === '[name="essential"]') return essentialInput;
       return null;
     },
     querySelectorAll() { return []; }
@@ -108,5 +110,22 @@ test('el paso de saldos acepta cero explícito y avanza sin crear movimientos', 
   assert.equal(h.error().textContent, '');
   assert.equal(h.stored().cuentas[0].saldo_inicial_minor, 0);
   assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 3);
+  assert.equal(h.stored().movimientos.length, 0);
+});
+
+
+test('el paso de días laborales no permite continuar sin seleccionar al menos uno', () => {
+  const h = createAssistantHarness('', 4);
+  h.next().onclick();
+  assert.match(h.error().textContent, /Selecciona al menos un día laboral/);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 4);
+});
+
+test('el paso de gasto esencial acepta cero explícito y lo guarda sin movimientos', () => {
+  const h = createAssistantHarness('', 6);
+  h.next().onclick();
+  assert.equal(h.error().textContent, '');
+  assert.equal(h.stored().config.gasto_esencial_mensual_manual_minor, 0);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 7);
   assert.equal(h.stored().movimientos.length, 0);
 });
