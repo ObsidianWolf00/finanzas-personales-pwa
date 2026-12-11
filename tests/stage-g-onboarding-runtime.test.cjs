@@ -52,6 +52,17 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
     'status_work-lunch': { value: options.templateStatus || 'activo' },
     'date_mobile-data': { value: options.templateDate || '2026-12-15' }
   };
+  for (const [key, amount, status, date] of [
+    ['work-lunch', options.templateAmounts?.['work-lunch'] ?? options.templateAmount ?? 20, options.templateStatuses?.['work-lunch'] ?? options.templateStatus ?? 'activo', options.templateDates?.['work-lunch'] ?? '2026-12-01'],
+    ['second-lunch', options.templateAmounts?.['second-lunch'] ?? 20, options.templateStatuses?.['second-lunch'] ?? 'previsto', options.templateDates?.['second-lunch'] ?? '2026-12-01'],
+    ['mobile-data', options.templateAmounts?.['mobile-data'] ?? 324, options.templateStatuses?.['mobile-data'] ?? 'activo', options.templateDates?.['mobile-data'] ?? '2026-12-15'],
+    ['gym', options.templateAmounts?.gym ?? 2000, options.templateStatuses?.gym ?? 'previsto', options.templateDates?.gym ?? '2026-12-01'],
+    ['peanuts', options.templateAmounts?.peanuts ?? 230, options.templateStatuses?.peanuts ?? 'previsto', options.templateDates?.peanuts ?? '2026-12-01']
+  ]) {
+    elements['amount_' + key] = { value: String(amount) };
+    elements['status_' + key] = { value: status };
+    elements['date_' + key] = { value: date };
+  }
   const essentialInput = { value: '0' };
   Object.assign(elements, {
     debt_name: { value: options.debtName || '' },
@@ -449,6 +460,34 @@ test('el paso de plantillas evita duplicar una plantilla ya registrada', () => {
   assert.equal(h.stored().recurrentes[0].id, 'existing-lunch');
 });
 
+
+test('las cinco plantillas Anexo A se guardan con importes, frecuencias y categorías reales', () => {
+  const h = createAssistantHarness('', 5, {
+    selectedTemplates: ['work-lunch', 'second-lunch', 'mobile-data', 'gym', 'peanuts']
+  });
+  h.root.FinanzasStageDEngine = require('../stage-d-engine.js');
+  h.next().onclick();
+
+  const recurring = h.stored().recurrentes;
+  assert.equal(h.error().textContent, '');
+  assert.equal(recurring.length, 5);
+  const byKey = Object.fromEntries(recurring.map(item => [item.origen_plantilla_asistente, item]));
+  assert.deepEqual(
+    ['work-lunch', 'second-lunch', 'mobile-data', 'gym', 'peanuts'].map(key => [
+      byKey[key].importe_minor, byKey[key].frecuencia, byKey[key].naturaleza,
+      byKey[key].categoria_id, byKey[key].estado
+    ]),
+    [
+      [2000, 'laboral', 'esencial', 'cat-food', 'activo'],
+      [2000, 'laboral', 'discrecional', 'cat-food', 'previsto'],
+      [32400, 'cada_n_dias', 'importante', 'cat-comms', 'activo'],
+      [200000, 'mensual', 'importante', 'cat-health', 'previsto'],
+      [23000, 'laboral', 'discrecional', 'cat-food', 'previsto']
+    ]
+  );
+  assert.equal(byKey['mobile-data'].n_dias, 15);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 6);
+});
 
 test('el recorrido integrado simulado completa los ocho pasos sin duplicar datos ni crear ingresos ficticios', () => {
   const h = createAssistantHarness('125', 1, {
