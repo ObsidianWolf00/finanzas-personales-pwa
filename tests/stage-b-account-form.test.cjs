@@ -28,3 +28,10 @@ test('las validaciones aceptan importes cero y fechas ISO válidas', () => {
   assert.match('2026-12-09', datePattern);
   assert.doesNotMatch('09/12/2026', datePattern);
 });
+
+test('Dinero muestra saldos operativos y reservados de EUR y USD por separado',()=>{
+  assert.match(source,/dinero_operativo_por_moneda\.EUR/);
+  assert.match(source,/dinero_operativo_por_moneda\.USD/);
+  assert.match(source,/\['Dinero operativo EUR'/);
+  assert.match(source,/\['Dinero operativo USD'/);
+});
