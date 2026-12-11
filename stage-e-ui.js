@@ -201,7 +201,7 @@ function renderDistribution(el,tabs){
  $('eAcceptProposal').onclick=acceptProposal;
  $('eRejectProposal').onclick=()=>recordDecision('rechazado',[]);
 }
-function labelFor(dest){return ({fondo_emergencia:'Fondo de emergencia',ahorro_largo_plazo:'Ahorro a largo plazo',ahorro_libre:'Ahorro libre',objetivo:'Objetivo',financiacion_objetivo_divisa:'Apartar CUP para comprar divisa',pago_deuda:'Pago de deuda',flexible:'Dinero flexible'})[dest]||dest}
+function labelFor(dest){return ({fondo_emergencia:'Fondo de emergencia',ahorro_largo_plazo:'Ahorro a largo plazo',ahorro_libre:'Ahorro libre',objetivo:'Objetivo',financiacion_objetivo_divisa:'Apartar CUP para objetivo en divisas',financiacion_deuda_divisa:'Apartar CUP para deuda en divisas',pago_deuda:'Pago de deuda',flexible:'Dinero flexible'})[dest]||dest}
 function persist(next){root.FinanzasStorageV2.saveState(next);data=root.FinanzasStorageV2.readCurrent();proposal=null;simulation=null;if(root.refreshStageB)root.refreshStageB();else refresh();root.refreshStageD?.();root.refreshStageDDebt?.();root.refreshStageGAlerts?.()}
 function recordDecision(decision,lines){
  const record={id:crypto.randomUUID(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision,lineas:lines,creado_en:new Date().toISOString()};
@@ -216,7 +216,7 @@ function acceptProposal(){
    if(!Number.isSafeInteger(value)||value<0||value>Math.floor(line.importe_minor/100))throw new Error('Revisa los importes de la propuesta.');
    return {...line,importe_minor:value*100};
   });
-  const contributionLines=selected.filter(x=>['fondo_emergencia','ahorro_largo_plazo','ahorro_libre','objetivo','financiacion_objetivo_divisa'].includes(x.destino)&&x.importe_minor>0);
+  const contributionLines=selected.filter(x=>['fondo_emergencia','ahorro_largo_plazo','ahorro_libre','objetivo','financiacion_objetivo_divisa','financiacion_deuda_divisa'].includes(x.destino)&&x.importe_minor>0);
   const contributionTotal=contributionLines.reduce((n,x)=>n+x.importe_minor,0);
   const debtTotal=selected.filter(x=>x.destino==='pago_deuda').reduce((n,x)=>n+x.importe_minor,0);
   if(contributionTotal+debtTotal>plan.dinero_flexible_minor)throw new Error('Las líneas de la propuesta superan el dinero flexible disponible.');
@@ -232,6 +232,12 @@ function acceptProposal(){
     if(!goal)throw new Error('El objetivo en divisas ya no está activo. Actualiza la propuesta.');
     let funding=next.asignaciones.find(a=>a.tipo==='financiacion_objetivo_divisa'&&a.objetivo_divisa_id===goal.id&&a.moneda==='CUP'&&!['cancelada','archivada'].includes(a.estado));
     if(!funding){const now=new Date().toISOString();funding={id:crypto.randomUUID(),nombre:'Compra de divisa · '+goal.nombre,moneda:'CUP',tipo:'financiacion_objetivo_divisa',objetivo_divisa_id:goal.id,estado:'activa',meta_minor:0,prioridad:goal.prioridad||'media',fecha_objetivo:goal.fecha_objetivo||null,creado_en:now,actualizado_en:now};next={...next,asignaciones:[...next.asignaciones,funding]};}
+    allocationId=funding.id;line.asignacion_id=allocationId;
+   }else if(line.destino==='financiacion_deuda_divisa'){
+    const debt=next.deudas.find(d=>d.id===line.deuda_id&&['EUR','USD'].includes(d.moneda)&&!['cancelada','saldada'].includes(d.estado));
+    if(!debt)throw new Error('La deuda en divisas ya no está pendiente. Actualiza la propuesta.');
+    let funding=next.asignaciones.find(a=>a.tipo==='financiacion_deuda_divisa'&&a.deuda_divisa_id===debt.id&&a.moneda==='CUP'&&!['cancelada','archivada'].includes(a.estado));
+    if(!funding){const now=new Date().toISOString();funding={id:crypto.randomUUID(),nombre:'Compra de divisa · Deuda '+debt.acreedor,moneda:'CUP',tipo:'financiacion_deuda_divisa',deuda_divisa_id:debt.id,estado:'activa',meta_minor:0,prioridad:debt.prioridad||'media',fecha_objetivo:debt.fecha_limite||debt.cuota_proxima_fecha||null,creado_en:now,actualizado_en:now};next={...next,asignaciones:[...next.asignaciones,funding]};}
     allocationId=funding.id;line.asignacion_id=allocationId;
    }
    const allocation=next.asignaciones.find(a=>a.id===allocationId);
