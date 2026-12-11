@@ -22,19 +22,21 @@ function advanceState() {
   };
 }
 
-test('la sección Por cobrar es una pestaña propia de Dinero', () => {
-  assert.match(index, /data-money-tab="por-cobrar"/);
-  assert.match(index, /data-money-panel="por-cobrar"/);
+test('Por cobrar está integrada en Cuentas y no es una pantalla o pestaña independiente', () => {
+  assert.doesNotMatch(index, /data-money-tab="por-cobrar"/);
+  assert.doesNotMatch(index, /data-money-panel="por-cobrar"/);
+  const accountsPanel = index.slice(index.indexOf('data-money-panel="cuentas"'), index.indexOf('data-money-panel="reservas"'));
+  assert.match(accountsPanel, /Dinero por recuperar/);
   assert.match(index, /v2ReceivableSummary/);
   assert.match(index, /v2ReceivableFilter/);
   assert.match(stageB, /'por-cobrar'/);
 });
 
-test('las cuatro pestañas de Dinero alternan paneles y mantienen sincronizado el estado accesible', () => {
+test('las tres pestañas de Dinero alternan paneles y mantienen sincronizado el estado accesible', () => {
   const start = stageB.indexOf('function showMoneyTab(tab)');
   const end = stageB.indexOf('window.showMoneyTab=showMoneyTab;', start);
   const handler = stageB.slice(start, end);
-  for (const tab of ['cuentas', 'por-cobrar', 'reservas', 'deudas']) {
+  for (const tab of ['cuentas', 'reservas', 'deudas']) {
    assert.ok(handler.includes("'" + tab + "'"));
   }
   assert.match(handler, /panel\.classList\.toggle\('hidden',panel\.dataset\.moneyPanel!==selected\)/);
