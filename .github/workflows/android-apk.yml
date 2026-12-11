@@ -1,5 +1,5 @@
 name: Build Android APK
-# Alpha.67: sincroniza versión visible y corrige identificación de versión; Android versionCode 75.
+# Alpha.68: valida explícitamente saldos iniciales; Android versionCode 76.
 
 on:
   workflow_dispatch:
@@ -233,9 +233,9 @@ jobs:
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
           # Android exige un versionCode superior al de cualquier APK instalada.
-          # La APK alpha.66 utiliza versionCode 74; esta compilación pasa a 75.
-          previous_version_code = 74
-          version_code = 75
+          # La APK alpha.67 utiliza versionCode 75; esta compilación pasa a 76.
+          previous_version_code = 75
+          version_code = 76
           if version_code <= previous_version_code:
               raise SystemExit(
                   f"versionCode debe ser mayor que {previous_version_code}; "
