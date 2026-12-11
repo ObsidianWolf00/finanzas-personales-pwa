@@ -102,3 +102,10 @@ test('las plantillas que ya se añadieron no vuelven a ofrecerse', () => {
 test('el módulo del asistente mantiene sintaxis JavaScript válida', () => {
   assert.doesNotThrow(() => new vm.Script(settings));
 });
+
+test('la versión visible coincide con la versión del paquete y la caché se invalida', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(index.includes('v' + pkg.version));
+  assert.match(sw, /finanzas-pwa-v59/);
+});
