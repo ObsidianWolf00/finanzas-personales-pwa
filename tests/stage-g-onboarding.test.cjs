@@ -94,7 +94,9 @@ test('el asistente permite registrar más de una deuda y más de una reserva', (
 });
 
 test('las plantillas que ya se añadieron no vuelven a ofrecerse', () => {
-  assert.match(settings, /ACCOUNT_TEMPLATES\.filter\(t=>!\(data\.cuentas\|\|\[\]\)\.some\(a=>a\.estado!=='archivada'&&a\.origen_plantilla_asistente===t\.key\)\)/);\n  assert.match(settings, /origen_plantilla_asistente:dlg\.dataset\.templateKey\|\|null/);\n  assert.match(settings, /dlg\.dataset\.templateKey=template\?\.key\|\|''/);
+  assert.match(settings, /ACCOUNT_TEMPLATES\.filter\(t=>!\(data\.cuentas\|\|\[\]\)\.some\(a=>a\.estado!=='archivada'&&a\.origen_plantilla_asistente===t\.key\)\)/);
+  assert.match(settings, /origen_plantilla_asistente:dlg\.dataset\.templateKey\|\|null/);
+  assert.match(settings, /dlg\.dataset\.templateKey=template\?\.key\|\|''/);
 });
 
 test('el módulo del asistente mantiene sintaxis JavaScript válida', () => {
