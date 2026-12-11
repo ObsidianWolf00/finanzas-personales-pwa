@@ -15,3 +15,9 @@ test('la edición conserva el identificador, el saldo inicial cuando hay histori
  assert.match(ui,/data\.cuentas\.map\(a=>a\.id===id\?nextAccount:a\)/);
  assert.match(ui,/Cuenta actualizada\./);
 });
+
+test('al editar una cuenta sin movimientos se guarda la moneda seleccionada',()=>{
+ assert.match(ui,/const nextAccount=current\?\{\.\.\.current,nombre:name,moneda:currency,tipo:type,operativa:operational/);
+ assert.match(ui,/form\.elements\.currency\.disabled=!!hasMovements/);
+ assert.match(ui,/if\(current&&hasMovements&&currency!==current\.moneda\)/);
+});
