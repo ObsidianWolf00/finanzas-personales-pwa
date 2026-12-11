@@ -267,13 +267,13 @@
       asignado_por_moneda: allocationTotals,
       reservado_por_moneda: {
         CUP: reserveAccountTotals.CUP + allocationTotals.CUP,
-        EUR: reserveAccountTotals.EUR,
-        USD: reserveAccountTotals.USD
+        EUR: reserveAccountTotals.EUR + allocationTotals.EUR,
+        USD: reserveAccountTotals.USD + allocationTotals.USD
       },
       dinero_operativo_por_moneda: {
         CUP: operationalByCurrency.CUP - allocationTotals.CUP,
-        EUR: operationalByCurrency.EUR,
-        USD: operationalByCurrency.USD
+        EUR: operationalByCurrency.EUR - allocationTotals.EUR,
+        USD: operationalByCurrency.USD - allocationTotals.USD
       },
       dinero_operativo_CUP: operationalByCurrency.CUP - allocationTotals.CUP,
       por_cobrar: receivableByCurrency,
