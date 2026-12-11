@@ -188,14 +188,16 @@ function buildDistributionPlan(state,plan){
  if(plan.estado==='deficit'||plan.modo==='prudente'||plan.dinero_flexible_minor<1000)return {disponible:false,motivo:plan.estado==='deficit'?'Existe un déficit.':plan.modo==='prudente'?'No se recomienda repartir durante el modo prudente.':'El dinero flexible es inferior a 10 CUP.',flexible_minor:Math.max(0,plan.dinero_flexible_minor||0),lineas:[]};
  const balances=plan.balances||root.FinanzasEngineV2.calculateBalances(state),fund=plan.fondo_emergencia||emergencyFund(state,balances);
  const debtList=(state.deudas||[]).map(d=>root.FinanzasStageDDebtEngine.deriveDebt(state,d,plan.fecha_hoy,plan.horizonte)).filter(d=>d.moneda==='CUP'&&d.tipo!=='compromiso_condicionado'&&['pendiente','parcial'].includes(d.estado_derivado)&&!d.urgente&&d.saldo_pendiente_minor>0).map(d=>({id:d.id,nombre:d.acreedor,prioridad:d.prioridad,fecha_limite:d.fecha_limite,saldo_pendiente_minor:d.saldo_pendiente_minor,necesidad_minor:d.saldo_pendiente_minor}));
- const objectives=(state.asignaciones||[]).filter(a=>a.moneda==='CUP'&&a.tipo==='objetivo'&&a.estado==='activa'&&a.meta_minor>0).map(a=>({id:a.id,nombre:a.nombre,prioridad:a.prioridad||'media',fecha_objetivo:a.fecha_objetivo,saldo_pendiente_minor:Math.max(0,a.meta_minor-(balances.asignaciones[a.id]||0)),necesidad_minor:Math.max(0,a.meta_minor-(balances.asignaciones[a.id]||0))})).filter(x=>x.necesidad_minor>0);
+ const objectives=(state.asignaciones||[]).filter(a=>a.moneda==='CUP'&&a.tipo==='objetivo'&&a.estado==='activa'&&a.meta_minor>0).map(a=>({id:a.id,nombre:a.nombre,prioridad:a.prioridad||'media',fecha_objetivo:a.fecha_objetivo,saldo_pendiente_minor:Math.max(0,a.meta_minor-(balances.asignaciones[a.id]||0)),necesidad_minor:Math.max(0,a.meta_minor-(balances.asignaciones[a.id]||0)),destino:'objetivo'})).filter(x=>x.necesidad_minor>0);
+ const foreignObjectives=(state.asignaciones||[]).filter(a=>['EUR','USD'].includes(a.moneda)&&a.tipo==='objetivo'&&a.estado==='activa'&&Number.isSafeInteger(a.financiacion_mensual_cup_minor)&&a.financiacion_mensual_cup_minor>0).map(a=>{const funding=state.asignaciones.find(x=>x.tipo==='financiacion_objetivo_divisa'&&x.objetivo_divisa_id===a.id&&x.moneda==='CUP'&&!['cancelada','archivada'].includes(x.estado));return {id:a.id,objetivo_id:a.id,asignacion_id:funding?.id||null,nombre:a.nombre,prioridad:a.prioridad||'media',fecha_objetivo:a.fecha_objetivo,necesidad_minor:a.financiacion_mensual_cup_minor,destino:'financiacion_objetivo_divisa',moneda_financiacion:'CUP',moneda_objetivo:a.moneda};});
+ const objectiveDestinations=[...objectives,...foreignObjectives];
  const cfg=state.config?.pesos_reparto||{},weights={flexible:Math.max(0,Number(cfg.flexible??50)),fondo:Math.max(0,Number(cfg.fondo??20)),deudas:Math.max(0,Number(cfg.deudas??10)),objetivos:Math.max(0,Number(cfg.objetivos??10)),largo_plazo:Math.max(0,Number(cfg.largo_plazo??10)),libre:Math.max(0,Number(cfg.libre??0))};
  if(fund.necesidad_minor>0&&fund.hito_vigente_minor&&fund.saldo_minor<fund.hito_vigente_minor/2){const minFlexible=Math.max(0,Number(state.config?.flexible_minimo_pct??40));weights.fondo+=10;weights.flexible=Math.max(minFlexible,weights.flexible-10);}
  else if(!fund.necesidad_minor)weights.fondo=0;
  const entries=[
   {key:'fondo',weight:fund.necesidad_minor>0?weights.fondo:0,cap:fund.necesidad_minor>0?fund.necesidad_minor:0},
   {key:'deudas',weight:debtList.length?weights.deudas:0,cap:sum(debtList,x=>x.necesidad_minor)},
-  {key:'objetivos',weight:objectives.length?weights.objetivos:0,cap:sum(objectives,x=>x.necesidad_minor)},
+  {key:'objetivos',weight:objectiveDestinations.length?weights.objetivos:0,cap:sum(objectiveDestinations,x=>x.necesidad_minor)},
   {key:'largo_plazo',weight:weights.largo_plazo,cap:null},
   {key:'libre',weight:weights.libre,cap:null},
   {key:'flexible',weight:weights.flexible,cap:null}
@@ -209,12 +211,12 @@ function buildDistributionPlan(state,plan){
   for(const item of [...list].sort(allocationOrder)){
    if(remaining<=0)break;
    const part=Math.min(remaining,item.necesidad_minor);
-   if(part>0){lines.push({destino:group,referencia_id:item.id,nombre:item.nombre,importe_minor:part,razon:'Prioridad '+item.prioridad+'; hasta cubrir la necesidad definida.'});remaining-=part;}
+   if(part>0){lines.push({destino:item.destino||group,referencia_id:item.id,asignacion_id:item.asignacion_id||null,objetivo_id:item.objetivo_id||null,nombre:item.nombre,importe_minor:part,moneda_financiacion:item.moneda_financiacion||'CUP',moneda_objetivo:item.moneda_objetivo||'CUP',razon:item.destino==='financiacion_objetivo_divisa'?'Apartado mensual en CUP para comprar '+item.moneda_objetivo+' más adelante.':'Prioridad '+item.prioridad+'; hasta cubrir la necesidad definida.'});remaining-=part;}
   }
   return remaining;
  }
  distributeItems('pago_deuda',amount('deudas'),debtList);
- distributeItems('objetivo',amount('objetivos'),objectives);
+ distributeItems('objetivo',amount('objetivos'),objectiveDestinations);
  if(amount('largo_plazo')>0){const a=(state.asignaciones||[]).find(x=>x.tipo==='ahorro_largo_plazo'&&x.moneda==='CUP'&&!['cancelada','archivada'].includes(x.estado));if(a)lines.push({destino:'ahorro_largo_plazo',asignacion_id:a.id,importe_minor:amount('largo_plazo'),razon:'Ahorro patrimonial de largo plazo, sin meta fija.'});}
  if(amount('libre')>0){const a=(state.asignaciones||[]).find(x=>x.tipo==='ahorro_libre'&&x.moneda==='CUP'&&!['cancelada','archivada'].includes(x.estado));if(a)lines.push({destino:'ahorro_libre',asignacion_id:a.id,importe_minor:amount('libre'),razon:'Ahorro libre opcional.'});}
  const assigned=sum(lines.filter(x=>x.destino!=='pago_deuda'&&x.destino!=='objetivo'),x=>x.importe_minor)+sum(lines.filter(x=>x.destino==='pago_deuda'||x.destino==='objetivo'),x=>x.importe_minor);
