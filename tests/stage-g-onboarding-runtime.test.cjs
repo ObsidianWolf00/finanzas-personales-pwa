@@ -67,6 +67,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
   });
   const form = { elements };
   const nodes = new Map();
+  nodes.set('gWizardForm', form);
   const node = id => {
     if (!nodes.has(id)) nodes.set(id, { id, textContent: '', value: '', dataset: {}, classList: { toggle() {}, contains() { return id === 'view-configuracion'; } }, listeners: {}, addEventListener(event, callback) { this.listeners[event] = callback; } });
     return nodes.get(id);
