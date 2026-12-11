@@ -16,7 +16,7 @@
   };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = (minor, currency) => new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((minor || 0)/100) + ' ' + currency;
-  const uuid = () => crypto.randomUUID ? crypto.randomUUID() : 'v2-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+  const uuid = () => window.crypto?.randomUUID?.() || 'v2-' + Date.now() + '-' + Math.random().toString(36).slice(2);
   const accountName = id => data.cuentas.find(x => x.id === id)?.nombre || 'Cuenta';
   const allocationName = id => data.asignaciones.find(x => x.id === id)?.nombre || 'Reserva';
   const activeAccounts = () => data.cuentas.filter(x => x.estado === 'activa');
