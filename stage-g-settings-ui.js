@@ -25,6 +25,13 @@ const TEMPLATES=[
 let data=null,step=1,returnTo='configuracion';
 function toast(s){if(root.showToast)root.showToast(s);else console.info(s)}
 function read(){data=root.FinanzasStorageV2.readCurrent();return data}
+function wizardMinorAmount(raw,label,{allowZero=false}={}){
+ const amount=Number(raw);
+ if(!Number.isFinite(amount)||amount<0||(amount===0&&!allowZero))throw new Error(label+' debe ser un importe válido'+(allowZero?' igual o mayor que cero.':' mayor que cero.'));
+ const minor=Math.round((amount+Number.EPSILON)*100);
+ if(!Number.isSafeInteger(minor))throw new Error(label+' supera el importe máximo admitido.');
+ return minor;
+}
 function save(next=data){
  root.FinanzasStorageV2.saveState(next);data=root.FinanzasStorageV2.readCurrent();
  root.refreshStageB?.();root.refreshStageC?.();root.refreshStageD?.();root.refreshStageE?.();root.refreshStageDDebt?.();root.refreshStageFReports?.();root.refreshStageGAlerts?.();root.refreshStageGCategories?.();
@@ -249,9 +256,7 @@ function advanceWizard(host){
    for(const account of data.cuentas.filter(a=>a.estado==='activa')){
     const rawAmount=f.elements['opening_'+account.id]?.value;
     if(rawAmount==null||String(rawAmount).trim()==='')throw new Error('Introduce el saldo inicial de «'+account.nombre+'» o escribe 0 si no tienes dinero en esa cuenta.');
-    const amount=Number(rawAmount);
-    if(!Number.isFinite(amount)||amount<0)throw new Error('Introduce un saldo inicial válido para «'+account.nombre+'».');
-    updates[account.id]=Math.round(amount*100);
+    updates[account.id]=wizardMinorAmount(rawAmount,'El saldo inicial de «'+account.nombre+'»',{allowZero:true});
    }
    data={...data,cuentas:data.cuentas.map(a=>Object.prototype.hasOwnProperty.call(updates,a.id)?{...a,saldo_inicial_minor:updates[a.id],fecha_saldo_inicial:today()}:a),metadatos:isFreshInstallation()?{...(data.metadatos||{}),fecha_inicio_real:today()}:(data.metadatos||{})};
   }else if(step===3){
@@ -273,27 +278,25 @@ function advanceWizard(host){
    for(const key of selected){
     const t=TEMPLATES.find(x=>x.key===key),category=categoryId(t.category);
     if(!category)throw new Error('No se encontró la categoría activa «'+t.category+'».');
-    const amount=Number(host.querySelector('[name="amount_'+key+'"]').value);
-    if(!Number.isFinite(amount)||amount<=0)throw new Error('El importe de «'+t.name+'» debe ser mayor que cero.');
+    const amountMinor=wizardMinorAmount(host.querySelector('[name="amount_'+key+'"]').value,'El importe de «'+t.name+'»');
     const status=host.querySelector('[name="status_'+key+'"]').value;
     if(next.recurrentes.some(x=>x.origen_plantilla_asistente===t.key))continue;
-    const nextDate=host.querySelector('[name="date_'+key+'"]')?.value||today();const recurring={id:crypto.randomUUID(),origen_plantilla_asistente:t.key,nombre:t.name,importe_minor:Math.round(amount*100),moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:nextDate,n_dias:t.nDays||null,dia_semana:1,dia_mes:Number(nextDate.slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
+    const nextDate=host.querySelector('[name="date_'+key+'"]')?.value||today();const recurring={id:crypto.randomUUID(),origen_plantilla_asistente:t.key,nombre:t.name,importe_minor:amountMinor,moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:nextDate,n_dias:t.nDays||null,dia_semana:1,dia_mes:Number(nextDate.slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
     next=root.FinanzasStageDEngine.saveRecurring(next,recurring);
    }
    data=next;
   }else if(step===6){
-   const raw=host.querySelector('[name="essential"]').value.trim(),amount=raw===''?null:Number(raw);
-   if(amount!==null&&(!Number.isFinite(amount)||amount<0))throw new Error('Introduce un importe CUP válido.');
-   data={...data,config:{...data.config,gasto_esencial_mensual_manual_minor:amount===null?null:Math.round(amount*100)}};
+   const raw=host.querySelector('[name="essential"]').value.trim(),amount=raw===''?null:wizardMinorAmount(raw,'El gasto esencial mensual',{allowZero:true});
+   data={...data,config:{...data.config,gasto_esencial_mensual_manual_minor:amount}};
   }else if(step===7){
-   const name=String(f.elements.debt_name.value||'').trim(),amountText=String(f.elements.debt_amount.value||'').trim(),amount=amountText===''?0:Math.round(Number(amountText)*100);
+   const name=String(f.elements.debt_name.value||'').trim(),amountText=String(f.elements.debt_amount.value||'').trim(),amount=amountText===''?0:wizardMinorAmount(amountText,'El saldo pendiente de la deuda');
    if(name||amountText){
     if(!name||!Number.isSafeInteger(amount)||amount<=0)throw new Error('Completa el acreedor y un saldo pendiente actual válido.');
     const debt={id:crypto.randomUUID(),acreedor:name,tipo:f.elements.debt_type.value,moneda:f.elements.debt_currency.value,importe_original_minor:amount,fecha_registro:today(),fecha_limite:null,prioridad:f.elements.debt_priority.value,cuota_minor:null,cuota_frecuencia:null,cuota_proxima_fecha:null,cuota_n_dias:null,cuota_dia_mes:null,notas:'Saldo pendiente declarado durante el asistente; sin pagos históricos.'};
     data=root.FinanzasStageDDebtEngine.saveDebt(data,debt);
    }
   }else if(step===8){
-   const name=String(f.elements.reserve_name.value||'').trim(),amountText=String(f.elements.reserve_amount.value||'').trim(),amount=amountText===''?0:Math.round(Number(amountText)*100),type=f.elements.reserve_type.value,currency=f.elements.reserve_currency.value,targetText=String(f.elements.reserve_target.value||'').trim(),target=targetText===''?0:Math.round(Number(targetText)*100);
+   const name=String(f.elements.reserve_name.value||'').trim(),amountText=String(f.elements.reserve_amount.value||'').trim(),amount=amountText===''?0:wizardMinorAmount(amountText,'El saldo reservado',{allowZero:true}),type=f.elements.reserve_type.value,currency=f.elements.reserve_currency.value,targetText=String(f.elements.reserve_target.value||'').trim(),target=targetText===''?0:wizardMinorAmount(targetText,'La meta del objetivo',{allowZero:true});
    if(name||amountText){
     if(!name||!Number.isSafeInteger(amount)||amount<0)throw new Error('Completa el nombre y un saldo reservado válido.');
     if(currency!=='CUP'&&amount>0)throw new Error('Las reservas EUR/USD deben permanecer en sus cuentas; no registres una aportación duplicada.');
