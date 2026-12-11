@@ -70,14 +70,16 @@ async function exportData(){
   const json=await window.FinanzasStorageV2.exportBackup();
   if(window.FinanzasBackup?.isNative?.()){
    const result=await window.FinanzasBackup.export(filename,json);
-   if(!result?.cancelled)markBackupExported();
-   showToast(result?.cancelled?'Exportación cancelada':'Copia de seguridad guardada correctamente');
+   const saved=Boolean(result&&result.cancelled===false);
+   if(saved)markBackupExported();
+   showToast(result?.cancelled?'Exportación cancelada':saved?'Copia de seguridad guardada correctamente':'No se pudo confirmar que la copia se guardara');
    return;
   }
   const blob=new Blob([json],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
   window.setTimeout(()=>URL.revokeObjectURL(url),60000);
-  markBackupExported();
-  showToast('Descarga de la copia iniciada');
+  const saved=confirm('El navegador inició la descarga de la copia JSON. Comprueba que el archivo se haya descargado y esté guardado fuera de la aplicación. ¿Confirmas que ya tienes la copia externa?');
+  if(saved)markBackupExported();
+  showToast(saved?'Copia de seguridad guardada correctamente':'Descarga iniciada, pero la copia externa no fue confirmada');
  }catch(error){
   console.error('Error al exportar la copia de seguridad:',error);
   showToast(error.message||'No se pudo exportar la copia');
