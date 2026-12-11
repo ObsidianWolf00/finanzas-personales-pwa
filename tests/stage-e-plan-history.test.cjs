@@ -40,7 +40,7 @@ test('el historial diferencia aportaciones ejecutadas y pagos de deuda confirmad
 test('el reparto distingue la financiación CUP de objetivos EUR/USD y no registra aportaciones en moneda extranjera',()=>{
   assert.match(source,/financiacion_objetivo_divisa/);
   assert.match(source,/allocation\.moneda/);
-  assert.match(source,/objetivo\.moneda/);
+  assert.match(source,/goal\.moneda/);
   assert.match(source,/Apartar CUP para comprar divisa/);
 });
 
