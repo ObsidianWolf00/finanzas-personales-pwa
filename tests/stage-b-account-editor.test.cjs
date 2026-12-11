@@ -11,7 +11,7 @@ test('guardar cuenta ejecuta el guardado desde el botón y desde el envío del f
 });
 
 test('la edición conserva el identificador, el saldo inicial cuando hay historial y el estado de la cuenta',()=>{
- assert.match(ui,/const nextAccount=current\?\{\.\.\.current,nombre,moneda:current\.moneda,tipo:type,operativa:operational/);
+ assert.match(ui,/const nextAccount=current\?\{\.\.\.current,nombre:name,moneda:current\.moneda,tipo:type,operativa:operational/);
  assert.match(ui,/data\.cuentas\.map\(a=>a\.id===id\?nextAccount:a\)/);
  assert.match(ui,/Cuenta actualizada\./);
 });
