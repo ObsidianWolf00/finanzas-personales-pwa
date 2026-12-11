@@ -1,5 +1,5 @@
 name: Build Android APK
-# Alpha.65: corrige la variable del nombre al crear/editar cuentas y limpia errores del formulario; versión Android 73.
+# Alpha.66: protege el restablecimiento con copia externa y confirmación escrita; versión Android 74.
 
 on:
   workflow_dispatch:
