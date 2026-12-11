@@ -17,7 +17,11 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
     asignaciones: [],
     recurrentes: [],
     deudas: [],
-    categorias: [],
+    categorias: options.categories || [
+      { id: 'cat-food', nombre: 'Alimentación', estado: 'activa' },
+      { id: 'cat-comms', nombre: 'Comunicaciones', estado: 'activa' },
+      { id: 'cat-health', nombre: 'Salud y bienestar', estado: 'activa' }
+    ],
     config: {
       tema: 'claro',
       dias_cobro: { min: 4, habitual: 8, max: 10 },
@@ -39,6 +43,14 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
 
   const elements = {
     'opening_cash-1': { value: openingValue },
+    payMin: { value: String(options.payMin ?? 4) },
+    payUsual: { value: String(options.payUsual ?? 8) },
+    payMax: { value: String(options.payMax ?? 10) },
+    payDate: { value: options.payDate || '2026-12-01' },
+    payMonth: { value: options.payMonth || '2026-12' },
+    'amount_work-lunch': { value: String(options.templateAmount ?? 20) },
+    'status_work-lunch': { value: options.templateStatus || 'activo' },
+    'date_mobile-data': { value: options.templateDate || '2026-12-15' }
   };
   const essentialInput = { value: '0' };
   Object.assign(elements, {
@@ -64,11 +76,15 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
     querySelector(selector) {
       if (selector === 'form') return form;
       if (selector === '[name="essential"]') return essentialInput;
-      return null;
+      const match = selector.match(/^\\[name="([^"]+)"\\]$/);
+      return match ? (elements[match[1]] || null) : null;
     },
     querySelectorAll(selector) {
       if (selector === 'input[name="operational"]:checked') {
         return (options.selectedOperationalIds || []).map(value => ({ value }));
+      }
+      if (selector === 'input[name="template"]:checked') {
+        return (options.selectedTemplates || []).map(value => ({ value }));
       }
       return [];
     }
@@ -84,10 +100,24 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
       saveState: next => { stored = structuredClone(next); }
     },
     FinanzasStageCEngine: {
-      currentPeriod: () => null,
+      currentPeriod: state => state.periodos.find(period => !period.cierre) || null,
       suggestPayMonth: date => date.slice(0, 7),
       DAYS: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
-      validateConfig: () => true
+      validateConfig: config => {
+        const p = config.dias_cobro;
+        if (![p.min, p.habitual, p.max].every(Number.isInteger) || !(p.min <= p.habitual && p.habitual <= p.max)) throw new Error('Los días de cobro deben cumplir: mínimo ≤ habitual ≤ máximo.');
+        return true;
+      },
+      initializePeriod: (state, details) => ({
+        ...state,
+        periodos: [...state.periodos, { id: 'period-test', inicio: details.inicio, mes_cobro: details.mes_cobro, cierre: null }]
+      })
+    },
+    FinanzasStageDEngine: {
+      saveRecurring: (state, recurring) => {
+        if (!state.categorias.some(category => category.id === recurring.categoria_id && category.estado === 'activa')) throw new Error('Selecciona una categoría activa.');
+        return { ...state, recurrentes: [...state.recurrentes, recurring] };
+      }
     },
     FinanzasStageDDebtEngine: {
       saveDebt: (state, debt) => ({ ...state, deudas: [...state.deudas, debt] })
@@ -111,7 +141,11 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
     refreshStageGAlerts() {},
     refreshStageGCategories() {}
   };
-  const context = { window: root, document, console, structuredClone, crypto: { randomUUID: () => 'test-uuid' } };
+  class TestFormData {
+    constructor() {}
+    get(name) { return elements[name]?.value ?? null; }
+  }
+  const context = { window: root, document, console, structuredClone, FormData: TestFormData, crypto: { randomUUID: () => 'test-uuid' } };
   vm.runInNewContext(source, context, { filename: 'stage-g-settings-ui.js' });
   root.startStageGAssistant();
   return { root, stored: () => stored, next: () => node('gWizardNext'), error: () => node('gWizardError'), host };
@@ -240,4 +274,77 @@ test('el paso de reservas impide duplicar aportaciones iniciales EUR y USD', () 
     assert.equal(h.stored().asignaciones.length, 0);
     assert.equal(h.stored().movimientos.length, 0);
   }
+});
+
+
+test('el paso de cobro guarda la configuración e inicializa un solo período sin registrar ingresos', () => {
+  const h = createAssistantHarness('', 3, { payMin: 5, payUsual: 9, payMax: 12, payDate: '2026-12-03', payMonth: '2026-12' });
+  h.next().onclick();
+  const state = h.stored();
+  assert.equal(h.error().textContent, '');
+  assert.deepEqual(state.config.dias_cobro, { min: 5, habitual: 9, max: 12 });
+  assert.equal(state.periodos.length, 1);
+  assert.equal(state.periodos[0].inicio, '2026-12-03');
+  assert.equal(state.periodos[0].mes_cobro, '2026-12');
+  assert.equal(state.movimientos.length, 0);
+  assert.equal(state.metadatos.asistente_primer_uso.paso, 4);
+});
+
+test('el paso de cobro no crea otro período si ya existe uno abierto', () => {
+  const h = createAssistantHarness('', 3);
+  const state = h.stored();
+  state.periodos.push({ id: 'existing', inicio: '2026-11-01', mes_cobro: '2026-11', cierre: null });
+  h.next().onclick();
+  assert.equal(h.error().textContent, '');
+  assert.equal(h.stored().periodos.length, 1);
+  assert.equal(h.stored().periodos[0].id, 'existing');
+  assert.equal(h.stored().movimientos.length, 0);
+});
+
+test('el paso de cobro rechaza días mínimo, habitual y máximo incoherentes sin avanzar', () => {
+  const h = createAssistantHarness('', 3, { payMin: 10, payUsual: 8, payMax: 12 });
+  h.next().onclick();
+  assert.match(h.error().textContent, /mínimo ≤ habitual ≤ máximo/);
+  assert.equal(h.stored().periodos.length, 0);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 3);
+});
+
+test('el paso de plantillas guarda solo las seleccionadas y conserva importes y estados', () => {
+  const h = createAssistantHarness('', 5, { selectedTemplates: ['work-lunch'], templateAmount: 25, templateStatus: 'previsto' });
+  h.next().onclick();
+  const state = h.stored();
+  assert.equal(h.error().textContent, '');
+  assert.equal(state.recurrentes.length, 1);
+  assert.equal(state.recurrentes[0].origen_plantilla_asistente, 'work-lunch');
+  assert.equal(state.recurrentes[0].importe_minor, 2500);
+  assert.equal(state.recurrentes[0].estado, 'previsto');
+  assert.equal(state.recurrentes[0].categoria_id, 'cat-food');
+  assert.equal(state.metadatos.asistente_primer_uso.paso, 6);
+});
+
+test('el paso de plantillas rechaza un importe no positivo y no guarda recurrentes', () => {
+  const h = createAssistantHarness('', 5, { selectedTemplates: ['work-lunch'], templateAmount: 0 });
+  h.next().onclick();
+  assert.match(h.error().textContent, /debe ser mayor que cero/);
+  assert.equal(h.stored().recurrentes.length, 0);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 5);
+});
+
+test('el paso de plantillas rechaza categorías inexistentes o inactivas', () => {
+  const categories = [{ id: 'food-disabled', nombre: 'Alimentación', estado: 'archivada' }];
+  const h = createAssistantHarness('', 5, { categories, selectedTemplates: ['work-lunch'] });
+  h.next().onclick();
+  assert.match(h.error().textContent, /No se encontró la categoría activa/);
+  assert.equal(h.stored().recurrentes.length, 0);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 5);
+});
+
+test('el paso de plantillas evita duplicar una plantilla ya registrada', () => {
+  const h = createAssistantHarness('', 5, { selectedTemplates: ['work-lunch'] });
+  const state = h.stored();
+  state.recurrentes.push({ id: 'existing-lunch', origen_plantilla_asistente: 'work-lunch' });
+  h.next().onclick();
+  assert.equal(h.error().textContent, '');
+  assert.equal(h.stored().recurrentes.length, 1);
+  assert.equal(h.stored().recurrentes[0].id, 'existing-lunch');
 });
