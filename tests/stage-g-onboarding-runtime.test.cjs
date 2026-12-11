@@ -204,6 +204,7 @@ test('el paso de reservas crea asignación y aportación CUP sin convertirla en 
     operationalBalance: 20000
   });
   h.next().onclick();
+  assert.equal(h.error().textContent, '', h.error().textContent);
   const state = h.stored();
   assert.equal(state.asignaciones.length, 1);
   assert.equal(state.asignaciones[0].nombre, 'Fondo de emergencia');
