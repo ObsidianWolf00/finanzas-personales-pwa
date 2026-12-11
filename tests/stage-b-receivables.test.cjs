@@ -85,3 +85,12 @@ test('el motor impide recuperar más dinero del pendiente', () => {
     cuenta_id: 'cash', descripcion: 'Importe excesivo'
   }), /supera el importe pendiente/);
 });
+
+test('Por cobrar se oculta junto con Cuentas al cambiar a Reservas o Deudas',()=>{
+  const accountsStart=index.indexOf('<section class="money-panel" data-money-panel="cuentas">');
+  const receivables=index.indexOf('id="v2ReceivableList"',accountsStart);
+  const accountsEnd=index.indexOf('</section>',receivables);
+  const reservesStart=index.indexOf('data-money-panel="reservas"',accountsStart);
+  assert.ok(accountsStart>=0&&receivables>accountsStart&&accountsEnd>receivables&&reservesStart>accountsEnd);
+  assert.match(index.slice(accountsStart,accountsEnd),/Dinero por recuperar/);
+});
