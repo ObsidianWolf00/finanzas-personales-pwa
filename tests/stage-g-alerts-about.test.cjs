@@ -28,6 +28,6 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
 });
 
 test('alpha76 incrementa versionCode Android respecto a alpha75', () => {
-  assert.match(workflow, /^\s*previous_version_code = 84$/m);
+  assert.match(workflow, /^\s*previous_version_code = 83$/m);
   assert.match(workflow, /^\s*version_code = 84$/m);
 });
