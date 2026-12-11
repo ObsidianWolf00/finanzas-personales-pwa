@@ -35,3 +35,19 @@ test('el historial diferencia aportaciones ejecutadas y pagos de deuda confirmad
   assert.match(source, /Pagos de deuda confirmados/);
   assert.match(source, /No se aceptaron aportaciones en esta propuesta/);
 });
+
+
+test('el reparto distingue la financiación CUP de objetivos EUR/USD y no registra aportaciones en moneda extranjera',()=>{
+  assert.match(source,/financiacion_objetivo_divisa/);
+  assert.match(source,/allocation\.moneda/);
+  assert.match(source,/objetivo\.moneda/);
+  assert.match(source,/Apartar CUP para comprar divisa/);
+});
+
+test('el formulario de objetivos permite definir una financiación mensual CUP separada de la meta EUR/USD',()=>{
+  assert.match(index,/goalFundingAmount/);
+  assert.match(index,/Apartar mensualmente para comprar divisa \(CUP\)/);
+  const stageB=fs.readFileSync(path.join(root,'stage-b-ui.js'),'utf8');
+  assert.match(stageB,/financiacion_mensual_cup_minor/);
+  assert.match(stageB,/Liberar CUP para comprar divisa/);
+});
