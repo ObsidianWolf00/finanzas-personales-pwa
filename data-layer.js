@@ -454,6 +454,13 @@
     const allocations = new Map(data.asignaciones.map(item => [item.id, item]));
     const categories = new Map(data.categorias.map(item => [item.id, item]));
     const debts = new Map(data.deudas.map(item => [item.id, item]));
+    for (const allocation of data.asignaciones) {
+      if (allocation.financiacion_mensual_cup_minor != null && (allocation.tipo !== 'objetivo' || !['EUR','USD'].includes(allocation.moneda))) fail('la financiación mensual en CUP solo puede pertenecer a un objetivo EUR o USD.');
+      if (allocation.tipo === 'financiacion_objetivo_divisa') {
+        const goal = allocations.get(allocation.objetivo_divisa_id);
+        if (allocation.moneda !== 'CUP' || !goal || goal.tipo !== 'objetivo' || !['EUR','USD'].includes(goal.moneda)) fail('una reserva para compra de divisa no referencia un objetivo EUR o USD válido.');
+      }
+    }
     for (const account of data.cuentas) {
       if (typeof account.nombre !== 'string' || !account.nombre.trim() || !CURRENCIES.includes(account.moneda) ||
           !Number.isSafeInteger(account.saldo_inicial_minor) || account.saldo_inicial_minor < 0) {
