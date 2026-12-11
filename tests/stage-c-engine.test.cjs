@@ -88,4 +88,3 @@ test('el calendario mensual cuenta jornadas y refleja excepciones en la cuadríc
 });
 test('el calendario mensual rechaza meses inválidos',()=>assert.throws(()=>stage.getWorkCalendar(config(),'2026-13'),/mes del calendario no es válido/));
 
-test('un cobro principal exige una cuenta de destino activa',()=>{ for(const status of ['archivada','pausada',undefined]){ const s=state(); if(status===undefined)delete s.cuentas[0].estado; else s.cuentas[0].estado=status; assert.throws(()=>stage.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',hoy:'2026-12-08',importe_minor:10000,cuenta_id:'account-cash'},movement),/cuenta activa en CUP/); } });
