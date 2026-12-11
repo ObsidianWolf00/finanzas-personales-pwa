@@ -6,9 +6,9 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'stage-g-settings-ui.js'), 'utf8');
 
-function createAssistantHarness(openingValue, stepNo = 2) {
+function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
   let stored = {
-    cuentas: [{
+    cuentas: options.accounts || [{
       id: 'cash-1', nombre: 'Efectivo', moneda: 'CUP', estado: 'activa',
       operativa: true, saldo_inicial_minor: 0
     }],
@@ -53,7 +53,12 @@ function createAssistantHarness(openingValue, stepNo = 2) {
       if (selector === '[name="essential"]') return essentialInput;
       return null;
     },
-    querySelectorAll() { return []; }
+    querySelectorAll(selector) {
+      if (selector === 'input[name="operational"]:checked') {
+        return (options.selectedOperationalIds || []).map(value => ({ value }));
+      }
+      return [];
+    }
   };
   nodes.set('stageGOnboarding', host);
   const document = {
@@ -128,4 +133,17 @@ test('el paso de gasto esencial acepta cero explícito y lo guarda sin movimient
   assert.equal(h.stored().config.gasto_esencial_mensual_manual_minor, 0);
   assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 7);
   assert.equal(h.stored().movimientos.length, 0);
+});
+
+
+test('el paso de cuentas conserva EUR y USD como operativas cuando el usuario las selecciona', () => {
+  const accounts = [
+    { id: 'cash-1', nombre: 'Efectivo', moneda: 'CUP', estado: 'activa', operativa: true, saldo_inicial_minor: 0 },
+    { id: 'eur-1', nombre: 'Cuenta EUR', moneda: 'EUR', estado: 'activa', operativa: false, saldo_inicial_minor: 0 },
+    { id: 'usd-1', nombre: 'Cuenta USD', moneda: 'USD', estado: 'activa', operativa: false, saldo_inicial_minor: 0 }
+  ];
+  const h = createAssistantHarness('', 1, { accounts, selectedOperationalIds: ['cash-1', 'eur-1', 'usd-1'] });
+  h.next().onclick();
+  assert.deepEqual(h.stored().cuentas.map(account => account.operativa), [true, true, true]);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 2);
 });
