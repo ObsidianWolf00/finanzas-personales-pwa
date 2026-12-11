@@ -18,10 +18,16 @@ test('la edición conserva el identificador, el saldo inicial cuando hay histori
 
 test('al editar una cuenta sin movimientos se guarda la moneda seleccionada',()=>{
  assert.match(ui,/const nextAccount=current\?\{\.\.\.current,nombre:name,moneda:currency,tipo:type,operativa:operational/);
- assert.match(ui,/form\.elements\.currency\.disabled=!!hasMovements/);
+ assert.match(ui,/form\.elements\.currency\.disabled=currencyLocked/);
  assert.match(ui,/if\(current&&hasMovements&&currency!==current\.moneda\)/);
 });
 
 test('crear cuentas no depende de crypto.randomUUID disponible en WebView',()=>{
  assert.match(ui,/const uuid = \(\) => window\.crypto\?\.randomUUID\?\.\(\) \|\| 'v2-'/);
+});
+
+test('una cuenta con saldo inicial no puede cambiar de moneda aunque aún no tenga movimientos',()=>{
+ assert.match(ui,/const currencyLocked=!!current&&\(hasMovements\|\|Number\(current\.saldo_inicial_minor\|\|0\)!==0\)/);
+ assert.match(ui,/if\(currencyLocked&&currency!==current\.moneda\)/);
+ assert.match(ui,/form\.elements\.currency\.disabled=currencyLocked/);
 });
