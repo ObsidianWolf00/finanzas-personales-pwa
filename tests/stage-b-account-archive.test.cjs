@@ -10,6 +10,7 @@ test('las cuentas archivadas se muestran aparte y permiten consultar su historia
  assert.match(ui,/const archivedAccounts = \(\) => data\.cuentas\.filter\(x => x\.estado === 'archivada'\)/);
  assert.match(ui,/data-account-detail=/);
  assert.match(ui,/data-account-edit=/);
+ assert.match(ui,/const archivedAccountList=\$\('v2ArchivedAccountList'\)[\s\S]*?archivedAccountList\.addEventListener\('click',handleAccountListClick\)/);
 });
 
 test('una cuenta archivada puede restaurarse conservando su registro',()=>{
