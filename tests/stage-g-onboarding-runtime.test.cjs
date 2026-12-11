@@ -256,6 +256,27 @@ test('el paso de cuentas conserva EUR y USD como operativas cuando el usuario la
 });
 
 
+test('el paso de saldos no sobrescribe cuentas activas si una cuenta archivada conserva saldo', () => {
+  const accounts = [
+    { id: 'cash-active', nombre: 'Efectivo', moneda: 'CUP', estado: 'activa', operativa: true, saldo_inicial_minor: 0 },
+    { id: 'old-account', nombre: 'Cuenta archivada', moneda: 'CUP', estado: 'archivada', operativa: false, saldo_inicial_minor: 87500 }
+  ];
+  const h = createAssistantHarness('125', 2, { accounts });
+  h.next().onclick();
+  assert.equal(h.stored().cuentas[0].saldo_inicial_minor, 0);
+  assert.equal(h.stored().cuentas[1].saldo_inicial_minor, 87500);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 3);
+});
+
+test('el asistente permite clasificar todas las cuentas como reserva sin modificar sus saldos', () => {
+  const accounts = [{ id: 'cash-reserve', nombre: 'Efectivo reservado', moneda: 'CUP', estado: 'activa', operativa: true, saldo_inicial_minor: 0 }];
+  const h = createAssistantHarness('', 1, { accounts, selectedOperationalIds: [] });
+  h.next().onclick();
+  assert.equal(h.error().textContent, '');
+  assert.equal(h.stored().cuentas[0].operativa, false);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 2);
+});
+
 test('el asistente reanuda el paso guardado en lugar de reiniciar desde el primero', () => {
   const h = createAssistantHarness('', 4);
   assert.match(h.host.innerHTML, /PASO 4 DE 8/);
