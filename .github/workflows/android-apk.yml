@@ -1,5 +1,5 @@
 name: Build Android APK
-# Alpha.74: valida importes seguros también en altas múltiples del asistente; Android versionCode 82.
+# Alpha.75: permite personalizar la próxima fecha de todas las plantillas del asistente; Android versionCode 83.
 
 on:
   workflow_dispatch:
@@ -233,8 +233,8 @@ jobs:
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
           # Android exige un versionCode superior al de cualquier APK instalada.
-          # La APK alpha.73 utiliza versionCode 81; esta compilación pasa a 82.
-          previous_version_code = 81
+          # La APK alpha.74 utiliza versionCode 82; esta compilación pasa a 83.
+          previous_version_code = 83
           version_code = 82
           if version_code <= previous_version_code:
               raise SystemExit(
