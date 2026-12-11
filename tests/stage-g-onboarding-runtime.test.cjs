@@ -117,6 +117,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
       })
     },
     FinanzasStageDEngine: {
+      monthlyEstimate: recurring => recurring.importe_minor,
       saveRecurring: (state, recurring) => {
         if (!state.categorias.some(category => category.id === recurring.categoria_id && category.estado === 'activa')) throw new Error('Selecciona una categoría activa.');
         return { ...state, recurrentes: [...state.recurrentes, recurring] };
