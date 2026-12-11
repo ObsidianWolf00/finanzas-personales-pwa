@@ -38,7 +38,7 @@ test('Dinero permite crear, editar y archivar cuentas desde la lista de cuentas'
   assert.match(accounts, /moneda:currency,tipo:type,operativa:operational/);
   assert.match(accounts, /data-account-edit/);
   assert.match(accounts, /data-account-archive/);
-  assert.match(accounts, /No puedes cambiar la moneda de una cuenta que ya tiene movimientos/);
+  assert.match(accounts, /No puedes cambiar la moneda de una cuenta que ya tiene saldo inicial o historial/);
 });
 
 test('el asistente exige al menos una cuenta antes de avanzar al paso de saldos', () => {
