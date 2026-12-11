@@ -537,7 +537,7 @@ test('el recorrido de ocho pasos integra los motores financieros reales', () => 
   assert.equal(balances.cuentas['cash-1'], 12500);
   assert.equal(balances.asignaciones[state.asignaciones[0].id], 2500);
   assert.equal(balances.dinero_operativo_CUP, 10000);
-  assert.equal(balances.patrimonio_neto.CUP, 12500);
+  assert.equal(balances.patrimonio_neto.CUP, 10950); // 12500 CUP menos 15,50 CUP de deuda pendiente.
   assert.equal(state.movimientos.some(m => m.tipo === 'ingreso'), false);
 });
 
