@@ -205,6 +205,29 @@ test('obligaciones en EUR comparan el saldo libre tras reservas y no alteran CUP
  assert.equal(p.otras_monedas[0].alcanza,false);
 });
 
+test('los objetivos EUR/USD participan en el reparto mediante una partida mensual CUP sin conversión',()=>{
+ let s=fixture({cash:100000});
+ s.asignaciones.push({id:'goal-usd',nombre:'Trámite USD',moneda:'USD',tipo:'objetivo',estado:'activa',meta_minor:70000,prioridad:'alta',fecha_objetivo:'2026-12-15',financiacion_mensual_cup_minor:50000});
+ const p=planner.calculatePlan(s,'2026-12-01');
+ const proposal=planner.buildDistributionPlan(s,p);
+ const line=proposal.lineas.find(x=>x.destino==='financiacion_objetivo_divisa');
+ assert.ok(line);
+ assert.equal(line.objetivo_id,'goal-usd');
+ assert.equal(line.moneda_financiacion,'CUP');
+ assert.equal(line.moneda_objetivo,'USD');
+ assert.equal(line.importe_minor,10000);
+ assert.equal(line.nombre,'Trámite USD');
+ assert.equal(s.asignaciones.find(x=>x.id==='goal-usd').financiacion_mensual_cup_minor,50000);
+ assert.equal(s.movimientos.length,0);
+});
+
+test('un objetivo extranjero sin financiación mensual CUP configurada no genera una aportación inventada',()=>{
+ let s=fixture({cash:100000});
+ s.asignaciones.push({id:'goal-eur',nombre:'Meta EUR',moneda:'EUR',tipo:'objetivo',estado:'activa',meta_minor:10000,prioridad:'media'});
+ const proposal=planner.buildDistributionPlan(s,planner.calculatePlan(s,'2026-12-01'));
+ assert.equal(proposal.lineas.some(x=>x.destino==='financiacion_objetivo_divisa'),false);
+});
+
 test('usa el ingreso conservador manual cuando todavía no hay cobros habituales',()=>{
  let s=fixture({cash:300000});
  s.config.ingreso_conservador_manual_minor=250000;
