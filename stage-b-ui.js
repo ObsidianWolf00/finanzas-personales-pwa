@@ -518,8 +518,6 @@
     $('goalCurrency').disabled=Boolean(goal);
     $('goalPriority').value=goal?.prioridad||'media';
     $('goalDate').value=goal?.fecha_objetivo||'';
-    $('goalFundingAmount').value=goal?.financiacion_mensual_cup_minor?String(goal.financiacion_mensual_cup_minor/100):'';
-    $('goalFundingWrap').classList.toggle('hidden',!['EUR','USD'].includes(goal?.moneda||$('goalCurrency').value));
     $('goalError').textContent='';
     $('goalDialog').showModal();
     $('goalName').focus();
@@ -533,24 +531,18 @@
     const target=targetText===''?0:Number(targetText);
     const currency=$('goalCurrency').value;
     const priority=$('goalPriority').value;
-    const fundingText=$('goalFundingAmount').value.trim();
-    const fundingAmount=fundingText===''?0:Number(fundingText);
-    const fundingMinor=Math.round(fundingAmount*100);
     const error=$('goalError');
     error.textContent='';
     if(!name||name.length>80){error.textContent='El nombre debe contener entre 1 y 80 caracteres.';return;}
     if(!Number.isFinite(target)||target<0){error.textContent='Introduce una meta válida, igual o mayor que cero.';return;}
     if(!['CUP','EUR','USD'].includes(currency)){error.textContent='Selecciona una moneda válida.';return;}
     if(!['alta','media','baja'].includes(priority)){error.textContent='Selecciona una prioridad válida.';return;}
-    if(!Number.isFinite(fundingAmount)||fundingAmount<0||!Number.isSafeInteger(fundingMinor)){error.textContent='Introduce un importe mensual válido en CUP.';return;}
-    if(currency==='CUP'&&fundingMinor>0){error.textContent='La financiación mensual en CUP solo se configura para objetivos EUR o USD.';return;}
     try{
       if(id){
         data=window.FinanzasStageFEngine.updateGoal(data,id,{nombre:name,meta_minor:Math.round(target*100),prioridad:priority,fecha_objetivo:$('goalDate').value||null});
-        data.asignaciones=data.asignaciones.map(a=>a.id===id?{...a,financiacion_mensual_cup_minor:['EUR','USD'].includes(currency)?fundingMinor:null}:a);
       }else{
         const now=new Date().toISOString(),goalId=uuid();
-        data.asignaciones.push({id:goalId,nombre:name,moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:Math.round(target*100),fecha_objetivo:$('goalDate').value||null,prioridad:priority,financiacion_mensual_cup_minor:['EUR','USD'].includes(currency)?fundingMinor:null,notas:'',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:now.slice(0,10)}]});
+        data.asignaciones.push({id:goalId,nombre:name,moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:Math.round(target*100),fecha_objetivo:$('goalDate').value||null,prioridad:priority,notas:'',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:now.slice(0,10)}]});
       }
       persist();
       $('goalDialog').close();
@@ -913,7 +905,6 @@
     const goalFilter=$('v2GoalFilter');
     if(goalFilter){goalFilter.value=goalStatusFilter;goalFilter.onchange=()=>{goalStatusFilter=goalFilter.value;render();};}
     $('goalForm').onsubmit=submitGoalForm;
-    $('goalCurrency').onchange=()=> $('goalFundingWrap').classList.toggle('hidden',!['EUR','USD'].includes($('goalCurrency').value));
     $('goalUseForm').onsubmit=submitGoalUse;
     $('goalCancelForm').onsubmit=submitGoalCancel;
     document.querySelectorAll('[data-close="goalUseDialog"],[data-close="goalCancelDialog"]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
