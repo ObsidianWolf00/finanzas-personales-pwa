@@ -6,7 +6,7 @@
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const money=n=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' CUP';
+const money=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' '+c;
 const DEFAULTS={dias_cobro:{min:4,habitual:8,max:10},margen_pct:10,margen_prudente_pct:20,dias_prorroga:7,pesos_reparto:{flexible:50,fondo:20,deudas:10,objetivos:10,largo_plazo:10,libre:0},flexible_minimo_pct:40,gasto_esencial_mensual_manual_minor:null,ingreso_conservador_manual_minor:null,recordatorio_copia_dias:14,tema:'sistema'};
 const WEIGHTS=[['flexible','Flexible'],['fondo','Fondo de emergencia'],['deudas','Deudas'],['objetivos','Objetivos'],['largo_plazo','Ahorro a largo plazo'],['libre','Ahorro libre']];
 const ACCOUNT_TEMPLATES=[
