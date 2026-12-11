@@ -86,6 +86,9 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
       if (selector === 'input[name="template"]:checked') {
         return (options.selectedTemplates || []).map(value => ({ value }));
       }
+      if (selector === 'input[name="workday"]:checked') {
+        return (options.selectedWorkdays || []).map(value => ({ value }));
+      }
       return [];
     }
   };
@@ -347,4 +350,47 @@ test('el paso de plantillas evita duplicar una plantilla ya registrada', () => {
   assert.equal(h.error().textContent, '');
   assert.equal(h.stored().recurrentes.length, 1);
   assert.equal(h.stored().recurrentes[0].id, 'existing-lunch');
+});
+
+
+test('el recorrido integrado simulado completa los ocho pasos sin duplicar datos ni crear ingresos ficticios', () => {
+  const h = createAssistantHarness('125', 1, {
+    selectedOperationalIds: ['cash-1'],
+    selectedWorkdays: ['1', '2', '3', '4', '5'],
+    selectedTemplates: ['work-lunch'],
+    templateAmount: 20,
+    debtName: 'Préstamo familiar',
+    debtAmount: '15.50',
+    reserveName: 'Fondo de emergencia',
+    reserveAmount: '25',
+    operationalBalance: 12500,
+    payDate: '2026-12-01',
+    payMonth: '2026-12'
+  });
+
+  const expectedSteps = [2, 3, 4, 5, 6, 7, 8];
+  for (const expected of expectedSteps) {
+    h.next().onclick();
+    const state = h.stored();
+    assert.equal(h.error().textContent, '', h.error().textContent);
+    assert.equal(state.metadatos.asistente_primer_uso.paso, expected);
+    assert.equal(state.metadatos.asistente_primer_uso.completado, false);
+  }
+
+  h.next().onclick();
+  const finalState = h.stored();
+  assert.equal(h.error().textContent, '');
+  assert.equal(finalState.metadatos.asistente_primer_uso.completado, true);
+  assert.equal(finalState.metadatos.asistente_primer_uso.paso, 8);
+  assert.equal(finalState.metadatos.asistente_completado, true);
+  assert.equal(finalState.cuentas[0].saldo_inicial_minor, 12500);
+  assert.equal(finalState.periodos.length, 1);
+  assert.equal(finalState.recurrentes.length, 1);
+  assert.equal(finalState.deudas.length, 1);
+  assert.equal(finalState.asignaciones.length, 1);
+  assert.equal(finalState.movimientos.length, 1);
+  assert.equal(finalState.movimientos[0].tipo, 'aportacion');
+  assert.equal(finalState.movimientos[0].importe_minor, 2500);
+  assert.equal(finalState.fecha_inicio_real, undefined);
+  assert.ok(finalState.metadatos.fecha_inicio_real);
 });
