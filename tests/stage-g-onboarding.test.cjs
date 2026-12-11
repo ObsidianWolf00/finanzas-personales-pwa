@@ -117,7 +117,7 @@ test('alpha74 sincroniza nombre, caché y versionCode Android', () => {
   assert.equal(pkg.version, '0.2.0-alpha.74');
   assert.match(sw, /finanzas-pwa-v66/);
   assert.match(workflow, /previous_version_code = 82/);
-  assert.match(workflow, /version_code = 81/);
+  assert.match(workflow, /version_code = 82/);
 });
 
 test('la barra de progreso alcanza el 100 % en el octavo paso', () => {
