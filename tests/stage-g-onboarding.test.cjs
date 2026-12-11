@@ -115,8 +115,8 @@ test('la barra de progreso alcanza el 100 % en el octavo paso', () => {
 });
 
 test('el saldo inicial vacío no se interpreta silenciosamente como cero', () => {
-  assert.match(settings, /const rawAmount=f\\.elements\\['opening_'\\+account\\.id\\]\\?\\.value/);
-  assert.match(settings, /rawAmount==null\\|\\|String\\(rawAmount\\)\\.trim\\(\\)===''/);
+  assert.ok(settings.includes("const rawAmount=f.elements['opening_'+account.id]?.value"));
+  assert.ok(settings.includes("if(rawAmount==null||String(rawAmount).trim()==='')"));
   assert.match(settings, /escribe 0 si no tienes dinero en esa cuenta/);
 });
 
