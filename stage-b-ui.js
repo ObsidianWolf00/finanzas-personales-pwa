@@ -681,28 +681,37 @@
       dlg.innerHTML='<div class="dialog-head"><h2 id="v2AccountDialogTitle">Nueva cuenta</h2><button type="button" class="close" data-account-close>×</button></div><form id="v2AccountForm" novalidate><label>Nombre<input name="name" maxlength="60" required></label><div class="form-grid"><label>Moneda<select name="currency"><option value="CUP">CUP</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label><label>Tipo<select name="type"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="banco">Cuenta bancaria</option><option value="billetera">Billetera digital</option><option value="divisas">Cuenta de divisas</option><option value="otra">Otra</option></select></label></div><label>Clasificación<select name="classification"><option value="operativa">Operativa</option><option value="reserva">Reserva</option></select></label><div id="v2AccountOpeningFields"><div class="form-grid"><label>Saldo inicial<input name="opening" type="text" inputmode="decimal" value="0" autocomplete="off"></label><label>Fecha del saldo inicial<input name="openingDate" type="date"></label></div></div><p class="muted">Operativa: cuenta que utilizas habitualmente. Reserva: cuenta cuyo dinero mantienes separado.</p><p id="v2AccountFormError" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="button button-outline" data-account-close>Cancelar</button><button type="submit" class="button button-primary">Guardar cuenta</button></div></form>';
       document.body.appendChild(dlg);
       dlg.querySelectorAll('[data-account-close]').forEach(x=>x.addEventListener('click',()=>dlg.close()));
-      $('v2AccountForm').addEventListener('submit',event=>{
-        event.preventDefault();
-        const form=event.currentTarget,fd=new FormData(form);
-        const name=String(fd.get('name')||'').trim(),id=form.dataset.accountId||null,current=id?data.cuentas.find(a=>a.id===id):null,currency=String(fd.get('currency')||current?.moneda||''),type=String(fd.get('type')||''),classification=String(fd.get('classification')||''),operational=classification==='operativa';
-        const openingRaw=String(fd.get('opening')??'0').trim().replace(',','.'),opening=openingRaw===''?0:Number(openingRaw),openingDate=String(fd.get('openingDate')||'');
-        const error=$('v2AccountFormError');error.textContent='';
-        if(!name||name.length>60){error.textContent='El nombre debe tener entre 1 y 60 caracteres.';form.elements.name.focus();return}
-        if(!['CUP','EUR','USD'].includes(currency)){error.textContent='Selecciona una moneda válida.';form.elements.currency.focus();return}
-        if(!['efectivo','tarjeta','banco','billetera','divisas','otra'].includes(type)){error.textContent='Selecciona un tipo de cuenta válido.';form.elements.type.focus();return}
-        if(!['operativa','reserva'].includes(classification)){error.textContent='Selecciona una clasificación válida.';form.elements.classification.focus();return}
-        if((openingRaw!==''&&!/^\d+(?:\.\d{1,2})?$/.test(openingRaw))||!Number.isFinite(opening)||opening<0){error.textContent='Introduce un saldo inicial válido (hasta dos decimales; puedes usar coma o punto).';form.elements.opening.focus();return}
-        if(!/^\d{4}-\d{2}-\d{2}$/.test(openingDate)){error.textContent='Selecciona la fecha del saldo inicial.';form.elements.openingDate.focus();return}
-        const duplicate=data.cuentas.find(a=>a.estado!=='archivada'&&a.id!==id&&a.nombre.trim().toLocaleLowerCase('es')===name.toLocaleLowerCase('es'));
-        if(duplicate){error.textContent='Ya existe una cuenta con ese nombre.';return}
-        const hasMovements=current&&(data.movimientos.some(m=>m.cuenta_id===id||m.cuenta_origen_id===id||m.cuenta_destino_id===id)||(current.historial_conciliaciones||[]).length>0);
-        if(current&&hasMovements&&currency!==current.moneda){error.textContent='No puedes cambiar la moneda de una cuenta que ya tiene movimientos.';return}
-        const now=new Date().toISOString();
-        const nextAccount=current?{...current,nombre,moneda:current.moneda,tipo:type,operativa:operational,...(!hasMovements?{saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate}:{}),actualizado_en:now}:{id:uuid(),nombre,moneda:currency,tipo:type,operativa:operational,saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate,estado:'activa',creado_en:now,actualizado_en:now};
-        const next={...data,cuentas:current?data.cuentas.map(a=>a.id===id?nextAccount:a):[...data.cuentas,nextAccount]};
-        try{data=next;persist();dlg.close();if(window.showToast)window.showToast(current?'Cuenta actualizada.':'Cuenta creada.')}
-        catch(e){error.textContent=e.message}
-      });
+      const form=$('v2AccountForm');
+      const saveAccount=()=>{
+        const error=$('v2AccountFormError');
+        try {
+        const fd=new FormData(form);
+                const name=String(fd.get('name')||'').trim(),id=form.dataset.accountId||null,current=id?data.cuentas.find(a=>a.id===id):null,currency=String(fd.get('currency')||current?.moneda||''),type=String(fd.get('type')||''),classification=String(fd.get('classification')||''),operational=classification==='operativa';
+                const openingRaw=String(fd.get('opening')??'0').trim().replace(',','.'),opening=openingRaw===''?0:Number(openingRaw),openingDate=String(fd.get('openingDate')||'');
+                error.textContent='';
+                if(!name||name.length>60){error.textContent='El nombre debe tener entre 1 y 60 caracteres.';form.elements.name.focus();return}
+                if(!['CUP','EUR','USD'].includes(currency)){error.textContent='Selecciona una moneda válida.';form.elements.currency.focus();return}
+                if(!['efectivo','tarjeta','banco','billetera','divisas','otra'].includes(type)){error.textContent='Selecciona un tipo de cuenta válido.';form.elements.type.focus();return}
+                if(!['operativa','reserva'].includes(classification)){error.textContent='Selecciona una clasificación válida.';form.elements.classification.focus();return}
+                if((openingRaw!==''&&!/^\d+(?:\.\d{1,2})?$/.test(openingRaw))||!Number.isFinite(opening)||opening<0){error.textContent='Introduce un saldo inicial válido (hasta dos decimales; puedes usar coma o punto).';form.elements.opening.focus();return}
+                if(!/^\d{4}-\d{2}-\d{2}$/.test(openingDate)){error.textContent='Selecciona la fecha del saldo inicial.';form.elements.openingDate.focus();return}
+                const duplicate=data.cuentas.find(a=>a.estado!=='archivada'&&a.id!==id&&a.nombre.trim().toLocaleLowerCase('es')===name.toLocaleLowerCase('es'));
+                if(duplicate){error.textContent='Ya existe una cuenta con ese nombre.';return}
+                const hasMovements=current&&(data.movimientos.some(m=>m.cuenta_id===id||m.cuenta_origen_id===id||m.cuenta_destino_id===id)||(current.historial_conciliaciones||[]).length>0);
+                if(current&&hasMovements&&currency!==current.moneda){error.textContent='No puedes cambiar la moneda de una cuenta que ya tiene movimientos.';return}
+                const now=new Date().toISOString();
+                const nextAccount=current?{...current,nombre,moneda:current.moneda,tipo:type,operativa:operational,...(!hasMovements?{saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate}:{}),actualizado_en:now}:{id:uuid(),nombre,moneda:currency,tipo:type,operativa:operational,saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate,estado:'activa',creado_en:now,actualizado_en:now};
+                const next={...data,cuentas:current?data.cuentas.map(a=>a.id===id?nextAccount:a):[...data.cuentas,nextAccount]};
+                try{data=next;persist();dlg.close();if(window.showToast)window.showToast(current?'Cuenta actualizada.':'Cuenta creada.')}
+                catch(e){error.textContent=e.message}
+        
+        } catch(e) {
+          error.textContent=e?.message||'No se pudo guardar la cuenta. Los datos anteriores se conservaron.';
+        }
+      };
+      form.addEventListener('submit',event=>{event.preventDefault();saveAccount();});
+      const saveButton=form.querySelector('button[type="submit"]');
+      if(saveButton)saveButton.addEventListener('click',event=>{event.preventDefault();saveAccount();});
     }
     data=window.FinanzasStorageV2.readCurrent();
     const form=$('v2AccountForm'),current=account?data.cuentas.find(a=>a.id===account.id):null;
