@@ -28,3 +28,9 @@ test('la restauración evita duplicar nombres entre cuentas activas',()=>{
 test('el detalle de una cuenta archivada no ofrece conciliarla hasta restaurarla',()=>{
  assert.match(ui,/account\.estado==='archivada'\?'[\s\S]*?restaurarla desde la sección Cuentas archivadas/);
 });
+
+test('el formulario guarda el nombre definido al crear y editar y limpia errores al abrir',()=>{
+ assert.match(ui,/const nextAccount=current\?\{\.\.\.current,nombre:name,/);
+ assert.match(ui,/\{id:uuid\(\),nombre:name,moneda:currency/);
+ assert.match(ui,/\$\('v2AccountFormError'\)\.textContent='';[\s\S]*?form\.dataset\.accountId/);
+});
