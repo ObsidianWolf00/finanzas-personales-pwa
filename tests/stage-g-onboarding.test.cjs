@@ -149,3 +149,10 @@ test('crear una cuenta desde el asistente usa un identificador compatible y guar
   assert.match(settings,/gWizardAccountForm'\)\.addEventListener\('submit'/);
   assert.match(settings,/save\(\{\.\.\.data,cuentas:\[\.\.\.data\.cuentas,account\]\}\)/);
 });
+
+test('las altas del asistente usan el generador UUID compatible con WebView',()=>{
+  assert.match(settings,/const uuid=\(\)=>root\.crypto\?\.randomUUID\?\.\(\)\|\|/);
+  assert.doesNotMatch(settings,/crypto\.randomUUID\(\)/);
+  assert.match(settings,/historial_estado:\[\{id:uuid\(\),tipo:'creado'/);
+  assert.match(settings,/id:uuid\(\),tipo:'aportacion'/);
+});
