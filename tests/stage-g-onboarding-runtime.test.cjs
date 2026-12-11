@@ -152,7 +152,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
   const context = { window: root, document, console, structuredClone, FormData: TestFormData, crypto: { randomUUID: () => 'test-uuid' } };
   vm.runInNewContext(source, context, { filename: 'stage-g-settings-ui.js' });
   root.startStageGAssistant();
-  return { root, stored: () => stored, next: () => node('gWizardNext'), error: () => node('gWizardError'), host };
+  return { root, stored: () => stored, next: () => node('gWizardNext'), exit: () => node('gWizardExit'), error: () => node('gWizardError'), host };
 }
 
 test('el paso de saldos rechaza un campo vacío sin modificar los datos', () => {
@@ -209,6 +209,18 @@ test('el asistente reanuda el paso guardado en lugar de reiniciar desde el prime
   assert.match(h.host.innerHTML, /PASO 4 DE 8/);
   assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 4);
   assert.equal(h.stored().metadatos.asistente_primer_uso.completado, false);
+});
+
+test('salir del asistente conserva el paso actual para continuar después', () => {
+  const h = createAssistantHarness('', 4);
+  let destination = '';
+  h.root.goto = view => { destination = view; };
+  h.exit().onclick();
+  const progress = h.stored().metadatos.asistente_primer_uso;
+  assert.equal(destination, 'configuracion');
+  assert.equal(progress.paso, 4);
+  assert.equal(progress.iniciado, true);
+  assert.equal(progress.completado, false);
 });
 
 test('el paso de saldos conserva importes ya introducidos aunque no exista migración', () => {
