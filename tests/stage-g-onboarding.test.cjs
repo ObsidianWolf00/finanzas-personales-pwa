@@ -109,3 +109,7 @@ test('la versión visible coincide con la versión del paquete y la caché se in
   assert.ok(index.includes('v' + pkg.version));
   assert.match(sw, /finanzas-pwa-v59/);
 });
+
+test('la barra de progreso alcanza el 100 % en el octavo paso', () => {
+  assert.match(settings, /Math\.round\(\(step-1\)\/7\*100\)/);
+});
