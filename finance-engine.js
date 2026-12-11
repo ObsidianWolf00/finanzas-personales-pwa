@@ -231,11 +231,14 @@
     }
 
     const accountTotals = { CUP: 0, EUR: 0, USD: 0 };
-    const operationalCUP = [];
+    const operationalByCurrency = { CUP: 0, EUR: 0, USD: 0 };
+    const reserveAccountTotals = { CUP: 0, EUR: 0, USD: 0 };
     for (const a of state.cuentas || []) {
       if (a.estado === 'archivada') continue;
-      accountTotals[a.moneda] += accounts[a.id] || 0;
-      if (a.moneda === 'CUP' && a.operativa) operationalCUP.push(a.id);
+      const balance = accounts[a.id] || 0;
+      accountTotals[a.moneda] += balance;
+      if (a.operativa) operationalByCurrency[a.moneda] += balance;
+      else reserveAccountTotals[a.moneda] += balance;
     }
     const allocationTotals = { CUP: 0, EUR: 0, USD: 0 };
     for (const a of state.asignaciones || []) {
@@ -264,11 +267,16 @@
       por_cuenta_y_moneda: accountTotals,
       asignado_por_moneda: allocationTotals,
       reservado_por_moneda: {
-        CUP: allocationTotals.CUP,
-        EUR: accountTotals.EUR,
-        USD: accountTotals.USD
+        CUP: reserveAccountTotals.CUP + allocationTotals.CUP,
+        EUR: reserveAccountTotals.EUR,
+        USD: reserveAccountTotals.USD
       },
-      dinero_operativo_CUP: operationalTotal - allocationTotals.CUP,
+      dinero_operativo_por_moneda: {
+        CUP: operationalByCurrency.CUP - allocationTotals.CUP,
+        EUR: operationalByCurrency.EUR,
+        USD: operationalByCurrency.USD
+      },
+      dinero_operativo_CUP: operationalByCurrency.CUP - allocationTotals.CUP,
       por_cobrar: receivableByCurrency,
       deudas_pendientes: debtByCurrency,
       patrimonio_neto: netWorth
