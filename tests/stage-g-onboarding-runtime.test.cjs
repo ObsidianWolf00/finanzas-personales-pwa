@@ -32,7 +32,8 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
       ingreso_conservador_manual_minor: null
     },
     metadatos: {
-      asistente_primer_uso: { paso: stepNo, iniciado: true, completado: false }
+      asistente_primer_uso: { paso: stepNo, iniciado: true, completado: false },
+      ...(options.migrated ? { migrado_desde: 'v0.1.4' } : {})
     }
   };
 
@@ -146,4 +147,23 @@ test('el paso de cuentas conserva EUR y USD como operativas cuando el usuario la
   h.next().onclick();
   assert.deepEqual(h.stored().cuentas.map(account => account.operativa), [true, true, true]);
   assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 2);
+});
+
+
+test('el asistente reanuda el paso guardado en lugar de reiniciar desde el primero', () => {
+  const h = createAssistantHarness('', 4);
+  assert.match(h.host.innerHTML, /PASO 4 DE 8/);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 4);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.completado, false);
+});
+
+test('el paso de saldos de una migración conserva los saldos existentes', () => {
+  const accounts = [{
+    id: 'legacy-cash', nombre: 'Efectivo', moneda: 'CUP', estado: 'activa',
+    operativa: true, saldo_inicial_minor: 125000
+  }];
+  const h = createAssistantHarness('', 2, { accounts, migrated: true });
+  h.next().onclick();
+  assert.equal(h.stored().cuentas[0].saldo_inicial_minor, 125000);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 3);
 });
