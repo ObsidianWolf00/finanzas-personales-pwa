@@ -1,5 +1,5 @@
 name: Build Android APK
-# Alpha.71: sincroniza el paso del asistente tras importar o recuperar copias; Android versionCode 79.
+# Alpha.72: protege saldos iniciales ya registrados durante el asistente; Android versionCode 80.
 
 on:
   workflow_dispatch:
@@ -234,7 +234,7 @@ jobs:
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
           # Android exige un versionCode superior al de cualquier APK instalada.
           # La APK alpha.70 utiliza versionCode 78; esta compilación pasa a 79.
-          previous_version_code = 78
+          previous_version_code = 80
           version_code = 79
           if version_code <= previous_version_code:
               raise SystemExit(
