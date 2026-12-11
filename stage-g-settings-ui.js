@@ -143,7 +143,7 @@ function renderWizard(){
    '<h3>Cuentas registradas ('+accounts.length+')</h3>'+
    (accounts.map(a=>'<label class="checkline"><input type="checkbox" name="operational" value="'+esc(a.id)+'" '+(a.operativa?'checked':'')+'> <strong>'+esc(a.nombre)+'</strong> · '+esc(a.moneda)+' <small>'+(a.operativa?'Operativa':'Reserva')+'</small></label>').join('')||'<p class="empty">Todavía no hay cuentas registradas. Puedes elegir una plantilla o crear una cuenta desde cero.</p>')+
    '<h3>Plantillas disponibles</h3><p class="muted">Puedes añadir cualquiera, personalizar sus campos antes de guardarla o no utilizarla.</p>'+
-   ACCOUNT_TEMPLATES.filter(t=>!(data.recurrentes||[]).some(r=>r.origen_plantilla_asistente===t.key)).map(t=>'<article class="goal-card"><div class="goal-line"><strong>'+esc(t.name)+'</strong><span>'+esc(t.currency)+' · '+(t.operational?'Operativa':'Reserva')+'</span></div><button type="button" class="button button-outline" data-wizard-account-template="'+esc(t.key)+'">Personalizar y añadir</button></article>').join('')+
+   ACCOUNT_TEMPLATES.filter(t=>!(data.cuentas||[]).some(a=>a.estado!=='archivada'&&a.origen_plantilla_asistente===t.key)).map(t=>'<article class="goal-card"><div class="goal-line"><strong>'+esc(t.name)+'</strong><span>'+esc(t.currency)+' · '+(t.operational?'Operativa':'Reserva')+'</span></div><button type="button" class="button button-outline" data-wizard-account-template="'+esc(t.key)+'">Personalizar y añadir</button></article>').join('')+
    '<button type="button" class="button button-primary" id="gWizardCreateAccount">+ Crear cuenta desde cero</button>';
  }else if(step===2){
   if(isFreshInstallation()){
@@ -220,12 +220,13 @@ function openWizardAccountEditor(template){
     if(!['CUP','EUR','USD'].includes(currency)){error.textContent='Selecciona una moneda válida.';return}
     if(data.cuentas.some(a=>a.estado!=='archivada'&&a.nombre.trim().toLocaleLowerCase('es')===name.toLocaleLowerCase('es'))){error.textContent='Ya existe una cuenta con ese nombre.';return}
     const now=new Date().toISOString();
-    const account={id:crypto.randomUUID(),nombre:name,moneda:currency,tipo:type,operativa:operational,saldo_inicial_minor:0,fecha_saldo_inicial:today(),estado:'activa',creado_en:now,actualizado_en:now};
+    const account={id:crypto.randomUUID(),nombre:name,moneda:currency,tipo:type,operativa:operational,origen_plantilla_asistente:dlg.dataset.templateKey||null,saldo_inicial_minor:0,fecha_saldo_inicial:today(),estado:'activa',creado_en:now,actualizado_en:now};
     try{save({...data,cuentas:[...data.cuentas,account]});dlg.close();renderWizard();toast('Cuenta añadida. Aparece en la lista y podrás indicar su saldo inicial en el siguiente paso.')}
     catch(e){error.textContent=e.message}
    });
   }
   const form=$('gWizardAccountForm');
+  dlg.dataset.templateKey=template?.key||'';
   form.elements.name.value=template?.name||'';
   form.elements.currency.value=template?.currency||'CUP';
   form.elements.type.value=template?.type||'otra';
