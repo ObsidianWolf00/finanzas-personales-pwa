@@ -43,3 +43,37 @@ test('Dinero permite crear, editar y archivar cuentas desde la lista de cuentas'
 test('el asistente exige al menos una cuenta antes de avanzar al paso de saldos', () => {
   assert.match(settings, /if\(!data\.cuentas\.some\(a=>a\.estado==='activa'\)\)throw new Error\('Añade al menos una cuenta/);
 });
+
+test('el asistente incluye las ocho etapas y permite omitir los pasos opcionales', () => {
+  assert.match(settings, /PASO '\+step\+' DE 8/);
+  assert.match(settings, /if\(step<8\)/);
+  assert.match(settings, /step===7/);
+  assert.match(settings, /step===8/);
+});
+
+test('las plantillas del asistente coinciden con el Anexo A y comienzan sin marcar', () => {
+  for (const name of ['Almuerzo en el trabajo','Segundo ticket de almuerzo','Paquete de datos','Gimnasio','Maní']) {
+    assert.ok(settings.includes(name), 'Falta la plantilla '+name);
+  }
+  assert.match(settings, /value="'+t\.amount+'" required/);
+  assert.match(settings, /name="template" value="'+t\.key+'"/);
+  assert.match(settings, /frequency:'cada_n_dias'.*nDays:15/);
+});
+
+test('el gasto esencial mensual muestra primero su estimación calculada', () => {
+  assert.match(settings, /FinanzasStageDEngine\.monthlyEstimate/);
+  assert.match(settings, /Gasto esencial mensual calculado a partir de recurrentes esenciales activos/);
+});
+
+test('el paso de deudas registra el saldo pendiente actual sin inventar pagos', () => {
+  assert.match(settings, /Saldo pendiente declarado durante el asistente; sin pagos históricos/);
+  assert.match(settings, /FinanzasStageDDebtEngine\.saveDebt/);
+  assert.match(settings, /importe_original_minor:amount/);
+});
+
+test('el paso de reservas registra aportaciones iniciales y limita el dinero operativo', () => {
+  assert.match(settings, /amount>balances\.dinero_operativo_CUP/);
+  assert.match(settings, /tipo:'aportacion'/);
+  assert.match(settings, /Aportación inicial declarada durante el asistente/);
+  assert.match(settings, /fecha_inicio_real:isFreshInstallation\(\)\?today\(\)/);
+});
