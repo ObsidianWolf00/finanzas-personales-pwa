@@ -1,6 +1,6 @@
 {
   "name": "finanzas-personales-android",
-  "version": "0.2.0-alpha.59",
+  "version": "0.2.0-alpha.60",
   "private": true,
   "description": "Empaquetado Android de la PWA Finanzas personales",
   "scripts": {
