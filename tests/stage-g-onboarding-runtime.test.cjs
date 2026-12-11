@@ -211,6 +211,17 @@ test('el asistente reanuda el paso guardado en lugar de reiniciar desde el prime
   assert.equal(h.stored().metadatos.asistente_primer_uso.completado, false);
 });
 
+test('el paso de saldos conserva importes ya introducidos aunque no exista migración', () => {
+  const accounts = [{
+    id: 'cash-manual', nombre: 'Efectivo', moneda: 'CUP', estado: 'activa',
+    operativa: true, saldo_inicial_minor: 87500
+  }];
+  const h = createAssistantHarness('', 2, { accounts });
+  h.next().onclick();
+  assert.equal(h.stored().cuentas[0].saldo_inicial_minor, 87500);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 3);
+});
+
 test('el paso de saldos de una migración conserva los saldos existentes', () => {
   const accounts = [{
     id: 'legacy-cash', nombre: 'Efectivo', moneda: 'CUP', estado: 'activa',
