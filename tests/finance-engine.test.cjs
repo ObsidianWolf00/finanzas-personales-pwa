@@ -319,3 +319,22 @@ test('las cuentas operativas y de reserva se clasifican por separado en CUP, EUR
   assert.deepEqual(b.reservado_por_moneda,{CUP:7000,EUR:10000,USD:20000});
   assert.deepEqual(b.por_cuenta_y_moneda,{CUP:157000,EUR:15000,USD:26000});
 });
+
+test('las asignaciones EUR y USD se descuentan del operativo y se suman a reservas sin conversiones',()=>{
+  let state=fixture();
+  state.cuentas.push(
+    {id:'account-eur-operational',nombre:'EUR operativo',moneda:'EUR',tipo:'efectivo',operativa:true,saldo_inicial_minor:5000,fecha_saldo_inicial:'2026-12-01',estado:'activa'},
+    {id:'account-usd-operational',nombre:'USD operativo',moneda:'USD',tipo:'banco',operativa:true,saldo_inicial_minor:6000,fecha_saldo_inicial:'2026-12-01',estado:'activa'}
+  );
+  state.asignaciones.push(
+    {id:'goal-eur',nombre:'Objetivo EUR',moneda:'EUR',tipo:'objetivo',estado:'activa'},
+    {id:'goal-usd',nombre:'Objetivo USD',moneda:'USD',tipo:'objetivo',estado:'activa'}
+  );
+  state=engine.appendMovement(state,{id:'fund-eur',tipo:'aportacion',fecha:'2026-12-02',importe_minor:2000,moneda:'EUR',asignacion_id:'goal-eur',descripcion:'Aportación EUR'});
+  state=engine.appendMovement(state,{id:'fund-usd',tipo:'aportacion',fecha:'2026-12-02',importe_minor:3000,moneda:'USD',asignacion_id:'goal-usd',descripcion:'Aportación USD'});
+  const b=engine.calculateBalances(state);
+  assert.deepEqual(b.dinero_operativo_por_moneda,{CUP:150000,EUR:3000,USD:3000});
+  assert.deepEqual(b.reservado_por_moneda,{CUP:0,EUR:12000,USD:23000});
+  assert.deepEqual(b.por_cuenta_y_moneda,{CUP:150000,EUR:15000,USD:26000});
+  assert.deepEqual(b.patrimonio_neto,{CUP:150000,EUR:15000,USD:26000});
+});
