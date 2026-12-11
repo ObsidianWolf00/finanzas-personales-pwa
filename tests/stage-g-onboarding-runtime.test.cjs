@@ -360,6 +360,20 @@ test('el paso de reservas crea asignación y aportación CUP sin convertirla en 
   assert.equal(state.metadatos.asistente_primer_uso.completado, true);
 });
 
+test('el paso de reservas no acepta una meta de objetivo sin nombre', () => {
+  const h = createAssistantHarness('', 8, {
+    reserveName: '',
+    reserveAmount: '',
+    reserveType: 'objetivo',
+    reserveTarget: '500'
+  });
+  h.next().onclick();
+  assert.match(h.error().textContent, /Completa el nombre y un saldo reservado válido/);
+  assert.equal(h.stored().asignaciones.length, 0);
+  assert.equal(h.stored().movimientos.length, 0);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 8);
+});
+
 test('el paso de reservas rechaza una aportación superior al dinero operativo CUP', () => {
   const h = createAssistantHarness('', 8, {
     reserveName: 'Fondo',
