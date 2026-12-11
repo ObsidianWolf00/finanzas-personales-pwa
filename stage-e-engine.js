@@ -58,7 +58,7 @@ function debtCommitments(state,today,horizon,prudent){
 function currencyObligations(state,today,horizon,balances){
  const rows=[];
  for(const currency of ['EUR','USD']){
-  const available=(balances.por_cuenta_y_moneda[currency]||0)-(balances.asignado_por_moneda[currency]||0);
+  const available=balances.dinero_operativo_por_moneda?.[currency]??((balances.por_cuenta_y_moneda[currency]||0)-(balances.asignado_por_moneda[currency]||0));
   const debts=[];
   for(const debt of state.deudas||[]){
    if(debt.moneda!==currency||debt.tipo==='compromiso_condicionado'||['cancelada','saldada'].includes(debt.estado))continue;
