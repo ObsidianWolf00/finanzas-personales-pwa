@@ -118,7 +118,7 @@ function startAssistant(){
  root.goto?.('asistente');renderWizard();updateAssistantReminder();
 }
 function isFreshInstallation(){
- return !data.metadatos?.migrado_desde&&(data.movimientos||[]).length===0&&(data.periodos||[]).length===0;
+ return !data.metadatos?.migrado_desde&&!data.metadatos?.fecha_inicio_real&&(data.movimientos||[]).length===0&&(data.periodos||[]).length===0&&(data.cuentas||[]).every(account=>Number(account.saldo_inicial_minor||0)===0);
 }
 function updateAssistantReminder(){
  const card=$('assistantPendingCard');
