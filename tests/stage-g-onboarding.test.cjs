@@ -77,3 +77,21 @@ test('el paso de reservas registra aportaciones iniciales y limita el dinero ope
   assert.match(settings, /Aportación inicial declarada durante el asistente/);
   assert.match(settings, /fecha_inicio_real:isFreshInstallation\(\)\?today\(\)/);
 });
+
+test('la bienvenida distingue instalación nueva, migración y restablecimiento', () => {
+  assert.match(settings, /Bienvenida: migración conservada/);
+  assert.match(settings, /Comienzas desde cero/);
+  assert.match(settings, /gWizardImportBackup/);
+  assert.match(settings, /root\.goto\?\.\('ajustes'\)/);
+});
+
+test('el asistente permite registrar más de una deuda y más de una reserva', () => {
+  assert.match(settings, /id="gWizardAddDebt"/);
+  assert.match(settings, /id="gWizardAddReserve"/);
+  assert.match(settings, /Guardar deuda y añadir otra/);
+  assert.match(settings, /Guardar reserva y añadir otra/);
+});
+
+test('las plantillas que ya se añadieron no vuelven a ofrecerse', () => {
+  assert.match(settings, /TEMPLATES\.filter\(t=>!\(data\.recurrentes\|\|\[\]\)\.some\(r=>r\.origen_plantilla_asistente===t\.key\)\)/);
+});
