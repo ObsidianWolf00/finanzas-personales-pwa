@@ -45,7 +45,7 @@ test('el asistente exige al menos una cuenta antes de avanzar al paso de saldos'
 });
 
 test('el asistente incluye las ocho etapas y permite omitir los pasos opcionales', () => {
-  assert.ok(settings.includes("DE 8'"));
+  assert.ok(settings.includes("DE 8</div>"));
   assert.match(settings, /if\(step<8\)/);
   assert.match(settings, /step===7/);
   assert.match(settings, /step===8/);
