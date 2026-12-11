@@ -66,7 +66,7 @@
     $('v2AccountList').innerHTML = activeAccounts().map(a =>
       '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · '+(a.operativa?'Operativa':'Reserva')+' · '+esc(a.tipo||'otra')+'</small><div class="v2-actions"><button type="button" class="text-button" data-account-detail="'+esc(a.id)+'">Ver detalle</button><button type="button" class="text-button" data-account-edit="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-account-archive="'+esc(a.id)+'" '+((b.cuentas[a.id]||0)!==0?'disabled':'')+'>Archivar</button></div></div><div class="amount">'+money(b.cuentas[a.id] || 0,a.moneda)+'</div></div>'
     ).join('') || '<div class="empty">No hay cuentas activas.</div>';
-    $('v2AllocationList').innerHTML = activeAllocations().filter(a=>a.tipo!=='objetivo').map(a => {
+    $('v2AllocationList').innerHTML = activeAllocations().filter(a=>a.tipo!=='objetivo'&&a.tipo!=='financiacion_objetivo_divisa').map(a => {
       const balance = b.asignaciones[a.id] || 0;
       const goal = a.meta_minor ? ' · Meta '+money(a.meta_minor,a.moneda) : '';
       const pct=a.meta_minor?Math.min(100,100*balance/a.meta_minor):0;
@@ -96,6 +96,8 @@
     const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo');
     const renderGoalCard=a=>{
       const balance=b.asignaciones[a.id]||0,pending=(a.legacy_saved_pending_minor||0)>0&&!a.legacy_saved_confirmed,reached=a.meta_minor>0&&balance>=a.meta_minor;
+      const fxFunding=data.asignaciones.find(x=>x.tipo==='financiacion_objetivo_divisa'&&x.objetivo_divisa_id===a.id&&x.moneda==='CUP'&&!['cancelada','archivada'].includes(x.estado));
+      const fxFundingBalance=fxFunding?(b.asignaciones[fxFunding.id]||0):0;
       const archiveReason=a.archive_reason||(a.cancelacion?'cancelled':a.ultimo_uso?'completed_used':null);
       const status=a.estado==='archivada'?(archiveReason==='cancelled'?'Cancelado':archiveReason==='completed_used'?'Cumplido y utilizado':'Archivado · origen no registrado'):(reached&&a.estado==='activa'?'Meta alcanzada':({activa:'Activo',pausada:'Pausado',cumplida:'Cumplido',cancelada:'Cancelado'}[a.estado]||a.estado));
       const pct=a.meta_minor?Math.min(100,100*balance/a.meta_minor):0;
@@ -117,7 +119,8 @@
         return '<div class="goal-history-row"><div><strong>'+esc(eventNames[e.tipo]||'Cambio de estado')+'</strong><small>'+(e.fecha?formatDate(String(e.fecha).slice(0,10)):'Fecha no disponible')+detail+'</small></div></div>';
       }).join(''):'<p class="muted">No hay cambios de estado registrados.</p>';
       const provenance=a.estado==='archivada'?(archiveReason==='cancelled'?'Se archivó después de cancelar el objetivo y resolver su saldo.':archiveReason==='completed_used'?'Se archivó después de cumplir la meta y utilizar la reserva.':'El registro no conserva información suficiente para identificar cómo se archivó.'):'';
-      return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+status+'</span></div>'+(a.fecha_objetivo?'<p class="muted">Fecha objetivo: '+formatDate(a.fecha_objetivo)+'</p>':'')+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' reservados</span>'+(a.meta_minor?'<span>'+Math.floor(pct)+' % · Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+(provenance?'<p class="muted">'+provenance+'</p>':'')+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button type="button" class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+actions+'<details class="goal-history"><summary>Ver historial · '+linked.length+' movimientos · '+events.length+' acontecimientos</summary><div class="goal-history-body"><h4>Movimientos financieros</h4>'+movementHistory+'<h4>Actividad del objetivo</h4>'+eventHistory+'</div></details></article>';
+      const fxFundingInfo=['EUR','USD'].includes(a.moneda)?'<div class="goal-meta"><span>Apartado para comprar '+a.moneda+'</span><strong>'+money(fxFundingBalance,'CUP')+'</strong></div><p class="muted">'+(a.financiacion_mensual_cup_minor>0?'Objetivo de financiación mensual: '+money(a.financiacion_mensual_cup_minor,'CUP')+'. Este apartado no aumenta el ahorro en '+a.moneda+'.':'Puedes definir cuánto apartar mensualmente en CUP editando este objetivo.')+'</p>'+(fxFunding&&fxFundingBalance>0?'<div class="v2-actions"><button type="button" class="text-button" data-goal-action="release-fx-funding" data-goal-id="'+esc(a.id)+'">Liberar CUP para comprar divisa</button></div>':''):'';
+      return '<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+status+'</span></div>'+(a.fecha_objetivo?'<p class="muted">Fecha objetivo: '+formatDate(a.fecha_objetivo)+'</p>':'')+(a.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="goal-meta"><span>'+money(balance,a.moneda)+' reservados</span>'+(a.meta_minor?'<span>'+Math.floor(pct)+' % · Meta '+money(a.meta_minor,a.moneda)+'</span>':'')+'</div>'+fxFundingInfo+(provenance?'<p class="muted">'+provenance+'</p>':'')+(pending?'<p class="muted">Saldo anterior pendiente de confirmar: '+money(a.legacy_saved_pending_minor,a.moneda)+'. No se ha contado como dinero reservado.</p><button type="button" class="button button-outline" data-v2-confirm-saved="'+esc(a.id)+'">Confirmar saldo anterior</button>':'')+actions+'<details class="goal-history"><summary>Ver historial · '+linked.length+' movimientos · '+events.length+' acontecimientos</summary><div class="goal-history-body"><h4>Movimientos financieros</h4>'+movementHistory+'<h4>Actividad del objetivo</h4>'+eventHistory+'</div></details></article>';
     };
     const visibleObjectives=objectives.filter(a=>{
       const balance=b.asignaciones[a.id]||0,reached=a.meta_minor>0&&balance>=a.meta_minor;
@@ -515,6 +518,8 @@
     $('goalCurrency').disabled=Boolean(goal);
     $('goalPriority').value=goal?.prioridad||'media';
     $('goalDate').value=goal?.fecha_objetivo||'';
+    $('goalFundingAmount').value=goal?.financiacion_mensual_cup_minor?String(goal.financiacion_mensual_cup_minor/100):'';
+    $('goalFundingWrap').classList.toggle('hidden',!['EUR','USD'].includes(goal?.moneda||$('goalCurrency').value));
     $('goalError').textContent='';
     $('goalDialog').showModal();
     $('goalName').focus();
@@ -528,18 +533,24 @@
     const target=targetText===''?0:Number(targetText);
     const currency=$('goalCurrency').value;
     const priority=$('goalPriority').value;
+    const fundingText=$('goalFundingAmount').value.trim();
+    const fundingAmount=fundingText===''?0:Number(fundingText);
+    const fundingMinor=Math.round(fundingAmount*100);
     const error=$('goalError');
     error.textContent='';
     if(!name||name.length>80){error.textContent='El nombre debe contener entre 1 y 80 caracteres.';return;}
     if(!Number.isFinite(target)||target<0){error.textContent='Introduce una meta válida, igual o mayor que cero.';return;}
     if(!['CUP','EUR','USD'].includes(currency)){error.textContent='Selecciona una moneda válida.';return;}
     if(!['alta','media','baja'].includes(priority)){error.textContent='Selecciona una prioridad válida.';return;}
+    if(!Number.isFinite(fundingAmount)||fundingAmount<0||!Number.isSafeInteger(fundingMinor)){error.textContent='Introduce un importe mensual válido en CUP.';return;}
+    if(currency==='CUP'&&fundingMinor>0){error.textContent='La financiación mensual en CUP solo se configura para objetivos EUR o USD.';return;}
     try{
       if(id){
         data=window.FinanzasStageFEngine.updateGoal(data,id,{nombre:name,meta_minor:Math.round(target*100),prioridad:priority,fecha_objetivo:$('goalDate').value||null});
+        data.asignaciones=data.asignaciones.map(a=>a.id===id?{...a,financiacion_mensual_cup_minor:['EUR','USD'].includes(currency)?fundingMinor:null}:a);
       }else{
-        const now=new Date().toISOString();
-        data.asignaciones.push({id:uuid(),nombre:name,moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:Math.round(target*100),fecha_objetivo:$('goalDate').value||null,prioridad:priority,notas:'',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:now.slice(0,10)}]});
+        const now=new Date().toISOString(),goalId=uuid();
+        data.asignaciones.push({id:goalId,nombre:name,moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:Math.round(target*100),fecha_objetivo:$('goalDate').value||null,prioridad:priority,financiacion_mensual_cup_minor:['EUR','USD'].includes(currency)?fundingMinor:null,notas:'',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:now.slice(0,10)}]});
       }
       persist();
       $('goalDialog').close();
@@ -637,7 +648,14 @@
           return;
         }
         if(action==='cancel'){ openGoalCancelDialog(goal,balance); return; }
+        if(action==='release-fx-funding'){
+          const funding=data.asignaciones.find(x=>x.tipo==='financiacion_objetivo_divisa'&&x.objetivo_divisa_id===goal.id&&x.moneda==='CUP'&&!['cancelada','archivada'].includes(x.estado));
+          if(!funding||(window.FinanzasEngineV2.calculateBalances(data).asignaciones[funding.id]||0)<=0)throw new Error('No hay CUP apartado para liberar.');
+          openMovement(null,{tipo:'retirada',moneda:'CUP',asignacion_id:funding.id,descripcion:'Liberación para comprar '+goal.moneda+' destinada a '+goal.nombre});return;
+        }
         if(action==='archive'){
+          const funding=data.asignaciones.find(x=>x.tipo==='financiacion_objetivo_divisa'&&x.objetivo_divisa_id===goal.id);
+          if(funding&&(window.FinanzasEngineV2.calculateBalances(data).asignaciones[funding.id]||0)>0){alert('Primero libera o utiliza los CUP apartados para comprar divisa.');return;}
           if(!confirm('Archivar este objetivo? Se conservarán sus movimientos y acontecimientos. Podrás consultarlos en su historial desde el filtro «Archivados».'))return;
           data=window.FinanzasStageFEngine.archiveGoal(data,id);persist();return;
         }
@@ -895,6 +913,7 @@
     const goalFilter=$('v2GoalFilter');
     if(goalFilter){goalFilter.value=goalStatusFilter;goalFilter.onchange=()=>{goalStatusFilter=goalFilter.value;render();};}
     $('goalForm').onsubmit=submitGoalForm;
+    $('goalCurrency').onchange=()=> $('goalFundingWrap').classList.toggle('hidden',!['EUR','USD'].includes($('goalCurrency').value));
     $('goalUseForm').onsubmit=submitGoalUse;
     $('goalCancelForm').onsubmit=submitGoalCancel;
     document.querySelectorAll('[data-close="goalUseDialog"],[data-close="goalCancelDialog"]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.close).close()));
