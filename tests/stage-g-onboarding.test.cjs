@@ -125,3 +125,9 @@ test('la versión de los metadatos coincide con el paquete instalado', () => {
   const layer = fs.readFileSync(path.join(__dirname, '..', 'data-layer.js'), 'utf8');
   assert.ok(layer.includes("const APP_VERSION = '" + pkg.version + "';"));
 });
+
+
+test('el paso de reservas usa el tipo seleccionado al crear asignaciones', () => {
+  assert.equal((settings.match(/moneda:currency,tipo:type,estado:'activa'/g) || []).length, 2);
+  assert.doesNotMatch(settings, /moneda:currency,tipo,estado:'activa'/);
+});
