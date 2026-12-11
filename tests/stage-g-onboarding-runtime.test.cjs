@@ -152,7 +152,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
   const context = { window: root, document, console, structuredClone, FormData: TestFormData, crypto: { randomUUID: () => 'test-uuid' } };
   vm.runInNewContext(source, context, { filename: 'stage-g-settings-ui.js' });
   root.startStageGAssistant();
-  return { root, stored: () => stored, next: () => node('gWizardNext'), exit: () => node('gWizardExit'), error: () => node('gWizardError'), host };
+  return { root, stored: () => stored, next: () => node('gWizardNext'), exit: () => node('gWizardExit'), error: () => node('gWizardError'), essential: () => essentialInput, host };
 }
 
 test('el paso de saldos rechaza un campo vacío sin modificar los datos', () => {
@@ -173,6 +173,34 @@ test('el paso de saldos acepta cero explícito y avanza sin crear movimientos', 
   assert.equal(h.stored().movimientos.length, 0);
 });
 
+
+test('el paso de saldos rechaza importes que exceden los enteros seguros sin guardar', () => {
+  const h = createAssistantHarness('90071992547409.92');
+  h.next().onclick();
+  assert.match(h.error().textContent, /supera el importe máximo admitido/);
+  assert.equal(h.stored().cuentas[0].saldo_inicial_minor, 0);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 2);
+});
+
+test('el paso de plantillas rechaza importes fuera del rango seguro sin guardar recurrentes', () => {
+  const h = createAssistantHarness('', 5, {
+    selectedTemplates: ['work-lunch'],
+    templateAmount: '90071992547409.92'
+  });
+  h.next().onclick();
+  assert.match(h.error().textContent, /supera el importe máximo admitido/);
+  assert.equal(h.stored().recurrentes.length, 0);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 5);
+});
+
+test('el paso de gasto esencial rechaza importes fuera del rango seguro sin avanzar', () => {
+  const h = createAssistantHarness('', 6);
+  h.essential().value = '90071992547409.92';
+  h.next().onclick();
+  assert.match(h.error().textContent, /supera el importe máximo admitido/);
+  assert.equal(h.stored().config.gasto_esencial_mensual_manual_minor, null);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 6);
+});
 
 test('el paso de días laborales no permite continuar sin seleccionar al menos uno', () => {
   const h = createAssistantHarness('', 4);
