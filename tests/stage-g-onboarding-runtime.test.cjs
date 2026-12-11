@@ -68,7 +68,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
   const form = { elements };
   const nodes = new Map();
   const node = id => {
-    if (!nodes.has(id)) nodes.set(id, { id, textContent: '', value: '', dataset: {}, classList: { toggle() {} }, addEventListener() {} });
+    if (!nodes.has(id)) nodes.set(id, { id, textContent: '', value: '', dataset: {}, classList: { toggle() {}, contains() { return false; } }, addEventListener() {} });
     return nodes.get(id);
   };
   const host = {
@@ -394,4 +394,22 @@ test('el recorrido integrado simulado completa los ocho pasos sin duplicar datos
   assert.equal(finalState.movimientos[0].importe_minor, 2500);
   assert.equal(finalState.fecha_inicio_real, undefined);
   assert.ok(finalState.metadatos.fecha_inicio_real);
+});
+
+
+test('al importar o recuperar datos, el asistente sincroniza el paso guardado y respeta su finalización', () => {
+  const h = createAssistantHarness('', 2);
+  const imported = h.stored();
+  imported.metadatos.asistente_primer_uso = { paso: 5, iniciado: true, completado: false };
+  h.root.FinanzasStorageV2.saveState(imported);
+  h.root.refreshStageGSettings();
+  assert.match(h.host.innerHTML, /PASO 5 DE 8/);
+
+  const completed = h.stored();
+  completed.metadatos.asistente_primer_uso = { paso: 8, iniciado: true, completado: true };
+  h.root.FinanzasStorageV2.saveState(completed);
+  let navigated = '';
+  h.root.goto = view => { navigated = view; };
+  h.root.refreshStageGSettings();
+  assert.equal(navigated, 'inicio');
 });
