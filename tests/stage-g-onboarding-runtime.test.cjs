@@ -68,7 +68,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
   const form = { elements };
   const nodes = new Map();
   const node = id => {
-    if (!nodes.has(id)) nodes.set(id, { id, textContent: '', value: '', dataset: {}, classList: { toggle() {}, contains() { return false; } }, addEventListener() {} });
+    if (!nodes.has(id)) nodes.set(id, { id, textContent: '', value: '', dataset: {}, classList: { toggle() {}, contains() { return id === 'view-configuracion'; } }, addEventListener() {} });
     return nodes.get(id);
   };
   const host = {
