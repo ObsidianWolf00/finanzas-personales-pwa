@@ -107,9 +107,21 @@ test('la versión visible coincide con la versión del paquete y la caché se in
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(index.includes('v' + pkg.version));
-  assert.match(sw, /finanzas-pwa-v59/);
+  assert.match(sw, /finanzas-pwa-v60/);
 });
 
 test('la barra de progreso alcanza el 100 % en el octavo paso', () => {
   assert.match(settings, /Math\.round\(\(step-1\)\/7\*100\)/);
+});
+
+test('el saldo inicial vacío no se interpreta silenciosamente como cero', () => {
+  assert.match(settings, /const rawAmount=f\\.elements\\['opening_'\\+account\\.id\\]\\?\\.value/);
+  assert.match(settings, /rawAmount==null\\|\\|String\\(rawAmount\\)\\.trim\\(\\)===''/);
+  assert.match(settings, /escribe 0 si no tienes dinero en esa cuenta/);
+});
+
+test('la versión de los metadatos coincide con el paquete instalado', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  const layer = fs.readFileSync(path.join(__dirname, '..', 'data-layer.js'), 'utf8');
+  assert.ok(layer.includes("const APP_VERSION = '" + pkg.version + "';"));
 });
