@@ -44,3 +44,10 @@ test('la confirmación de deuda usa toast y no queda fija en la pantalla',()=>{
 test('guardar una deuda refresca el contador de alertas sin abrir el centro',()=>{
  assert.match(ui,/window\.refreshStageGAlerts\?\.\(\)/);
 });
+
+test('las deudas extranjeras muestran la reserva CUP vinculada sin presentarla como pago',()=>{
+ assert.match(ui,/tipo==='financiacion_deuda_divisa'/);
+ assert.match(ui,/a\.deuda_divisa_id===d\.id/);
+ assert.match(ui,/Reservado en CUP para comprar/);
+ assert.match(ui,/No representa un pago realizado/);
+});
