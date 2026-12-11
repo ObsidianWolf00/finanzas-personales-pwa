@@ -27,7 +27,8 @@ function toast(s){if(root.showToast)root.showToast(s);else console.info(s)}
 function read(){data=root.FinanzasStorageV2.readCurrent();return data}
 function wizardMinorAmount(raw,label,{allowZero=false}={}){
  const amount=Number(raw);
- if(!Number.isFinite(amount)||amount<0||(amount===0&&!allowZero))throw new Error(label+' debe ser un importe válido'+(allowZero?' igual o mayor que cero.':' mayor que cero.'));
+ const requirement=allowZero?'debe ser un importe válido igual o mayor que cero.':'debe ser mayor que cero.';
+ if(!Number.isFinite(amount)||amount<0||(amount===0&&!allowZero))throw new Error(label+' '+requirement);
  const minor=Math.round((amount+Number.EPSILON)*100);
  if(!Number.isSafeInteger(minor))throw new Error(label+' supera el importe máximo admitido.');
  return minor;
