@@ -68,7 +68,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
   const form = { elements };
   const nodes = new Map();
   const node = id => {
-    if (!nodes.has(id)) nodes.set(id, { id, textContent: '', value: '', dataset: {}, classList: { toggle() {}, contains() { return id === 'view-configuracion'; } }, addEventListener() {} });
+    if (!nodes.has(id)) nodes.set(id, { id, textContent: '', value: '', dataset: {}, classList: { toggle() {}, contains() { return id === 'view-configuracion'; } }, listeners: {}, addEventListener(event, callback) { this.listeners[event] = callback; } });
     return nodes.get(id);
   };
   const host = {
@@ -152,7 +152,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
   const context = { window: root, document, console, structuredClone, FormData: TestFormData, crypto: { randomUUID: () => 'test-uuid' } };
   vm.runInNewContext(source, context, { filename: 'stage-g-settings-ui.js' });
   root.startStageGAssistant();
-  return { root, stored: () => stored, next: () => node('gWizardNext'), exit: () => node('gWizardExit'), error: () => node('gWizardError'), essential: () => essentialInput, host };
+  return { root, stored: () => stored, next: () => node('gWizardNext'), exit: () => node('gWizardExit'), error: () => node('gWizardError'), essential: () => essentialInput, click: id => node(id).listeners.click?.(), host };
 }
 
 test('el paso de saldos rechaza un campo vacío sin modificar los datos', () => {
@@ -200,6 +200,29 @@ test('el paso de gasto esencial rechaza importes fuera del rango seguro sin avan
   assert.match(h.error().textContent, /supera el importe máximo admitido/);
   assert.equal(h.stored().config.gasto_esencial_mensual_manual_minor, null);
   assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 6);
+});
+
+test('el botón de añadir deuda rechaza importes fuera del rango seguro', () => {
+  const h = createAssistantHarness('', 7, { debtName: 'Préstamo', debtAmount: '90071992547409.92' });
+  h.click('gWizardAddDebt');
+  assert.match(h.error().textContent, /supera el importe máximo admitido/);
+  assert.equal(h.stored().deudas.length, 0);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 7);
+});
+
+test('el botón de añadir reserva rechaza saldos y metas fuera del rango seguro', () => {
+  const h = createAssistantHarness('', 8, { reserveName: 'Objetivo', reserveAmount: '90071992547409.92', reserveType: 'objetivo' });
+  h.click('gWizardAddReserve');
+  assert.match(h.error().textContent, /supera el importe máximo admitido/);
+  assert.equal(h.stored().asignaciones.length, 0);
+  assert.equal(h.stored().movimientos.length, 0);
+});
+
+test('el botón de añadir reserva valida la meta del objetivo con el mismo límite seguro', () => {
+  const h = createAssistantHarness('', 8, { reserveName: 'Objetivo', reserveAmount: '0', reserveType: 'objetivo', reserveTarget: '90071992547409.92' });
+  h.click('gWizardAddReserve');
+  assert.match(h.error().textContent, /supera el importe máximo admitido/);
+  assert.equal(h.stored().asignaciones.length, 0);
 });
 
 test('el paso de días laborales no permite continuar sin seleccionar al menos uno', () => {
