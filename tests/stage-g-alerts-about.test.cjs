@@ -24,10 +24,10 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
   assert.match(index, /Los datos financieros se guardan localmente en este dispositivo/);
   assert.match(index, /Un ingreso previsto no aumenta tus saldos/);
   assert.match(index, /no inventa ni aplica tasas de cambio automáticas/);
-  assert.match(index, /v0\.2\.0-alpha\\.71/);
+  assert.match(index, /v0\.2\.0-alpha\.71/);
 });
 
-test('alpha70 incrementa versionCode Android respecto a alpha69', () => {
-  assert.match(workflow, /^\s*previous_version_code = 79$/m);
+test('alpha71 incrementa versionCode Android respecto a alpha70', () => {
+  assert.match(workflow, /^\s*previous_version_code = 78$/m);
   assert.match(workflow, /^\s*version_code = 79$/m);
 });
