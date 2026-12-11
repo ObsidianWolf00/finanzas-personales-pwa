@@ -294,3 +294,41 @@ test('rechaza diferencias de conciliación que no sean enteros seguros', async (
   await assert.rejects(() => storage.validateBackup(JSON.stringify(exported)), /diferencia_minor.*importe inválido/);
   delete global.localStorage;
 });
+
+
+test('importa una copia y restaura exactamente el progreso del asistente guardado en ella', async () => {
+  const local=installMemoryStorage();
+  const backupState=storage.baseState('2026-12-01');
+  backupState.metadatos.asistente_primer_uso={
+    paso:5,completado:false,iniciado:true,actualizado_en:'2026-12-05T12:00:00.000Z'
+  };
+  storage.saveState(backupState);
+  const backup=await storage.exportBackup();
+
+  const current={...backupState,metadatos:{
+    ...backupState.metadatos,
+    asistente_primer_uso:{paso:8,completado:false,iniciado:true,actualizado_en:'2026-12-06T12:00:00.000Z'}
+  }};
+  storage.saveState(current);
+
+  const imported=await storage.importBackup(backup);
+  assert.deepEqual(imported.legacy && storage.readCurrent().metadatos.asistente_primer_uso,backupState.metadatos.asistente_primer_uso);
+  const snapshots=JSON.parse(local.getItem(storage.KEYS.snapshots));
+  assert.equal(snapshots[0].motivo,'Antes de importar una copia');
+  assert.equal(snapshots[0].datos.metadatos.asistente_primer_uso.paso,8);
+  delete global.localStorage;
+});
+
+test('una importación inválida no crea snapshots ni modifica el estado actual', async () => {
+  const local=installMemoryStorage();
+  const state=storage.baseState('2026-12-01');
+  state.metadatos.asistente_primer_uso={
+    paso:3,completado:false,iniciado:true,actualizado_en:'2026-12-05T12:00:00.000Z'
+  };
+  storage.saveState(state);
+  const before=JSON.stringify(storage.readCurrent());
+  await assert.rejects(()=>storage.importBackup('{copia inválida'),/JSON|copia/i);
+  assert.equal(JSON.stringify(storage.readCurrent()),before);
+  assert.equal(storage.listSnapshots().length,0);
+  delete global.localStorage;
+});
