@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const settings = fs.readFileSync(path.join(__dirname, '..', 'stage-g-settings-ui.js'), 'utf8');
 const styles = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
@@ -94,4 +95,8 @@ test('el asistente permite registrar más de una deuda y más de una reserva', (
 
 test('las plantillas que ya se añadieron no vuelven a ofrecerse', () => {
   assert.match(settings, /TEMPLATES\.filter\(t=>!\(data\.recurrentes\|\|\[\]\)\.some\(r=>r\.origen_plantilla_asistente===t\.key\)\)/);
+});
+
+test('el módulo del asistente mantiene sintaxis JavaScript válida', () => {
+  assert.doesNotThrow(() => new vm.Script(settings));
 });
