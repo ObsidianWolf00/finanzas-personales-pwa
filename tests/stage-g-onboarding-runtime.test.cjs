@@ -76,7 +76,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
     querySelector(selector) {
       if (selector === 'form') return form;
       if (selector === '[name="essential"]') return essentialInput;
-      const match = selector.match(/^\\[name="([^"]+)"\\]$/);
+      const match = selector.match(/^\[name="([^"]+)"\]$/);
       return match ? (elements[match[1]] || null) : null;
     },
     querySelectorAll(selector) {
