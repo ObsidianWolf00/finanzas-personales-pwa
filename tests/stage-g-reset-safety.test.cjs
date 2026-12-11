@@ -23,3 +23,5 @@ test('el almacenamiento crea una copia interna antes de restablecer', () => {
   assert.match(reset, /createSnapshot\(current, 'Antes de restablecer todos los datos'\)/);
   assert.match(reset, /writeAtomic\(initial\)/);
 });
+
+// Regresión para alpha66: el restablecimiento requiere respaldo externo y confirmación explícita.
