@@ -142,3 +142,10 @@ test('el paso de reservas usa el tipo seleccionado al crear asignaciones', () =>
   assert.equal((settings.match(/moneda:currency,tipo:type,estado:'activa'/g) || []).length, 2);
   assert.doesNotMatch(settings, /moneda:currency,tipo,estado:'activa'/);
 });
+
+test('crear una cuenta desde el asistente usa un identificador compatible y guarda el estado',()=>{
+  assert.match(settings,/const uuid=\(\)=>root\.crypto\?\.randomUUID\?\.\(\)\|\|/);
+  assert.match(settings,/id:uuid\(\),nombre:name,moneda:currency,tipo:type,operativa:operational/);
+  assert.match(settings,/gWizardAccountForm'\)\.addEventListener\('submit'/);
+  assert.match(settings,/save\(\{\.\.\.data,cuentas:\[\.\.\.data\.cuentas,account\]\}\)/);
+});
