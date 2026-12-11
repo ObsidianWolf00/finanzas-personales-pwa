@@ -917,6 +917,8 @@
     $('v2NewAccount')?.addEventListener('click',()=>openAccountEditor());
     const accountList=$('v2AccountList');
     if(accountList&&!accountList.dataset.accountActionsBound){accountList.dataset.accountActionsBound='true';accountList.addEventListener('click',handleAccountListClick);}
+    const archivedAccountList=$('v2ArchivedAccountList');
+    if(archivedAccountList&&!archivedAccountList.dataset.accountActionsBound){archivedAccountList.dataset.accountActionsBound='true';archivedAccountList.addEventListener('click',handleAccountListClick);}
     $('quickAdd').onclick=openRegisterSheet;
     $('v2NewAllocation').onclick=createAllocation;
     const goalFilter=$('v2GoalFilter');
