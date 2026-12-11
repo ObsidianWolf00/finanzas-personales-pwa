@@ -14,7 +14,7 @@ test('las cuentas archivadas se muestran aparte y permiten consultar su historia
 
 test('una cuenta archivada puede restaurarse conservando su registro',()=>{
  assert.match(ui,/data-account-restore=/);
- assert.match(ui,/a\.estado==='archivada'\?\{\.\.\.a,estado:'activa',actualizado_en:new Date\(\)\.toISOString\(\)\}:a/);
+ assert.match(ui,/a\.id===account\.id\?\{\.\.\.a,estado:'activa',actualizado_en:new Date\(\)\.toISOString\(\)\}:a/);
  assert.match(ui,/Se conservarán su saldo, historial y conciliaciones/);
  assert.match(ui,/Cuenta restaurada\./);
 });
