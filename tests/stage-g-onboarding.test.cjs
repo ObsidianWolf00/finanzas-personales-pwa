@@ -58,6 +58,7 @@ test('las plantillas del asistente coinciden con el Anexo A y comienzan sin marc
   }
   assert.ok(settings.includes("value=\"'+t.amount+'\" required"));
   assert.ok(settings.includes("name=\"template\" value=\"'+t.key+'\""));
+  assert.ok(settings.includes("name=\"date_'+t.key+'\" type=\"date\""));
   assert.match(settings, /frequency:'cada_n_dias'.*nDays:15/);
 });
 
