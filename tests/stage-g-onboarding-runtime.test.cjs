@@ -41,6 +41,18 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
     'opening_cash-1': { value: openingValue },
   };
   const essentialInput = { value: '0' };
+  Object.assign(elements, {
+    debt_name: { value: options.debtName || '' },
+    debt_amount: { value: options.debtAmount || '' },
+    debt_type: { value: 'personal' },
+    debt_currency: { value: 'CUP' },
+    debt_priority: { value: 'media' },
+    reserve_name: { value: options.reserveName || '' },
+    reserve_amount: { value: options.reserveAmount || '' },
+    reserve_type: { value: options.reserveType || 'fondo_emergencia' },
+    reserve_currency: { value: options.reserveCurrency || 'CUP' },
+    reserve_target: { value: options.reserveTarget || '' }
+  });
   const form = { elements };
   const nodes = new Map();
   const node = id => {
@@ -77,12 +89,16 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
       DAYS: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
       validateConfig: () => true
     },
+    FinanzasStageDDebtEngine: {
+      saveDebt: (state, debt) => ({ ...state, deudas: [...state.deudas, debt] })
+    },
     FinanzasEngineV2: {
       calculateBalances: () => ({
         patrimonio_neto: { CUP: 0, EUR: 0, USD: 0 },
-        dinero_operativo_CUP: 0,
+        dinero_operativo_CUP: options.operationalBalance ?? 100000,
         asignaciones: {}
-      })
+      }),
+      appendMovement: (state, movement) => ({ ...state, movimientos: [...state.movimientos, movement] })
     },
     goto() {},
     showToast() {},
@@ -95,7 +111,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
     refreshStageGAlerts() {},
     refreshStageGCategories() {}
   };
-  const context = { window: root, document, console, structuredClone };
+  const context = { window: root, document, console, structuredClone, crypto: { randomUUID: () => 'test-uuid' } };
   vm.runInNewContext(source, context, { filename: 'stage-g-settings-ui.js' });
   root.startStageGAssistant();
   return { root, stored: () => stored, next: () => node('gWizardNext'), error: () => node('gWizardError'), host };
@@ -166,4 +182,61 @@ test('el paso de saldos de una migración conserva los saldos existentes', () =>
   h.next().onclick();
   assert.equal(h.stored().cuentas[0].saldo_inicial_minor, 125000);
   assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 3);
+});
+
+ 
+test('el paso de deudas guarda el saldo pendiente actual sin crear pagos históricos', () => {
+  const h = createAssistantHarness('', 7, { debtName: 'Préstamo familiar', debtAmount: '15.50' });
+  h.next().onclick();
+  const state = h.stored();
+  assert.equal(state.deudas.length, 1);
+  assert.equal(state.deudas[0].acreedor, 'Préstamo familiar');
+  assert.equal(state.deudas[0].importe_original_minor, 1550);
+  assert.match(state.deudas[0].notas, /sin pagos históricos/);
+  assert.equal(state.movimientos.length, 0);
+  assert.equal(state.metadatos.asistente_primer_uso.paso, 8);
+});
+
+test('el paso de reservas crea asignación y aportación CUP sin convertirla en ingreso', () => {
+  const h = createAssistantHarness('', 8, {
+    reserveName: 'Fondo de emergencia',
+    reserveAmount: '100',
+    operationalBalance: 20000
+  });
+  h.next().onclick();
+  const state = h.stored();
+  assert.equal(state.asignaciones.length, 1);
+  assert.equal(state.asignaciones[0].nombre, 'Fondo de emergencia');
+  assert.equal(state.movimientos.length, 1);
+  assert.equal(state.movimientos[0].tipo, 'aportacion');
+  assert.equal(state.movimientos[0].importe_minor, 10000);
+  assert.equal(state.metadatos.asistente_primer_uso.completado, true);
+});
+
+test('el paso de reservas rechaza una aportación superior al dinero operativo CUP', () => {
+  const h = createAssistantHarness('', 8, {
+    reserveName: 'Fondo',
+    reserveAmount: '250',
+    operationalBalance: 10000
+  });
+  h.next().onclick();
+  assert.match(h.error().textContent, /supera el dinero operativo CUP disponible/);
+  assert.equal(h.stored().asignaciones.length, 0);
+  assert.equal(h.stored().movimientos.length, 0);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 8);
+});
+
+test('el paso de reservas impide duplicar aportaciones iniciales EUR y USD', () => {
+  for (const currency of ['EUR', 'USD']) {
+    const h = createAssistantHarness('', 8, {
+      reserveName: 'Reserva en divisas',
+      reserveAmount: '10',
+      reserveCurrency: currency,
+      operationalBalance: 100000
+    });
+    h.next().onclick();
+    assert.match(h.error().textContent, /deben permanecer en sus cuentas/);
+    assert.equal(h.stored().asignaciones.length, 0);
+    assert.equal(h.stored().movimientos.length, 0);
+  }
 });
