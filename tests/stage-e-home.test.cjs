@@ -7,6 +7,13 @@ const root = path.join(__dirname, '..');
 const home = fs.readFileSync(path.join(root, 'stage-e-ui.js'), 'utf8');
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
+test('Recurrentes tiene un único contenedor dentro de Plan y no conserva la vista antigua', () => {
+  assert.equal((index.match(/id="stageDRecurringApp"/g) || []).length, 1);
+  assert.doesNotMatch(index, /id="view-recurrentes"/);
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /if\(view==='recurrentes'\)\{view='plan';window\.showPlanTab\?\.\('recurrentes'\)\}/);
+});
+
 test('Inicio presenta el resumen CUP y separa las divisas', () => {
   assert.match(home, /Tu dinero en CUP/);
   assert.match(home, /Operativo/);
