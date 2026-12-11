@@ -203,14 +203,14 @@ function renderWizard(){
   const form=$('gWizardForm'),name=String(form.elements.debt_name.value||'').trim();
   let amount;try{amount=wizardMinorAmount(form.elements.debt_amount.value,'El saldo pendiente de la deuda')}catch(e){$('gWizardError').textContent=e.message;return}
   if(!name||amount<=0){$('gWizardError').textContent='Completa el acreedor y un saldo pendiente actual válido.';return}
-  try{read();data=root.FinanzasStageDDebtEngine.saveDebt(data,{id:crypto.randomUUID(),acreedor:name,tipo:form.elements.debt_type.value,moneda:form.elements.debt_currency.value,importe_original_minor:amount,fecha_registro:today(),fecha_limite:null,prioridad:form.elements.debt_priority.value,cuota_minor:null,cuota_frecuencia:null,cuota_proxima_fecha:null,cuota_n_dias:null,cuota_dia_mes:null,notas:'Saldo pendiente declarado durante el asistente; sin pagos históricos.'});save(data);renderWizard();toast('Deuda añadida. Puedes registrar otra.')}catch(e){$('gWizardError').textContent=e.message}
+  try{read();data=root.FinanzasStageDDebtEngine.saveDebt(data,{id:uuid(),acreedor:name,tipo:form.elements.debt_type.value,moneda:form.elements.debt_currency.value,importe_original_minor:amount,fecha_registro:today(),fecha_limite:null,prioridad:form.elements.debt_priority.value,cuota_minor:null,cuota_frecuencia:null,cuota_proxima_fecha:null,cuota_n_dias:null,cuota_dia_mes:null,notas:'Saldo pendiente declarado durante el asistente; sin pagos históricos.'});save(data);renderWizard();toast('Deuda añadida. Puedes registrar otra.')}catch(e){$('gWizardError').textContent=e.message}
  });
  $('gWizardAddReserve')?.addEventListener('click',()=>{
   const form=$('gWizardForm'),name=String(form.elements.reserve_name.value||'').trim(),amountText=String(form.elements.reserve_amount.value||'').trim(),type=form.elements.reserve_type.value,currency=form.elements.reserve_currency.value,targetText=String(form.elements.reserve_target.value||'').trim();
   let amount,target=0;try{amount=amountText===''?0:wizardMinorAmount(amountText,'El saldo reservado',{allowZero:true});if(type==='objetivo'&&targetText!=='')target=wizardMinorAmount(targetText,'La meta del objetivo',{allowZero:true})}catch(e){$('gWizardError').textContent=e.message;return}
   if(!name){$('gWizardError').textContent='Completa el nombre y un saldo reservado válido.';return}
   if(currency!=='CUP'&&amount>0){$('gWizardError').textContent='Las reservas EUR/USD deben permanecer en sus cuentas; no registres una aportación duplicada.';return}
-  try{read();const balances=root.FinanzasEngineV2.calculateBalances(data);if(amount>balances.dinero_operativo_CUP)throw new Error('La aportación supera el dinero operativo CUP disponible ('+(balances.dinero_operativo_CUP/100).toFixed(2)+').');const now=new Date().toISOString(),id=crypto.randomUUID(),allocation={id,nombre:name,moneda:currency,tipo:type,estado:'activa',meta_minor:type==='objetivo'?target:0,fecha_objetivo:null,prioridad:'media',notas:'Saldo reservado declarado durante el asistente.',creado_en:now,actualizado_en:now,historial_estado:[{id:crypto.randomUUID(),tipo:'creado',fecha:today()}]};data={...data,asignaciones:[...data.asignaciones,allocation]};if(amount>0)data=root.FinanzasEngineV2.appendMovement(data,{id:crypto.randomUUID(),tipo:'aportacion',fecha:today(),importe_minor:amount,moneda:currency,descripcion:'Aportación inicial declarada durante el asistente',estado:'vigente',asignacion_id:id});save(data);renderWizard();toast('Reserva añadida. Puedes registrar otra.')}catch(e){$('gWizardError').textContent=e.message}
+  try{read();const balances=root.FinanzasEngineV2.calculateBalances(data);if(amount>balances.dinero_operativo_CUP)throw new Error('La aportación supera el dinero operativo CUP disponible ('+(balances.dinero_operativo_CUP/100).toFixed(2)+').');const now=new Date().toISOString(),id=uuid(),allocation={id,nombre:name,moneda:currency,tipo:type,estado:'activa',meta_minor:type==='objetivo'?target:0,fecha_objetivo:null,prioridad:'media',notas:'Saldo reservado declarado durante el asistente.',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:today()}]};data={...data,asignaciones:[...data.asignaciones,allocation]};if(amount>0)data=root.FinanzasEngineV2.appendMovement(data,{id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:amount,moneda:currency,descripcion:'Aportación inicial declarada durante el asistente',estado:'vigente',asignacion_id:id});save(data);renderWizard();toast('Reserva añadida. Puedes registrar otra.')}catch(e){$('gWizardError').textContent=e.message}
  });
 
  $('gWizardNext').onclick=()=>advanceWizard(host);
@@ -284,7 +284,7 @@ function advanceWizard(host){
     const amountMinor=wizardMinorAmount(host.querySelector('[name="amount_'+key+'"]').value,'El importe de «'+t.name+'»');
     const status=host.querySelector('[name="status_'+key+'"]').value;
     if(next.recurrentes.some(x=>x.origen_plantilla_asistente===t.key))continue;
-    const nextDate=host.querySelector('[name="date_'+key+'"]')?.value||today();const recurring={id:crypto.randomUUID(),origen_plantilla_asistente:t.key,nombre:t.name,importe_minor:amountMinor,moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:nextDate,n_dias:t.nDays||null,dia_semana:1,dia_mes:Number(nextDate.slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
+    const nextDate=host.querySelector('[name="date_'+key+'"]')?.value||today();const recurring={id:uuid(),origen_plantilla_asistente:t.key,nombre:t.name,importe_minor:amountMinor,moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:nextDate,n_dias:t.nDays||null,dia_semana:1,dia_mes:Number(nextDate.slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
     next=root.FinanzasStageDEngine.saveRecurring(next,recurring);
    }
    data=next;
@@ -295,7 +295,7 @@ function advanceWizard(host){
    const name=String(f.elements.debt_name.value||'').trim(),amountText=String(f.elements.debt_amount.value||'').trim(),amount=amountText===''?0:wizardMinorAmount(amountText,'El saldo pendiente de la deuda');
    if(name||amountText){
     if(!name||!Number.isSafeInteger(amount)||amount<=0)throw new Error('Completa el acreedor y un saldo pendiente actual válido.');
-    const debt={id:crypto.randomUUID(),acreedor:name,tipo:f.elements.debt_type.value,moneda:f.elements.debt_currency.value,importe_original_minor:amount,fecha_registro:today(),fecha_limite:null,prioridad:f.elements.debt_priority.value,cuota_minor:null,cuota_frecuencia:null,cuota_proxima_fecha:null,cuota_n_dias:null,cuota_dia_mes:null,notas:'Saldo pendiente declarado durante el asistente; sin pagos históricos.'};
+    const debt={id:uuid(),acreedor:name,tipo:f.elements.debt_type.value,moneda:f.elements.debt_currency.value,importe_original_minor:amount,fecha_registro:today(),fecha_limite:null,prioridad:f.elements.debt_priority.value,cuota_minor:null,cuota_frecuencia:null,cuota_proxima_fecha:null,cuota_n_dias:null,cuota_dia_mes:null,notas:'Saldo pendiente declarado durante el asistente; sin pagos históricos.'};
     data=root.FinanzasStageDDebtEngine.saveDebt(data,debt);
    }
   }else if(step===8){
@@ -306,9 +306,9 @@ function advanceWizard(host){
     if(type==='objetivo'&&(!Number.isSafeInteger(target)||target<0))throw new Error('Introduce una meta válida para el objetivo.');
     const balances=root.FinanzasEngineV2.calculateBalances(data);
     if(amount>balances.dinero_operativo_CUP)throw new Error('La aportación supera el dinero operativo CUP disponible ('+(balances.dinero_operativo_CUP/100).toFixed(2)+').');
-    const now=new Date().toISOString(),id=crypto.randomUUID(),allocation={id,nombre:name,moneda:currency,tipo:type,estado:'activa',meta_minor:type==='objetivo'?target:0,fecha_objetivo:null,prioridad:'media',notas:'Saldo reservado declarado durante el asistente.',creado_en:now,actualizado_en:now,historial_estado:[{id:crypto.randomUUID(),tipo:'creado',fecha:today()}]};
+    const now=new Date().toISOString(),id=uuid(),allocation={id,nombre:name,moneda:currency,tipo:type,estado:'activa',meta_minor:type==='objetivo'?target:0,fecha_objetivo:null,prioridad:'media',notas:'Saldo reservado declarado durante el asistente.',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:today()}]};
     data={...data,asignaciones:[...data.asignaciones,allocation]};
-    if(amount>0)data=root.FinanzasEngineV2.appendMovement(data,{id:crypto.randomUUID(),tipo:'aportacion',fecha:today(),importe_minor:amount,moneda:currency,descripcion:'Aportación inicial declarada durante el asistente',estado:'vigente',asignacion_id:id});
+    if(amount>0)data=root.FinanzasEngineV2.appendMovement(data,{id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:amount,moneda:currency,descripcion:'Aportación inicial declarada durante el asistente',estado:'vigente',asignacion_id:id});
    }
   }
   if(step<8){step++;data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:step,completado:false,actualizado_en:new Date().toISOString()}}};save(data);renderWizard()}else{
