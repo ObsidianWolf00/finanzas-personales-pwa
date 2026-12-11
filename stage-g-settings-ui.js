@@ -16,9 +16,11 @@ const ACCOUNT_TEMPLATES=[
   {key:'usd',name:'Reserva USD',currency:'USD',type:'divisas',operational:false}
  ];
 const TEMPLATES=[
- {key:'housing',name:'Vivienda',frequency:'mensual',nature:'esencial',status:'previsto',category:'Vivienda',notes:'Ejemplo genérico de gasto periódico'},
- {key:'home-services',name:'Servicios del hogar',frequency:'mensual',nature:'esencial',status:'previsto',category:'Hogar y vida cotidiana',notes:'Ejemplo genérico; importe editable'},
- {key:'communications',name:'Telefonía o Internet',frequency:'mensual',nature:'importante',status:'previsto',category:'Comunicaciones',notes:'Ejemplo genérico; importe editable'}
+ {key:'work-lunch',name:'Almuerzo en el trabajo',frequency:'laboral',nature:'esencial',status:'activo',category:'Alimentación',notes:'Un ticket diario',amount:20},
+ {key:'second-lunch',name:'Segundo ticket de almuerzo',frequency:'laboral',nature:'discrecional',status:'previsto',category:'Alimentación',notes:'Mejora opcional',amount:20},
+ {key:'mobile-data',name:'Paquete de datos',frequency:'cada_n_dias',nature:'importante',status:'activo',category:'Comunicaciones',notes:'Precio original 360 CUP con 10 % de descuento; unos dos al mes',amount:324,nDays:15},
+ {key:'gym',name:'Gimnasio',frequency:'mensual',nature:'importante',status:'previsto',category:'Salud y bienestar',notes:'Evaluar antes de activarlo',amount:2000},
+ {key:'peanuts',name:'Maní',frequency:'laboral',nature:'discrecional',status:'previsto',category:'Alimentación',notes:'Disponibilidad variable; no asumir que siempre habrá',amount:230}
 ];
 let data=null,step=1,returnTo='configuracion';
 function toast(s){if(root.showToast)root.showToast(s);else console.info(s)}
@@ -108,7 +110,7 @@ function startAssistant(){
  read();if(!data)return;
  const progress=data.metadatos?.asistente_primer_uso;
  if(progress?.completado)return;
- step=Math.max(1,Math.min(6,Number(progress?.paso||1)));
+ step=Math.max(1,Math.min(8,Number(progress?.paso||1)));
  if(!progress?.iniciado){
   data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{...progress,paso:step,completado:false,iniciado:true,actualizado_en:new Date().toISOString()}}};
   save(data);
@@ -133,7 +135,7 @@ function categoryId(name){
 function renderWizard(){
  const host=$('stageGOnboarding');if(!host||!data)return;
  const current=root.FinanzasStageCEngine.currentPeriod(data);
- const progress=Math.round((step-1)/6*100);
+ const progress=Math.round((step-1)/8*100);
  let body='';
  if(step===1){
   const accounts=data.cuentas.filter(a=>a.estado==='activa');
@@ -162,14 +164,20 @@ function renderWizard(){
   const names=root.FinanzasStageCEngine.DAYS;
   body='<p>Selecciona los días que normalmente trabajas. Podrás añadir vacaciones, feriados y excepciones después en Calendario laboral.</p><div class="form-grid">'+names.map((name,i)=>'<label class="checkline"><input type="checkbox" name="workday" value="'+(i+1)+'" '+(data.config.dias_laborales.includes(i+1)?'checked':'')+'> '+name[0].toUpperCase()+name.slice(1)+'</label>').join('')+'</div>';
  }else if(step===5){
-  body='<p>Estas plantillas son ejemplos genéricos y opcionales. Completa el importe y elige si quieres incorporarlas como previsiones. También puedes crear un recurrente propio con el formulario habitual.</p>'+
-   TEMPLATES.map(t=>'<article class="goal-card"><label class="checkline"><input type="checkbox" name="template" value="'+t.key+'"> <strong>'+esc(t.name)+'</strong></label><div class="form-grid"><label>Importe (CUP)<input name="amount_'+t.key+'" type="number" min="0.01" step="0.01" placeholder="Importe"></label><label>Estado<select name="status_'+t.key+'"><option value="previsto" selected>Previsto</option><option value="activo">Activo</option></select></label></div><small class="muted">Mensual · '+esc(t.nature)+' · '+esc(t.notes)+'</small></article>').join('')+
+  body='<p>Plantillas opcionales del Anexo A. Todas aparecen sin marcar. Al seleccionar una, confirma el importe, estado y próxima fecha; ninguna se incorpora sin tu decisión.</p>'+
+   TEMPLATES.map(t=>'<article class="goal-card"><label class="checkline"><input type="checkbox" name="template" value="'+t.key+'"> <strong>'+esc(t.name)+'</strong></label><div class="form-grid"><label>Importe (CUP)<input name="amount_'+t.key+'" type="number" min="0.01" step="0.01" value="'+t.amount+'" required></label><label>Estado<select name="status_'+t.key+'"><option value="activo" '+(t.status==='activo'?'selected':'')+'>Activo</option><option value="previsto" '+(t.status==='previsto'?'selected':'')+'>Previsto</option></select></label></div>'+(t.frequency==='cada_n_dias'?'<label>Próxima fecha<input name="date_'+t.key+'" type="date" value="'+today()+'" required></label>':'')+'<small class="muted">'+esc(t.frequency)+' · '+esc(t.nature)+' · '+esc(t.notes)+'</small></article>').join('')+
    '<button type="button" class="button button-outline" id="gWizardAddRecurring">+ Añadir mi propio recurrente</button>';
- }else{
+ }else if(step===6){
   const value=data.config.gasto_esencial_mensual_manual_minor;
-  body='<p>El fondo de emergencia usa el gasto esencial mensual para calcular sus hitos de 1, 3 y 6 meses. Si no introduces un valor, se calculará a partir de los recurrentes esenciales activos.</p><label>Gasto esencial mensual manual (CUP)<input name="essential" type="number" min="0" step="0.01" value="'+(value==null?'':(value/100).toFixed(2))+'" placeholder="Dejar vacío para calcularlo"></label>';
+  const calculated=(data.recurrentes||[]).filter(r=>r.estado==='activo'&&r.naturaleza==='esencial'&&r.moneda==='CUP').reduce((sum,r)=>sum+root.FinanzasStageDEngine.monthlyEstimate(r,data.config),0);
+  body='<p>El fondo de emergencia usa este importe para calcular los hitos de 1, 3 y 6 meses.</p><p>Gasto esencial mensual calculado a partir de recurrentes esenciales activos: <strong>'+money(calculated,'CUP')+'</strong>.</p><label>Gasto esencial mensual (CUP)<input name="essential" type="number" min="0" step="0.01" value="'+(value==null?(calculated/100).toFixed(2):(value/100).toFixed(2))+'" required></label><p class="muted">Puedes aceptar el cálculo o sobrescribirlo con tu importe real. El valor manual no crea movimientos.</p>';
+ }else if(step===7){
+  body='<p>Registra el saldo pendiente que debes actualmente, no el importe histórico original si ya realizaste pagos antes de empezar a usar la aplicación. Puedes omitir este paso si no tienes deudas u obligaciones.</p><h3>Deudas y obligaciones existentes</h3>'+((data.deudas||[]).map(d=>'<div class="goal-meta"><span>'+esc(d.acreedor)+' · '+esc(d.moneda)+' · '+esc(d.tipo)+'</span><b>'+money(root.FinanzasEngineV2.debtOutstanding(data,d.id),d.moneda)+'</b></div>').join('')||'<p class="muted">No hay deudas registradas.</p>')+'<h3>Añadir deuda u obligación actual</h3><label>Acreedor o concepto<input name="debt_name" maxlength="100"></label><div class="form-grid"><label>Tipo<select name="debt_type"><option value="deuda_real">Deuda real</option><option value="obligacion_confirmada">Obligación confirmada</option><option value="compromiso_condicionado">Compromiso condicionado</option></select></label><label>Moneda<select name="debt_currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Saldo pendiente actual<input name="debt_amount" type="number" min="0.01" step="0.01"></label><label>Prioridad<select name="debt_priority"><option value="alta">Alta</option><option value="media" selected>Media</option><option value="baja">Baja</option></select></label></div><p class="muted">No se crean pagos históricos ni movimientos por el saldo que declares.</p>';
+ }else{
+  const balance=root.FinanzasEngineV2.calculateBalances(data),active=data.asignaciones.filter(a=>!['cancelada','archivada'].includes(a.estado));
+  body='<p>Registra el dinero que ya está reservado. Las aportaciones iniciales no son ingresos ni gastos. No se puede reservar más dinero CUP del que está disponible operativamente.</p><h3>Reservas existentes</h3>'+(active.map(a=>'<div class="goal-meta"><span>'+esc(a.nombre)+' · '+esc(a.moneda)+'</span><b>'+money(balance.asignaciones[a.id]||0,a.moneda)+'</b></div>').join('')||'<p class="muted">Todavía no hay reservas ni objetivos.</p>')+'<h3>Crear reserva u objetivo</h3><label>Nombre<input name="reserve_name" maxlength="80"></label><div class="form-grid"><label>Tipo<select name="reserve_type"><option value="fondo_emergencia">Fondo de emergencia</option><option value="ahorro_libre">Ahorro libre</option><option value="ahorro_largo_plazo">Ahorro a largo plazo</option><option value="objetivo">Objetivo</option></select></label><label>Moneda<select name="reserve_currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Saldo ya reservado<input name="reserve_amount" type="number" min="0" step="0.01"></label><label>Meta (solo objetivo)<input name="reserve_target" type="number" min="0" step="0.01"></label></div><p class="muted">Las reservas EUR/USD que ya estén en cuentas permanecen en sus cuentas; no se convierten ni se duplican como aportaciones CUP.</p>';
  }
- host.innerHTML='<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 6</div><h2>'+['','Cuentas operativas',isFreshInstallation()?'Saldos iniciales':'Saldos conservados','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div><form id="gWizardForm">'+body+'</form><p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===6?'Finalizar':'Continuar')+'</button></div></div>';
+ host.innerHTML='<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 6</div><h2>'+['','Cuentas operativas',isFreshInstallation()?'Saldos iniciales':'Saldos conservados','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual','Deudas actuales','Reservas actuales'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div><form id="gWizardForm">'+body+'</form><p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===8?'Finalizar':'Continuar')+'</button></div></div>';
  $('gWizardExit').onclick=()=>{setWizard(step);root.goto?.('configuracion')};
  $('gWizardAccounts')?.addEventListener('click',()=>{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')});
  $('gWizardCreateAccount')?.addEventListener('click',()=>openWizardAccountEditor(null));
@@ -249,18 +257,36 @@ function advanceWizard(host){
     if(!Number.isFinite(amount)||amount<=0)throw new Error('El importe de «'+t.name+'» debe ser mayor que cero.');
     const status=host.querySelector('[name="status_'+key+'"]').value;
     if(next.recurrentes.some(x=>x.origen_plantilla_asistente===t.key))continue;
-    const recurring={id:crypto.randomUUID(),origen_plantilla_asistente:t.key,nombre:t.name,importe_minor:Math.round(amount*100),moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:today(),n_dias:15,dia_semana:1,dia_mes:Number(today().slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
+    const nextDate=host.querySelector('[name="date_'+key+'"]')?.value||today();const recurring={id:crypto.randomUUID(),origen_plantilla_asistente:t.key,nombre:t.name,importe_minor:Math.round(amount*100),moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:nextDate,n_dias:t.nDays||null,dia_semana:1,dia_mes:Number(nextDate.slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
     next=root.FinanzasStageDEngine.saveRecurring(next,recurring);
    }
    data=next;
   }else if(step===6){
-   const raw=host.querySelector('[name="essential"]').value.trim();
-   const amount=raw===''?null:Number(raw);
-   if(amount!==null&&(!Number.isFinite(amount)||amount<0))throw new Error('Introduce un importe CUP válido o deja el campo vacío.');
+   const raw=host.querySelector('[name="essential"]').value.trim(),amount=raw===''?null:Number(raw);
+   if(amount!==null&&(!Number.isFinite(amount)||amount<0))throw new Error('Introduce un importe CUP válido.');
    data={...data,config:{...data.config,gasto_esencial_mensual_manual_minor:amount===null?null:Math.round(amount*100)}};
+  }else if(step===7){
+   const name=String(f.elements.debt_name.value||'').trim(),amountText=String(f.elements.debt_amount.value||'').trim(),amount=amountText===''?0:Math.round(Number(amountText)*100);
+   if(name||amountText){
+    if(!name||!Number.isSafeInteger(amount)||amount<=0)throw new Error('Completa el acreedor y un saldo pendiente actual válido.');
+    const debt={id:crypto.randomUUID(),acreedor:name,tipo:f.elements.debt_type.value,moneda:f.elements.debt_currency.value,importe_original_minor:amount,fecha_registro:today(),fecha_limite:null,prioridad:f.elements.debt_priority.value,cuota_minor:null,cuota_frecuencia:null,cuota_proxima_fecha:null,cuota_n_dias:null,cuota_dia_mes:null,notas:'Saldo pendiente declarado durante el asistente; sin pagos históricos.'};
+    data=root.FinanzasStageDDebtEngine.saveDebt(data,debt);
+   }
+  }else if(step===8){
+   const name=String(f.elements.reserve_name.value||'').trim(),amountText=String(f.elements.reserve_amount.value||'').trim(),amount=amountText===''?0:Math.round(Number(amountText)*100),type=f.elements.reserve_type.value,currency=f.elements.reserve_currency.value,targetText=String(f.elements.reserve_target.value||'').trim(),target=targetText===''?0:Math.round(Number(targetText)*100);
+   if(name||amountText){
+    if(!name||!Number.isSafeInteger(amount)||amount<0)throw new Error('Completa el nombre y un saldo reservado válido.');
+    if(currency!=='CUP'&&amount>0)throw new Error('Las reservas EUR/USD deben permanecer en sus cuentas; no registres una aportación duplicada.');
+    if(type==='objetivo'&&(!Number.isSafeInteger(target)||target<0))throw new Error('Introduce una meta válida para el objetivo.');
+    const balances=root.FinanzasEngineV2.calculateBalances(data);
+    if(amount>balances.dinero_operativo_CUP)throw new Error('La aportación supera el dinero operativo CUP disponible ('+(balances.dinero_operativo_CUP/100).toFixed(2)+').');
+    const now=new Date().toISOString(),id=crypto.randomUUID(),allocation={id,nombre:name,moneda:currency,tipo,estado:'activa',meta_minor:type==='objetivo'?target:0,fecha_objetivo:null,prioridad:'media',notas:'Saldo reservado declarado durante el asistente.',creado_en:now,actualizado_en:now,historial_estado:[{id:crypto.randomUUID(),tipo:'creado',fecha:today()}]};
+    data={...data,asignaciones:[...data.asignaciones,allocation]};
+    if(amount>0)data=root.FinanzasEngineV2.appendMovement(data,{id:crypto.randomUUID(),tipo:'aportacion',fecha:today(),importe_minor:amount,moneda:currency,descripcion:'Aportación inicial declarada durante el asistente',estado:'vigente',asignacion_id:id});
+   }
   }
-  if(step<6){step++;data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:step,completado:false,actualizado_en:new Date().toISOString()}}};save(data);renderWizard()}else{
-   data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:6,completado:true,actualizado_en:new Date().toISOString()}}};
+  if(step<8){step++;data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:step,completado:false,actualizado_en:new Date().toISOString()}}};save(data);renderWizard()}else{
+   data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:8,completado:true,iniciado:true,actualizado_en:new Date().toISOString()},asistente_completado:true,fecha_inicio_real:isFreshInstallation()?today():(data.metadatos?.fecha_inicio_real||today())}};
    save(data);root.goto?.('inicio');toast('Configuración inicial completada.');
   }
 
