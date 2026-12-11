@@ -233,7 +233,7 @@ function advanceWizard(host){
     if(!Number.isFinite(amount)||amount<0)throw new Error('Introduce un saldo inicial válido para «'+account.nombre+'».');
     updates[account.id]=Math.round(amount*100);
    }
-   data={...data,cuentas:data.cuentas.map(a=>Object.prototype.hasOwnProperty.call(updates,a.id)?{...a,saldo_inicial_minor:updates[a.id],fecha_saldo_inicial:today()}:a)};
+   data={...data,cuentas:data.cuentas.map(a=>Object.prototype.hasOwnProperty.call(updates,a.id)?{...a,saldo_inicial_minor:updates[a.id],fecha_saldo_inicial:today()}:a),metadatos:isFreshInstallation()?{...(data.metadatos||{}),fecha_inicio_real:today()}:(data.metadatos||{})};
   }else if(step===3){
    const fd=new FormData(f),config={...data.config,dias_cobro:{min:Number(fd.get('payMin')),habitual:Number(fd.get('payUsual')),max:Number(fd.get('payMax'))}};
    root.FinanzasStageCEngine.validateConfig(config);
