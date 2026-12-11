@@ -328,7 +328,12 @@ function init(){
 function refresh(){
  read();if(!data)return;bindSystemTheme();applyTheme();updateAssistantReminder();
  if($('view-configuracion')&&!$('view-configuracion').classList.contains('hidden'))renderSettings();
- if($('view-asistente')&&!$('view-asistente').classList.contains('hidden'))renderWizard();
+ if($('view-asistente')&&!$('view-asistente').classList.contains('hidden')){
+  const progress=data.metadatos?.asistente_primer_uso;
+  if(progress?.completado){root.goto?.('inicio');return}
+  step=Math.max(1,Math.min(8,Number(progress?.paso||1)));
+  renderWizard();
+ }
 }
 root.initStageGSettings=init;root.refreshStageGSettings=refresh;root.startStageGAssistant=startAssistant;
 })(typeof window!=='undefined'?window:globalThis);
