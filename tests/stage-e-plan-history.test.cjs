@@ -41,13 +41,13 @@ test('el reparto distingue la financiación CUP de objetivos EUR/USD y no regist
   assert.match(source,/financiacion_objetivo_divisa/);
   assert.match(source,/allocation\.moneda/);
   assert.match(source,/line\.moneda_objetivo/);
-  assert.match(source,/Apartar CUP para comprar divisa/);
+  assert.match(source,/Apartar CUP para objetivo en divisas/);
+  assert.match(source,/financiacion_deuda_divisa/);
+  assert.match(source,/deuda_divisa_id/);
 });
 
-test('el formulario de objetivos permite definir una financiación mensual CUP separada de la meta EUR/USD',()=>{
-  assert.match(index,/goalFundingAmount/);
-  assert.match(index,/Apartar mensualmente para comprar divisa \(CUP\)/);
-  const stageB=fs.readFileSync(path.join(root,'stage-b-ui.js'),'utf8');
-  assert.match(stageB,/financiacion_mensual_cup_minor/);
-  assert.match(stageB,/Liberar CUP para comprar divisa/);
+test('el formulario de objetivos no exige financiación manual y delega la propuesta CUP al planificador',()=>{
+  assert.doesNotMatch(index,/goalFundingAmount|Apartar mensualmente para comprar divisa/);
+  assert.match(index,/el planificador propondrá una partida en CUP para comprar divisas/i);
+  const stageB=fs.readFileSync(path.join(root,'stage-b-ui.js'),'utf8');assert.doesNotMatch(stageB,/goalFundingAmount|financiacion_mensual_cup_minor/);
 });
