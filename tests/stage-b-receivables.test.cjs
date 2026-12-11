@@ -29,7 +29,7 @@ test('Por cobrar está integrada en Cuentas y no es una pantalla o pestaña inde
   assert.match(accountsPanel, /Dinero por recuperar/);
   assert.match(index, /v2ReceivableSummary/);
   assert.match(index, /v2ReceivableFilter/);
-  assert.match(stageB, /'por-cobrar'/);
+  assert.match(stageB, /renderReceivables\(\);/);
 });
 
 test('las tres pestañas de Dinero alternan paneles y mantienen sincronizado el estado accesible', () => {
