@@ -42,7 +42,7 @@ function createAssistantHarness(openingValue) {
   const form = { elements };
   const nodes = new Map();
   const node = id => {
-    if (!nodes.has(id)) nodes.set(id, { id, textContent: '', value: '', dataset: {}, classList: { toggle() {} } });
+    if (!nodes.has(id)) nodes.set(id, { id, textContent: '', value: '', dataset: {}, classList: { toggle() {} }, addEventListener() {} });
     return nodes.get(id);
   };
   const host = {
@@ -56,7 +56,7 @@ function createAssistantHarness(openingValue) {
   nodes.set('stageGOnboarding', host);
   const document = {
     documentElement: { dataset: {} },
-    getElementById: id => nodes.get(id) || null
+    getElementById: id => nodes.get(id) || node(id)
   };
   const root = {
     FinanzasStorageV2: {
