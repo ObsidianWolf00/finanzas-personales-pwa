@@ -700,7 +700,8 @@
                 const duplicate=data.cuentas.find(a=>a.estado!=='archivada'&&a.id!==id&&a.nombre.trim().toLocaleLowerCase('es')===name.toLocaleLowerCase('es'));
                 if(duplicate){error.textContent='Ya existe una cuenta con ese nombre.';return}
                 const hasMovements=current&&(data.movimientos.some(m=>m.cuenta_id===id||m.cuenta_origen_id===id||m.cuenta_destino_id===id)||(current.historial_conciliaciones||[]).length>0);
-                if(current&&hasMovements&&currency!==current.moneda){error.textContent='No puedes cambiar la moneda de una cuenta que ya tiene movimientos.';return}
+                const currencyLocked=!!current&&(hasMovements||Number(current.saldo_inicial_minor||0)!==0);
+                if(currencyLocked&&currency!==current.moneda){error.textContent='No puedes cambiar la moneda de una cuenta que ya tiene saldo inicial o historial. Registra el saldo en la moneda correcta mediante una cuenta nueva.';return}
                 const now=new Date().toISOString();
                 const nextAccount=current?{...current,nombre:name,moneda:currency,tipo:type,operativa:operational,...(!hasMovements?{saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate}:{}),actualizado_en:now}:{id:uuid(),nombre:name,moneda:currency,tipo:type,operativa:operational,saldo_inicial_minor:Math.round(opening*100),fecha_saldo_inicial:openingDate,estado:'activa',creado_en:now,actualizado_en:now};
                 const next={...data,cuentas:current?data.cuentas.map(a=>a.id===id?nextAccount:a):[...data.cuentas,nextAccount]};
@@ -726,7 +727,8 @@
     form.elements.opening.value=((current?.saldo_inicial_minor||0)/100).toFixed(2);
     form.elements.openingDate.value=current?.fecha_saldo_inicial||new Date().toISOString().slice(0,10);
     const hasMovements=current&&(data.movimientos.some(m=>m.cuenta_id===current.id||m.cuenta_origen_id===current.id||m.cuenta_destino_id===current.id)||(current.historial_conciliaciones||[]).length>0);
-    form.elements.currency.disabled=!!hasMovements;
+    const currencyLocked=!!current&&(hasMovements||Number(current.saldo_inicial_minor||0)!==0);
+    form.elements.currency.disabled=currencyLocked;
     $('v2AccountOpeningFields').classList.toggle('hidden',!!hasMovements);
     $('v2AccountDialogTitle').textContent=current?'Editar cuenta':'Nueva cuenta';
     dlg.showModal();
