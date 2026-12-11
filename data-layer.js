@@ -9,7 +9,7 @@
     snapshots: 'finanzas-personales-snapshots-v2'
   };
   const SCHEMA_VERSION = 2;
-  const APP_VERSION = '0.2.0-alpha.61';
+  const APP_VERSION = '0.2.0-alpha.62';
   const CURRENCIES = ['CUP', 'EUR', 'USD'];
   const CATEGORY_NAMES = [
     'Vivienda', 'Alimentación', 'Transporte', 'Comunicaciones',
