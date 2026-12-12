@@ -2,13 +2,14 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const ui=fs.readFileSync('stage-d-debt-ui.js','utf8');
-test('el flujo de pago usa formulario en pantalla y elimina prompt/confirm',()=>{
+test('el flujo de pago usa formulario en pantalla y solo confirma explícitamente el uso de reservas',()=>{
  assert.match(ui,/function beginPay\(id\)/);
  assert.match(ui,/Registrar pago/);
  assert.match(ui,/name="cuenta_id"/);
  assert.match(ui,/name="fecha"/);
  assert.match(ui,/cuenta_como_cuota/);
- assert.doesNotMatch(ui,/\bprompt\s*\(|\bconfirm\s*\(|\balert\s*\(/);
+ assert.doesNotMatch(ui,/\bprompt\s*\(|\balert\s*\(/);
+ assert.match(ui,/if\(!paymentAccount\.operativa&&!confirm\(/);
 });
 test('la cancelación exige motivo y confirmación explícita',()=>{
  assert.match(ui,/name="motivo"/);
@@ -56,8 +57,9 @@ test('las operaciones de deuda generan identificadores compatibles con Android W
  assert.match(ui,/const uuid=\(\)=>window\.crypto\?\.randomUUID\?\.\(\)\|\|/);
  assert.doesNotMatch(ui,/crypto\.randomUUID\(\)/);
 });
-test('los pagos manuales de deuda solo usan cuentas activas operativas de la misma moneda',()=>{
- assert.match(ui,/data\.cuentas\.filter\(a=>a\.estado==='activa'&&a\.operativa&&a\.moneda===d\.moneda\)/);
- assert.match(ui,/No tienes una cuenta operativa activa en/);
+test('los pagos manuales muestran cuentas activas de la moneda de la deuda y su clasificación',()=>{
+ assert.match(ui,/data\.cuentas\.filter\(a=>a\.estado==='activa'&&a\.moneda===d\.moneda\)/);
+ assert.match(ui,/a\.operativa\?'Operativa':'Reserva'/);
+ assert.match(ui,/No tienes una cuenta activa en/);
  assert.match(ui,/accounts\.length\?'':'disabled'/);
 });
