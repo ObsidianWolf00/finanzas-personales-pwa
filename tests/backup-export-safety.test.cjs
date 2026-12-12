@@ -19,3 +19,17 @@ test('la exportación web exige confirmar que el archivo quedó guardado fuera d
 test('el restablecimiento no continúa si la exportación no quedó confirmada', () => {
   assert.match(app, /await exportData\(\);\s*if\(!externalBackupConfirmedThisSession\)\{showToast\('Restablecimiento cancelado: primero guarda una copia externa\.'\);return;\}/);
 });
+
+test('la pantalla de copias muestra estado, aviso de privacidad y no duplica saldos iniciales',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.match(html,/id="backupStatus"/);
+ assert.match(html,/Tus datos se guardan solo en este teléfono/);
+ assert.doesNotMatch(html,/<h3>Saldos iniciales<\/h3>/);
+});
+test('el resumen de importación incluye validación, esquema y fecha de inicio real',()=>{
+ assert.match(app,/checksum SHA-256/);
+ assert.match(app,/Esquema de datos:/);
+ assert.match(app,/fecha_inicio_real/);
+ assert.match(app,/Ya usas datos reales/);
+ assert.match(app,/function renderBackupStatus/);
+});
