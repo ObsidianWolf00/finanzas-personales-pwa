@@ -6,6 +6,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const money=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' '+c;
 const whole=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{maximumFractionDigits:0}).format(Math.floor((n||0)/100))+' '+c;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const defaultOperationalAccount=(currency='CUP')=>data?.cuentas?.find(a=>a.estado==='activa'&&a.operativa&&a.moneda===currency)?.id||null;
 let data=null,plan=null,tab='presupuesto',proposal=null,simulation=null;
 function current(){data=root.FinanzasStorageV2.readCurrent();return data}
 function refresh(){
@@ -92,8 +93,8 @@ function renderHome(){
  newPay+
  '<article class="e-card"><div class="section-head"><h3>Comprometido hasta el cobro</h3><button class="text-button" data-e-plan-tab="presupuesto">Ver todo</button></div><div class="e-commit-total">'+money(plan.comprometido_minor)+' <small>+ margen '+money(plan.margen_minor)+'</small></div>'+next+'</article>'+
  payHomeMarkup()+(alerts?'<article class="e-card"><h3>Alertas</h3>'+alerts+'</article>':'');
- $('eQuickExpense').onclick=()=>root.openMovementV2?.(null,{tipo:'gasto',moneda:'CUP',cuenta_id:'account-cash'});
- $('eQuickIncome').onclick=()=>root.openMovementV2?.(null,{tipo:'ingreso',moneda:'CUP',cuenta_id:'account-cash'});
+ $('eQuickExpense').onclick=()=>root.openMovementV2?.(null,{tipo:'gasto',moneda:'CUP',cuenta_id:defaultOperationalAccount('CUP')});
+ $('eQuickIncome').onclick=()=>root.openMovementV2?.(null,{tipo:'ingreso',moneda:'CUP',cuenta_id:defaultOperationalAccount('CUP')});
  bindHomeLinks(el);
  el.querySelectorAll('[data-e-goto-pay]').forEach(b=>b.onclick=()=>root.goto?.('calendario'));
  el.querySelectorAll('[data-e-goto-plan]').forEach(b=>b.onclick=()=>{root.goto?.('plan');showPlanTab('presupuesto')});
