@@ -261,3 +261,5 @@ button:focus-visible {
 .debt-action-form{display:flex;flex-direction:column;gap:12px}
 .debt-action-form .check-row{display:flex;align-items:flex-start;gap:9px;font-weight:400}
 .debt-action-form .check-row input{width:auto;margin-top:3px;flex:0 0 auto}
+
+.account-currency-group{margin:14px 0 18px}.account-currency-group>h4{font-size:12px;letter-spacing:.08em;color:var(--muted);margin:0 0 7px 4px}.account-currency-group .list-card{margin:0}.net-worth-card small{line-height:1.5;overflow-wrap:anywhere}
