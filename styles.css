@@ -320,3 +320,5 @@ button:focus-visible {
 .movement-detail-dialog{padding:18px 16px calc(18px + env(safe-area-inset-bottom));overflow:auto}.movement-detail-dialog .dialog-head{margin-bottom:12px}.movement-detail-dialog dl{display:grid;grid-template-columns:minmax(105px,.8fr) minmax(0,1.2fr);gap:8px 12px;margin:0}.movement-detail-dialog dt{color:var(--muted);font-size:11px}.movement-detail-dialog dd{margin:0;font-size:12px;overflow-wrap:anywhere}
 
 .movement-type-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:9px;background:var(--soft,#f3f5f8);color:var(--blue,#285bd6);font-size:17px;font-weight:800}.movement-voided{opacity:.62}.movement-voided .movement-main>strong{text-decoration:line-through}.movement-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.movement-chip{display:inline-flex;padding:3px 6px;border-radius:6px;background:var(--soft,#f3f5f8);color:var(--muted);font-size:9px;font-weight:750}
+
+.note-card[data-alert-card-index]{touch-action:pan-y}
