@@ -38,3 +38,11 @@ test('deslizar un movimiento a la izquierda permite anularlo con explicación de
  assert.match(source,/dx<-80&&dy<35/);
  assert.match(source,/movementEffect\(movement\)/);
 });
+
+test('el historial de cambios muestra fecha, campo y valores anteriores y nuevos',()=>{
+ assert.match(source,/Fecha no disponible/);
+ assert.match(source,/formatDate\(String\(h\.fecha\)\.slice\(0,10\)\)/);
+ assert.match(source,/valor_anterior/);
+ assert.match(source,/valor_nuevo/);
+ assert.match(source,/Importe por recuperar/);
+});
