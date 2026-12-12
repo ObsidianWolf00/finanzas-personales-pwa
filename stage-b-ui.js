@@ -1015,7 +1015,7 @@
         const clear=event.target.closest('[data-clear-movement-filter]');
         if(clear){const key=clear.dataset.clearMovementFilter;if(key==='type')movementFilters.type=[];else if(key==='showCancelled')movementFilters.showCancelled=false;else movementFilters[key]='all';movementPage=0;render();return;}
         if(event.target.closest('[data-clear-all-movement-filters]')){
-          ['type','currency','account','category','nature','status'].forEach(key=>movementFilters[key]='all');
+          ['currency','account','category','nature'].forEach(key=>movementFilters[key]='all');movementFilters.type=[];movementFilters.showCancelled=false;
           movementFilters.search='';movementPage=0;render();
         }
       });
