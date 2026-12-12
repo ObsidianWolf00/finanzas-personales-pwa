@@ -236,7 +236,7 @@
     return items.map(x => '<option value="'+esc(value(x))+'">'+esc(label(x))+'</option>').join('');
   }
   function accountOptions(currency) {
-    return options(activeAccounts().filter(a=>!currency || a.moneda===currency),a=>a.id,a=>a.nombre+' ('+a.moneda+')');
+    return options(activeAccounts().filter(a=>!currency || a.moneda===currency),a=>a.id,a=>a.nombre+' ('+a.moneda+' · '+(a.operativa?'Operativa':'Reserva')+')');
   }
   function allocationOptions(type) {
     const choices=activeAllocations().filter(a=>type!=='aportacion'||!(a.tipo==='objetivo'&&a.estado==='pausada'));
@@ -476,7 +476,7 @@
         if (type === 'pago_deuda') {
           const debt=data.deudas.find(d=>d.id===$('v2Debt').value);
           if(!debt||debt.estado==='cancelada'||debt.tipo==='compromiso_condicionado')throw new Error('Selecciona una deuda activa que admita pagos.');
-          const paymentAccount=requireActiveAccount($('v2Account').value,debt.moneda,'cuenta de pago'); const details={id:m.id,fecha:m.fecha,hoy:today(),importe_minor:minor('v2Amount'),cuenta_id:paymentAccount.id,descripcion:m.descripcion||('Pago a '+debt.acreedor)};
+          const paymentAccount=requireActiveAccount($('v2Account').value,debt.moneda,'cuenta de pago');if(!paymentAccount.operativa&&!confirm('Esta cuenta es una reserva: el pago reducirá el dinero reservado en '+debt.moneda+'. ¿Confirmas que realizaste el pago desde esa reserva?'))return; const details={id:m.id,fecha:m.fecha,hoy:today(),importe_minor:minor('v2Amount'),cuenta_id:paymentAccount.id,descripcion:m.descripcion||('Pago a '+debt.acreedor)};
           let result=window.FinanzasStageDDebtEngine.registerPayment(data,debt.id,details);
           if(result.requires_installment_confirmation){
             const cuota=money(result.cuota_minor,debt.moneda);
