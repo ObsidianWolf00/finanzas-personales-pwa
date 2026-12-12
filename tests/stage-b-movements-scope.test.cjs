@@ -73,3 +73,18 @@ test('el rango personalizado propone inicialmente el mes actual hasta hoy',()=>{
  assert.match(source,/movementRangeStart=today\.slice\(0,7\)\+'-01'/);
  assert.match(source,/movementRangeEnd=today/);
 });
+
+test('el cálculo del neto diario respeta signos, monedas y tipos no operativos',()=>{
+ const vm=require('node:vm');
+ const match=source.match(/function movementNetCUP\(m\)\{[\s\S]*?\n  \}/);
+ assert.ok(match,'Debe existir el helper de neto diario');
+ const net=vm.runInNewContext('('+match[0]+')');
+ assert.equal(net({tipo:'ingreso',moneda:'CUP',importe_minor:1200}),1200);
+ assert.equal(net({tipo:'recuperacion_adelanto',moneda:'CUP',importe_minor:300}),300);
+ assert.equal(net({tipo:'gasto',moneda:'CUP',importe_minor:500}),-500);
+ assert.equal(net({tipo:'pago_deuda',moneda:'CUP',importe_minor:400}),-400);
+ assert.equal(net({tipo:'adelanto',moneda:'CUP',importe_minor:200}),-200);
+ assert.equal(net({tipo:'transferencia',moneda:'CUP',importe_minor:900}),0);
+ assert.equal(net({tipo:'aportacion',moneda:'CUP',importe_minor:900}),0);
+ assert.equal(net({tipo:'gasto',moneda:'EUR',importe_minor:900}),0);
+});
