@@ -51,3 +51,9 @@ test('las filas muestran icono, descripción o categoría y chips de estado',()=
  assert.match(source,/movement-chip/);
  assert.match(source,/movement-voided/);
 });
+
+test('el estado vacío de Movimientos ofrece el botón Registrar',()=>{
+ assert.match(source,/Aún no hay movimientos\. Registra tu primer gasto o ingreso/);
+ assert.match(source,/data-empty-register/);
+ assert.match(source,/openRegisterSheet/);
+});
