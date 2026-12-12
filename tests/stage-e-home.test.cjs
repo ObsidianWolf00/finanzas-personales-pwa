@@ -149,3 +149,8 @@ test('Más respeta el orden de secciones definido en diseño v1.1',()=>{
   assert.ok(positions.every(x=>x>=0));
   assert.deepEqual(positions,[...positions].sort((a,b)=>a-b));
 });
+
+test('Inicio ofrece registrar el cobro principal cuando se activa el modo prudente',()=>{
+ assert.match(fs.readFileSync(path.join(root,'stage-e-ui.js'),'utf8'),/window\.modo==='prudente'\?'Registrar cobro'/);
+ assert.match(fs.readFileSync(path.join(root,'stage-e-ui.js'),'utf8'),/Registrar cobro principal/);
+});
