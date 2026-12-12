@@ -254,7 +254,7 @@ function acceptProposal(){
 function paySuggestedDebt(id,amount,planId){
  const debt=data.deudas.find(x=>x.id===id);if(!debt)return;
  const accounts=data.cuentas.filter(a=>a.estado==='activa'&&a.operativa&&a.moneda==='CUP');
- if(!accounts.length){root.alert('No hay una cuenta CUP activa.');return}
+ if(!accounts.length){root.alert('No hay una cuenta CUP operativa activa.');return}
  const value=root.prompt('Importe a pagar a '+debt.acreedor+' (máximo sugerido '+money(amount)+'):',String(Math.floor(amount/100)));
  if(value===null)return;const minor=Math.round(Number(value)*100);if(!Number.isSafeInteger(minor)||minor<=0||minor>amount){root.alert('Importe no válido.');return}
  const accountChoice=root.prompt('Cuenta de pago:\n'+accounts.map((a,i)=>(i+1)+'. '+a.nombre).join('\n')+'\nEscribe el número:','1');
