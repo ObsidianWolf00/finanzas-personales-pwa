@@ -324,3 +324,5 @@ button:focus-visible {
 .note-card[data-alert-card-index]{touch-action:pan-y}
 
 .alert-group-heading{margin:18px 2px 8px;font-size:13px;font-weight:800}.alert-group-heading:first-child{margin-top:8px}
+
+.movement-day .movement[data-v2-detail]{touch-action:pan-y}
