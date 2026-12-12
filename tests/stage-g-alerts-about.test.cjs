@@ -25,6 +25,10 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
   assert.match(index, /Un ingreso previsto no aumenta tus saldos/);
   assert.match(index, /no inventa ni aplica tasas de cambio automáticas/);
   assert.match(index, /v0\.2\.0-alpha\.83/);
+  assert.match(index, /Esquema de datos/);
+  assert.match(index, /Fecha de compilación/);
+  assert.match(index, /Registro de cambios/);
+  for(const version of ['alpha.83','alpha.82','alpha.81','alpha.80'])assert.ok(index.includes(version));
 });
 
 test('alpha83 incrementa versionCode Android respecto a alpha82', () => {
