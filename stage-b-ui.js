@@ -412,6 +412,15 @@
       if($('v2Nature')&&defaults.naturaleza)$('v2Nature').value=defaults.naturaleza;
       if($('v2Allocation')&&defaults.asignacion_id)$('v2Allocation').value=defaults.asignacion_id;
       if($('v2Advance')&&defaults.adelanto_id)$('v2Advance').value=defaults.adelanto_id;
+      const fields={v2From:defaults.cuenta_origen_id,v2To:defaults.cuenta_destino_id,v2Given:defaults.importe_entregado_minor,v2Received:defaults.importe_recibido_minor,v2Fee:defaults.comision_minor,v2Debt:defaults.deuda_id,v2Person:defaults.persona,v2Receivable:defaults.importe_por_cobrar_minor,v2Subtype:defaults.subtipo,v2PayMonth:defaults.mes_cobro};
+      Object.entries(fields).forEach(([id,value])=>{if($(id)&&value!==undefined&&value!==null)$(id).value=['v2Given','v2Received','v2Fee','v2Receivable'].includes(id)?value/100:value;});
+      if($('v2Principal'))$('v2Principal').checked=false;
+      if($('v2From')?.onchange)$('v2From').onchange();
+      if($('v2To')&&defaults.cuenta_destino_id)$('v2To').value=defaults.cuenta_destino_id;
+      if($('v2Debt')?.onchange)$('v2Debt').onchange();
+      if($('v2Advance')?.onchange)$('v2Advance').onchange();
+      if($('v2Account')&&defaults.cuenta_id)$('v2Account').value=defaults.cuenta_id;
+      if($('v2To')&&defaults.cuenta_destino_id)$('v2To').value=defaults.cuenta_destino_id;
     }
     dialog.showModal();
   }
@@ -1039,6 +1048,28 @@
     });
   }
   window.showStageBMovementDetail=function(id){const m=data?.movimientos?.find(x=>x.id===id);if(m)openMovementDetail(m)};
+  function movementEffect(m){
+    const account=m.cuenta_id?data.cuentas.find(a=>a.id===m.cuenta_id):null;
+    const source=m.cuenta_origen_id?data.cuentas.find(a=>a.id===m.cuenta_origen_id):null;
+    const destination=m.cuenta_destino_id?data.cuentas.find(a=>a.id===m.cuenta_destino_id):null;
+    const amount=money(m.importe_minor||0,m.moneda||account?.moneda||source?.moneda||'CUP');
+    if(m.tipo==='gasto')return 'Resta '+amount+' de '+(account?.nombre||'la cuenta seleccionada')+'. '+(account&&!account.operativa?'Utiliza dinero reservado.':'No modifica las reservas.');
+    if(m.tipo==='ingreso')return 'Añade '+amount+' a '+(account?.nombre||'la cuenta seleccionada')+'.';
+    if(m.tipo==='pago_deuda')return 'Resta '+amount+' de '+(account?.nombre||'la cuenta de pago')+' y reduce la deuda vinculada.';
+    if(m.tipo==='adelanto')return 'Resta '+amount+' de '+(account?.nombre||'la cuenta de origen')+' y crea un importe por cobrar; no se considera gasto.';
+    if(m.tipo==='recuperacion_adelanto')return 'Añade '+amount+' a '+(account?.nombre||'la cuenta de destino')+' y reduce el importe pendiente por recuperar.';
+    if(m.tipo==='transferencia')return 'Resta '+amount+' de '+(source?.nombre||'la cuenta de origen')+' y añade el mismo importe a '+(destination?.nombre||'la cuenta de destino')+'. No cambia el patrimonio total.';
+    if(m.tipo==='cambio_divisa')return 'Entrega '+money(m.importe_entregado_minor||0,source?.moneda||m.moneda)+' desde '+(source?.nombre||'la cuenta de origen')+' y recibe '+money(m.importe_recibido_minor||0,destination?.moneda||'')+' en '+(destination?.nombre||'la cuenta de destino')+'.';
+    if(m.tipo==='aportacion')return 'Traslada dinero operativo a la reserva «'+allocationName(m.asignacion_id)+'»; no es un gasto.';
+    if(m.tipo==='retirada')return 'Traslada dinero de la reserva «'+allocationName(m.asignacion_id)+'» al dinero operativo; no es un ingreso.';
+    if(m.tipo==='ajuste_conciliacion')return 'Ajusta el saldo registrado para reflejar la diferencia conciliada; no se clasifica como ingreso ni gasto.';
+    if(m.tipo==='reversion')return 'Contrarresta el efecto del movimiento original vinculado.';
+    return 'Este registro conserva su efecto histórico en los saldos y movimientos.';
+  }
+  function duplicateMovement(m){
+    const today=new Date(),date=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+    openMovement(null,{tipo:m.tipo,fecha:date,descripcion:'Copia de '+(m.descripcion||typeNames[m.tipo]||'movimiento'),moneda:m.moneda,importe_minor:m.importe_minor,cuenta_id:m.cuenta_id,categoria_id:m.categoria_id,naturaleza:m.naturaleza,asignacion_id:m.asignacion_id,adelanto_id:m.adelanto_id,deuda_id:m.deuda_id,cuenta_origen_id:m.cuenta_origen_id,cuenta_destino_id:m.cuenta_destino_id,importe_entregado_minor:m.importe_entregado_minor,importe_recibido_minor:m.importe_recibido_minor,comision_minor:m.comision_minor,importe_por_cobrar_minor:m.importe_por_cobrar_minor,persona:m.persona,subtipo:m.subtipo,mes_cobro:m.mes_cobro});
+  }
   function openMovementDetail(m){
     let dlg=document.getElementById('v2MovementDetail');
     if(!dlg){
@@ -1046,13 +1077,31 @@
       dlg.innerHTML='<div class="dialog-head"><h2>Detalle del movimiento</h2><button type="button" class="close" data-detail-close>×</button></div><div id="v2MovementDetailBody"></div><div class="dialog-actions"><button type="button" class="button button-outline" data-detail-close>Cerrar</button></div>';
       document.body.appendChild(dlg);
       dlg.querySelectorAll('[data-detail-close]').forEach(x=>x.addEventListener('click',()=>dlg.close()));
+      dlg.addEventListener('click',event=>{
+        if(event.target.closest('[data-detail-edit]')){dlg.close();openMovement(m);return;}
+        if(event.target.closest('[data-detail-duplicate]')){dlg.close();duplicateMovement(m);return;}
+        if(event.target.closest('[data-detail-cancel]')){
+          if(confirm('¿Anular «'+m.descripcion+'»? '+movementEffect(m)+' Se conservará en el historial y dejará de afectar los saldos.')){
+            const reason=prompt('Motivo de anulación (opcional):','')||'';
+            try{data=window.FinanzasEngineV2.cancelMovement(data,m.id,reason);dlg.close();persist();}catch(error){alert(error.message);}
+          }
+          return;
+        }
+        if(event.target.closest('[data-detail-reverse]')){
+          if(confirm('¿Registrar una reversión de «'+m.descripcion+'»? Se añadirá un contramovimiento; úsalo solo si hubo una devolución real.')){
+            try{data=window.FinanzasEngineV2.reverseMovement(data,m.id,{id:uuid(),fecha:new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0')});dlg.close();persist();}catch(error){alert(error.message);}
+          }
+        }
+      });
     }
     const original=m.tipo==='reversion'?data.movimientos.find(x=>x.id===m.reversa_de):null;
     const reversal=data.movimientos.find(x=>x.tipo==='reversion'&&x.estado!=='anulado'&&x.reversa_de===m.id);
     const rows=[['Tipo',typeNames[m.tipo]||m.tipo],['Estado',m.estado==='anulado'?'Anulado':'Vigente'],['Fecha',formatDate(m.fecha)],['Descripción',m.descripcion],['Importe',m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,data.cuentas.find(a=>a.id===m.cuenta_destino_id)?.moneda||''):money(m.importe_minor,m.moneda)],['Cuenta',m.cuenta_id?accountName(m.cuenta_id):m.cuenta_origen_id?accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id):'—'],['Categoría',m.categoria_id?(data.categorias.find(c=>c.id===m.categoria_id)?.nombre||'Categoría archivada'):'—'],['Naturaleza',m.naturaleza||'—'],['Motivo de anulación',m.motivo_anulacion||'—']];
     const history=(m.historial_cambios||[]).map(h=>{const isAmount=h.campo==='importe_minor';const label=isAmount?'Importe':h.campo;const before=isAmount?money(Number(h.valor_anterior),m.moneda):String(h.valor_anterior);const after=isAmount?money(Number(h.valor_nuevo??h.valor_actual??0),m.moneda):String(h.valor_nuevo??h.valor_actual??'');return '<li>'+esc(label)+': '+esc(before)+' → '+esc(after)+'</li>'}).join('');
     const relation=original?'<p><strong>Revierte a:</strong> '+esc(original.descripcion)+' · '+formatDate(original.fecha)+'</p>':reversal?'<p><strong>Revertido por:</strong> '+esc(reversal.descripcion)+' · '+formatDate(reversal.fecha)+'</p>':'';
-    $('v2MovementDetailBody').innerHTML='<dl>'+rows.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(String(v))+'</dd>').join('')+'</dl>'+relation+(history?'<h3>Historial de cambios</h3><ul>'+history+'</ul>':'');
+    const effect='<section class="movement-effect"><h3>Efecto financiero</h3><p>'+esc(movementEffect(m))+'</p></section>';
+    const actions=m.estado==='anulado'?'':'<div class="v2-actions movement-detail-actions">'+(!reversal?'<button type="button" class="button button-outline" data-detail-edit>Editar</button><button type="button" class="button button-outline" data-detail-cancel>Anular</button>':'')+(m.tipo!=='reversion'&&!reversal?'<button type="button" class="button button-outline" data-detail-reverse>Revertir</button>':'')+'<button type="button" class="button button-outline" data-detail-duplicate>Duplicar</button></div>';
+    $('v2MovementDetailBody').innerHTML='<dl>'+rows.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(String(v))+'</dd>').join('')+'</dl>'+effect+relation+(history?'<h3>Historial de cambios</h3><ul>'+history+'</ul>':'')+actions;
     dlg.showModal();
   }
   window.initStageB = function () {
