@@ -1070,7 +1070,9 @@
     const today=new Date(),date=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
     openMovement(null,{tipo:m.tipo,fecha:date,descripcion:'Copia de '+(m.descripcion||typeNames[m.tipo]||'movimiento'),moneda:m.moneda,importe_minor:m.importe_minor,cuenta_id:m.cuenta_id,categoria_id:m.categoria_id,naturaleza:m.naturaleza,asignacion_id:m.asignacion_id,adelanto_id:m.adelanto_id,deuda_id:m.deuda_id,cuenta_origen_id:m.cuenta_origen_id,cuenta_destino_id:m.cuenta_destino_id,importe_entregado_minor:m.importe_entregado_minor,importe_recibido_minor:m.importe_recibido_minor,comision_minor:m.comision_minor,importe_por_cobrar_minor:m.importe_por_cobrar_minor,persona:m.persona,subtipo:m.subtipo,mes_cobro:m.mes_cobro});
   }
+  let detailMovement=null;
   function openMovementDetail(m){
+    detailMovement=m;
     let dlg=document.getElementById('v2MovementDetail');
     if(!dlg){
       dlg=document.createElement('dialog');dlg.id='v2MovementDetail';dlg.className='dialog';
@@ -1078,29 +1080,30 @@
       document.body.appendChild(dlg);
       dlg.querySelectorAll('[data-detail-close]').forEach(x=>x.addEventListener('click',()=>dlg.close()));
       dlg.addEventListener('click',event=>{
-        if(event.target.closest('[data-detail-edit]')){dlg.close();openMovement(m);return;}
-        if(event.target.closest('[data-detail-duplicate]')){dlg.close();duplicateMovement(m);return;}
+        const selected=detailMovement;if(!selected)return;
+        if(event.target.closest('[data-detail-edit]')){dlg.close();openMovement(selected);return;}
+        if(event.target.closest('[data-detail-duplicate]')){dlg.close();duplicateMovement(selected);return;}
         if(event.target.closest('[data-detail-cancel]')){
-          if(confirm('¿Anular «'+m.descripcion+'»? '+movementEffect(m)+' Se conservará en el historial y dejará de afectar los saldos.')){
+          if(confirm('¿Anular «'+selected.descripcion+'»? '+movementEffect(selected)+' Se conservará en el historial y dejará de afectar los saldos.')){
             const reason=prompt('Motivo de anulación (opcional):','')||'';
-            try{data=window.FinanzasEngineV2.cancelMovement(data,m.id,reason);dlg.close();persist();}catch(error){alert(error.message);}
+            try{data=window.FinanzasEngineV2.cancelMovement(data,selected.id,reason);dlg.close();persist();}catch(error){alert(error.message);}
           }
           return;
         }
         if(event.target.closest('[data-detail-reverse]')){
-          if(confirm('¿Registrar una reversión de «'+m.descripcion+'»? Se añadirá un contramovimiento; úsalo solo si hubo una devolución real.')){
-            try{data=window.FinanzasEngineV2.reverseMovement(data,m.id,{id:uuid(),fecha:new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0')});dlg.close();persist();}catch(error){alert(error.message);}
+          if(confirm('¿Registrar una reversión de «'+selected.descripcion+'»? Se añadirá un contramovimiento; úsalo solo si hubo una devolución real.')){
+            try{data=window.FinanzasEngineV2.reverseMovement(data,selected.id,{id:uuid(),fecha:new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0')});dlg.close();persist();}catch(error){alert(error.message);}
           }
         }
       });
     }
     const original=m.tipo==='reversion'?data.movimientos.find(x=>x.id===m.reversa_de):null;
     const reversal=data.movimientos.find(x=>x.tipo==='reversion'&&x.estado!=='anulado'&&x.reversa_de===m.id);
-    const rows=[['Tipo',typeNames[m.tipo]||m.tipo],['Estado',m.estado==='anulado'?'Anulado':'Vigente'],['Fecha',formatDate(m.fecha)],['Descripción',m.descripcion],['Importe',m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,data.cuentas.find(a=>a.id===m.cuenta_destino_id)?.moneda||''):money(m.importe_minor,m.moneda)],['Cuenta',m.cuenta_id?accountName(m.cuenta_id):m.cuenta_origen_id?accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id):'—'],['Categoría',m.categoria_id?(data.categorias.find(c=>c.id===m.categoria_id)?.nombre||'Categoría archivada'):'—'],['Naturaleza',m.naturaleza||'—'],['Motivo de anulación',m.motivo_anulacion||'—']];
+    const rows=[['Tipo',typeNames[m.tipo]||m.tipo],['Estado',m.estado==='anulado'?'Anulado':'Vigente'],['Fecha',formatDate(m.fecha)],['Descripción',m.descripcion],['Importe',m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,data.cuentas.find(a=>a.id===m.cuenta_destino_id)?.moneda||''):money(m.importe_minor,m.moneda)],['Cuenta',m.cuenta_id?accountName(m.cuenta_id):m.cuenta_origen_id?accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id):'—'],['Categoría',m.categoria_id?(data.categorias.find(c=>c.id===m.categoria_id)?.nombre||'Categoría archivada'):'—'],['Naturaleza',m.naturaleza||'—'],['Persona',m.persona||'—'],['Recurrente',m.recurrente_id?(data.recurrentes.find(r=>r.id===m.recurrente_id)?.nombre||'Recurrente vinculado'):'—'],['Deuda vinculada',m.deuda_id?(data.deudas.find(d=>d.id===m.deuda_id)?.acreedor||'Deuda vinculada'):'—'],['Precio original',Number.isSafeInteger(m.precio_original_minor)?money(m.precio_original_minor,m.moneda):'—'],['Descuento',Number.isSafeInteger(m.descuento_minor)?money(m.descuento_minor,m.moneda):'—'],['Motivo de anulación',m.motivo_anulacion||'—']];
     const history=(m.historial_cambios||[]).map(h=>{const isAmount=h.campo==='importe_minor';const label=isAmount?'Importe':h.campo;const before=isAmount?money(Number(h.valor_anterior),m.moneda):String(h.valor_anterior);const after=isAmount?money(Number(h.valor_nuevo??h.valor_actual??0),m.moneda):String(h.valor_nuevo??h.valor_actual??'');return '<li>'+esc(label)+': '+esc(before)+' → '+esc(after)+'</li>'}).join('');
     const relation=original?'<p><strong>Revierte a:</strong> '+esc(original.descripcion)+' · '+formatDate(original.fecha)+'</p>':reversal?'<p><strong>Revertido por:</strong> '+esc(reversal.descripcion)+' · '+formatDate(reversal.fecha)+'</p>':'';
     const effect='<section class="movement-effect"><h3>Efecto financiero</h3><p>'+esc(movementEffect(m))+'</p></section>';
-    const actions=m.estado==='anulado'?'':'<div class="v2-actions movement-detail-actions">'+(!reversal?'<button type="button" class="button button-outline" data-detail-edit>Editar</button><button type="button" class="button button-outline" data-detail-cancel>Anular</button>':'')+(m.tipo!=='reversion'&&!reversal?'<button type="button" class="button button-outline" data-detail-reverse>Revertir</button>':'')+'<button type="button" class="button button-outline" data-detail-duplicate>Duplicar</button></div>';
+    const actions=m.estado==='anulado'?'':'<div class="v2-actions movement-detail-actions">'+(!reversal?'<button type="button" class="button button-outline" data-detail-edit>Editar</button><button type="button" class="button button-outline" data-detail-cancel>Anular</button>':'')+(m.tipo!=='reversion'&&!reversal?'<button type="button" class="button button-outline" data-detail-reverse>Revertir</button>':'')+(!['reversion','ajuste_legacy'].includes(m.tipo)?'<button type="button" class="button button-outline" data-detail-duplicate>Duplicar</button>':'')+'</div>';
     $('v2MovementDetailBody').innerHTML='<dl>'+rows.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(String(v))+'</dd>').join('')+'</dl>'+effect+relation+(history?'<h3>Historial de cambios</h3><ul>'+history+'</ul>':'')+actions;
     dlg.showModal();
   }
