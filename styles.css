@@ -303,3 +303,5 @@ button:focus-visible {
 .movement-cancelled-toggle{margin:8px 0 14px}
 
 .goal-line-with-ring{align-items:center;gap:12px}.goal-title-block{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}.goal-title-block strong{overflow-wrap:anywhere}.goal-title-block>span{font-size:10px;color:var(--muted)}.goal-progress-ring{--goal-progress:0%;display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;border-radius:50%;background:conic-gradient(var(--blue,#285bd6) var(--goal-progress),var(--line) 0);position:relative}.goal-progress-ring:before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--surface,#fff)}.goal-progress-ring span{position:relative;z-index:1;font-size:11px;font-weight:800;color:var(--text,#25344d)}:root[data-theme="oscuro"] .goal-progress-ring:before{background:#1b2738}:root[data-theme="oscuro"] .goal-progress-ring span{color:#e6edf7}
+
+.emergency-milestone-labels{display:flex;justify-content:space-between;gap:8px;margin-top:6px;color:var(--muted);font-size:10px;font-weight:700}.emergency-progress-track{height:10px}
