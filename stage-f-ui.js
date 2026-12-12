@@ -30,8 +30,15 @@ function summaryCard(period,summary,current,title=''){
  const natures=summary.gastos_por_naturaleza_y_moneda_minor||{CUP:summary.gastos_por_naturaleza_minor||{}};
  const categoryHtml=Object.entries(categories).map(([c,map])=>'<h4>Gastos por categoría · '+c+'</h4>'+breakdown(map,c)).join('');
  const natureHtml=Object.entries(natures).map(([c,map])=>'<h4>Gastos por naturaleza · '+c+'</h4>'+natureChart(map,c)).join('');
- const recurringRows=(summary.recurrentes_previsto_vs_real||[]).map(r=>'<div class="goal-meta"><span>'+esc(r.nombre)+' · '+r.moneda+' ('+esc(r.estado)+')</span><b>'+(r.previsto_mensual_minor===null?'Sin previsión activa':money(r.previsto_mensual_minor,r.moneda))+' / '+money(r.pagado_en_periodo_minor,r.moneda)+' pagado</b></div>').join('');
- const recurringHtml=recurringRows?'<h4>Recurrentes: referencia mensual frente a pagos reales</h4>'+recurringRows+'<p class="muted">El previsto es una estimación mensual según la configuración guardada; el real suma los pagos vinculados registrados en este período. No son importes directamente equivalentes cuando el período dura más o menos de un mes.</p>':'';
+ const periodDays=summary.desde&&summary.hasta_exclusiva?Math.max(1,Math.round((Date.parse(summary.hasta_exclusiva+'T00:00:00Z')-Date.parse(summary.desde+'T00:00:00Z'))/86400000)):30;
+ const recurringRows=(summary.recurrentes_previsto_vs_real||[]).map(r=>{
+  const expected=r.previsto_mensual_minor===null?null:Math.round(r.previsto_mensual_minor*periodDays/30.4375);
+  const actual=Number(r.pagado_en_periodo_minor)||0;
+  const difference=expected===null?null:actual-expected;
+  const differenceText=difference===null?'—':(difference>0?'+':'')+money(difference,r.moneda);
+  return '<tr><td>'+esc(r.nombre)+'<small>'+esc(r.estado)+' · '+r.moneda+'</small></td><td>'+(expected===null?'Sin previsión':'~'+money(expected,r.moneda))+'</td><td>'+money(actual,r.moneda)+'</td><td class="'+(difference===null?'':difference>0?'negative':difference<0?'positive':'')+'">'+differenceText+'</td></tr>';
+ }).join('');
+ const recurringHtml=recurringRows?'<h4>Previsto frente a real · Recurrentes</h4><div class="report-table-scroll"><table class="report-recurring-table"><thead><tr><th>Recurrente</th><th>Previsto*</th><th>Real</th><th>Diferencia</th></tr></thead><tbody>'+recurringRows+'</tbody></table></div><p class="muted">* El previsto es la estimación mensual prorrateada por la duración de este período ('+periodDays+' días). Es una referencia orientativa, no una predicción exacta de cada vencimiento. El real suma los pagos vinculados registrados en el período.</p>':'';
  return '<article class="e-card"><div class="section-head"><div><h3>'+(title|| (current?'Período actual':'Período cerrado'))+'</h3><p class="muted">'+esc(period.inicio)+' → '+(period.cierre?esc(period.cierre):'hoy')+'</p></div><span class="e-mode">'+(current?'En curso':'Cerrado')+'</span></div>'+currencyRows+(categoryHtml||'')+(natureHtml||'')+(summary.plan_aceptado?'<p class="muted">Decisión de reparto: '+esc(summary.plan_aceptado.decision||'sin decisión')+'</p>':'')+'</article>';
 }
 function render(){
