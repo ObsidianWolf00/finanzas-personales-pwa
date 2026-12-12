@@ -59,3 +59,8 @@ test('el descarte se conserva y se elimina cuando la alerta deja de existir',()=
  assert.match(alerts,/currentInfoKeys\.has\(key\)/);
  assert.match(alerts,/activeDismissed/);
 });
+
+test('la lista general agrupa las alertas por nivel',()=>{
+ assert.match(alerts,/alert-group-heading/);
+ assert.match(alerts,/filter==='todas'&&previousLevel!==a\.nivel/);
+});
