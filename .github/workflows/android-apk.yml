@@ -1,5 +1,5 @@
 name: Build Android APK
-# Alpha.80: mejora pagos de deuda y confirma el uso de reservas; Android versionCode 88.
+# Alpha.82: valida importes seguros en la creación y edición de objetivos; Android versionCode 90.
 
 on:
   workflow_dispatch:
@@ -233,8 +233,8 @@ jobs:
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
           # Android exige un versionCode superior al de cualquier APK instalada.
-          # La APK alpha.77 utiliza versionCode 85; esta compilación pasa a 86.
-          previous_version_code = 88
+          # La APK alpha.81 utiliza versionCode 89; esta compilación pasa a 90.
+          previous_version_code = 90
           version_code = 89
           if version_code <= previous_version_code:
               raise SystemExit(
