@@ -24,7 +24,7 @@ test('los totales de movimientos se calculan por moneda y respetan filtros y ám
   assert.match(source, /m\.estado!=='anulado'/);
 });
 
-test('la lista agrupa movimientos por día e informa los gastos CUP del día', () => {
+test('la lista agrupa movimientos por día e informa el neto diario en CUP', () => {
   assert.match(source, /movement-day-heading/);
   assert.match(source, /Gastos CUP:/);
   assert.match(source, /Object\.entries\(grouped\)/);
@@ -56,4 +56,11 @@ test('el estado vacío de Movimientos ofrece el botón Registrar',()=>{
  assert.match(source,/Aún no hay movimientos\. Registra tu primer gasto o ingreso/);
  assert.match(source,/data-empty-register/);
  assert.match(source,/openRegisterSheet/);
+});
+
+test('el neto diario excluye transferencias y movimientos anulados y compensa reversiones',()=>{
+ assert.match(source,/function movementNetCUP\(m\)/);
+ assert.match(source,/m\.tipo==='reversion'/);
+ assert.match(source,/m\.estado!=='anulado'/);
+ assert.match(source,/from\?\.moneda==='CUP'/);
 });
