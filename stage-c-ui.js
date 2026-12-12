@@ -7,7 +7,7 @@
  const money=n=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' CUP';
  const monthOf=d=>d.slice(0,7);
  function toast(message){if(window.showToast)window.showToast(message);else alert(message)}
- function persist(){window.FinanzasStorageV2.saveState(data);if(window.refreshLegacyView)window.refreshLegacyView();if(window.refreshStageB)window.refreshStageB();render()}
+ function persist(){window.FinanzasStorageV2.saveState(data);if(window.refreshLegacyView)window.refreshLegacyView();window.refreshStageB?.();window.refreshStageD?.();window.refreshStageE?.();window.refreshStageGAlerts?.();render()}
  function current(){return window.FinanzasStageCEngine.currentPeriod(data)}
  function shiftMonth(value,delta){const [y,m]=value.split('-').map(Number);const d=new Date(y,m-1+delta,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
  function renderWorkCalendar(config){
