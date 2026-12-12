@@ -53,7 +53,7 @@ test('el formulario de objetivos no exige financiación manual y delega la propu
 });
 
 test('las acciones del plan usan UUID compatible con WebView sin crypto.randomUUID',()=>{
-  assert.match(source,/const uuid=\(\)=>root\.crypto\?\.randomUUID\?\.\|\|/);
+  assert.match(source,/const uuid=\(\)=>root\.crypto\?\.randomUUID\?\.\(\)\|\|/);
   assert.doesNotMatch(source,/crypto\.randomUUID\(\)/);
   assert.match(source,/id:uuid\(\)/);
 });
