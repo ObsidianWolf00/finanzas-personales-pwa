@@ -36,11 +36,20 @@ function openMovement(t=null){$('movementForm').reset();$('movementId').value=t?
 function updateMovementFields(){const type=$('movementType').value;$('destinationWrap').classList.toggle('hidden',type!=='transfer');$('receivableWrap').classList.toggle('hidden',type!=='advance');$('movementAccount').value=$('movementCurrency').value==='EUR'?'eur':$('movementAccount').value;if($('movementCurrency').value!=='EUR'&&$('movementAccount').value==='eur')$('movementAccount').value='cash'}
 function saveMovement(e){e.preventDefault();const id=$('movementId').value,type=$('movementType').value,amount=Number($('movementAmount').value),currency=$('movementCurrency').value,account=$('movementAccount').value,destination=$('movementDestination').value;if(!Number.isFinite(amount)||amount<=0)return;$('movementError').textContent='';if(currency==='EUR'&&account!=='eur'||currency!=='EUR'&&account==='eur'){ $('movementError').textContent='La moneda y la cuenta no coinciden.';return}if(type==='transfer'&&account===destination){$('movementError').textContent='Elige una cuenta de destino diferente.';return}if(type==='transfer'&&((currency==='EUR'&&destination!=='eur')||(currency==='CUP'&&destination==='eur'))){$('movementError').textContent='La cuenta de origen y destino deben usar la misma moneda.';return}const t={id:id||'m-'+Date.now(),date:$('movementDate').value,concept:$('movementConcept').value.trim(),type,amount,currency,account,destination:type==='transfer'?destination:undefined,category:$('movementCategory').value.trim(),person:$('movementPerson').value.trim(),notes:$('movementNotes').value.trim()};if(type==='advance'){t.receivableAmount=Number($('movementReceivable').value||amount);if(t.receivableAmount<=0){$('movementError').textContent='Indica cuánto te deben recuperar.';return}}if(id){const i=state.transactions.findIndex(x=>x.id===id);if(i>=0)state.transactions[i]=t}else state.transactions.push(t);$('movementDialog').close();save();showToast('Movimiento guardado')}
 let externalBackupConfirmedThisSession=false;
+function renderBackupStatus(){
+ const host=$('backupStatus');if(!host)return;
+ try{
+  const current=window.FinanzasStorageV2.readCurrent(),exported=current?.metadatos?.ultima_exportacion||null;
+  const snapshots=window.FinanzasStorageV2.listSnapshots(),latest=snapshots.reduce((best,item)=>!best||String(item.creado_en||'')>String(best.creado_en||'')?item:best,null);
+  const label=value=>value?new Date(value).toLocaleString('es-ES'):'Nunca';
+  host.innerHTML='<div class="goal-meta"><span>Última copia exportada</span><strong>'+label(exported)+'</strong></div><div class="goal-meta"><span>Última copia interna</span><strong>'+label(latest?.creado_en)+'</strong></div>';
+ }catch(error){host.innerHTML='<p class="muted">No se pudo consultar el estado de las copias.</p>';}
+}
 function markBackupExported(){
  externalBackupConfirmedThisSession=true;
  const current=window.FinanzasStorageV2.readCurrent();if(!current)return;
  window.FinanzasStorageV2.saveState({...current,metadatos:{...(current.metadatos||{}),ultima_exportacion:new Date().toISOString()}});
- window.refreshStageGAlerts?.();
+ renderBackupStatus();window.refreshStageGAlerts?.();
 }
 
 function refreshAfterDataReplacement(){
@@ -52,6 +61,7 @@ function renderSnapshots(){
  try{
   const items=window.FinanzasStorageV2.listSnapshots();
   host.innerHTML=items.length?items.map(item=>'<article class="goal-card"><div class="goal-line"><strong>'+esc(item.motivo)+'</strong><span>'+item.movimientos+' movimientos</span></div><small class="muted">'+(item.creado_en?new Date(item.creado_en).toLocaleString('es-ES'):'Fecha no disponible')+' · esquema '+item.schema_version+'</small><button type="button" class="button button-outline" data-restore-snapshot="'+item.indice+'">Recuperar esta copia</button></article>').join(''):'<p class="empty">Todavía no hay copias internas de recuperación.</p>';
+  renderBackupStatus();
   host.querySelectorAll('[data-restore-snapshot]').forEach(button=>button.addEventListener('click',()=>{
    const index=Number(button.dataset.restoreSnapshot),item=items[index];
    if(!item||!confirm('Se reemplazarán los datos actuales por la copia interna «'+item.motivo+'». Antes se guardará el estado actual como otra copia de recuperación. ¿Continuar?'))return;
@@ -91,7 +101,10 @@ async function applyBackup(content){
   const summary=candidate.summary||{};
   const range=summary.desde&&summary.hasta?summary.desde+' a '+summary.hasta:'sin fechas de movimientos';
   const backupDate=summary.copia_creada_en?new Date(summary.copia_creada_en).toLocaleString('es-ES'):'fecha no disponible';
-  const message='La copia contiene '+(summary.movimientos||0)+' movimientos ('+range+').\\nFecha de la copia: '+backupDate+'.\\n¿Quieres reemplazar todos los datos actuales? Se creará primero un snapshot interno.';
+  const startDate=summary.fecha_inicio_real?'Fecha de inicio real: '+summary.fecha_inicio_real+'.':'Sin fecha de inicio real.';
+  const schema='Esquema de datos: '+(summary.schema_version??'no disponible')+'.';
+  const realWarning=summary.fecha_inicio_real?'\\nAVISO: Ya usas datos reales. No importes una copia de prueba sobre estos datos.':'';
+  const message='Copia validada correctamente (estructura y checksum SHA-256).\\n'+schema+'\\nMovimientos: '+(summary.movimientos||0)+' ('+range+').\\nFecha de la copia: '+backupDate+'.\\n'+startDate+realWarning+'\\n\\nEsto reemplaza todos los datos actuales. Se creará primero un snapshot interno. ¿Continuar?';
   if(!confirm(message))return;
   const imported=await window.FinanzasStorageV2.importBackup(content);
   state=imported.legacy;
