@@ -1,0 +1,31 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const source = fs.readFileSync(path.join(__dirname, '..', 'stage-b-ui.js'), 'utf8');
+
+test('Movimientos ofrece ámbito temporal y rango de fechas', () => {
+  assert.match(source, /data-movement-scope/);
+  assert.match(source, /value="actual">Período actual/);
+  assert.match(source, /value="mes">Mes natural/);
+  assert.match(source, /value="rango">Rango de fechas/);
+  assert.match(source, /data-movement-range-start/);
+  assert.match(source, /data-movement-range-end/);
+  assert.match(source, /window\.FinanzasStageCEngine\?\.currentPeriod\(data\)/);
+});
+
+test('los totales de movimientos se calculan por moneda y respetan filtros y ámbito', () => {
+  assert.match(source, /Totales del ámbito filtrado/);
+  assert.match(source, /totals\[c\]\.income/);
+  assert.match(source, /totals\[c\]\.expense/);
+  assert.match(source, /totals\[c\]\.debt/);
+  assert.match(source, /m\.fecha>=scopeStart/);
+  assert.match(source, /m\.fecha<=scopeEnd/);
+  assert.match(source, /m\.estado!=='anulado'/);
+});
+
+test('la lista agrupa movimientos por día e informa los gastos CUP del día', () => {
+  assert.match(source, /movement-day-heading/);
+  assert.match(source, /Gastos CUP:/);
+  assert.match(source, /Object\.entries\(grouped\)/);
+});
