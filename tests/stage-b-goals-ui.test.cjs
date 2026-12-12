@@ -26,3 +26,10 @@ test('el historial individual conserva movimientos y acontecimientos del objetiv
   assert.match(source, /Movimientos financieros/);
   assert.match(source, /Actividad del objetivo/);
 });
+
+test('las metas de objetivos se validan en céntimos seguros antes de guardar', () => {
+  assert.match(source, /targetMinor=Math\.round\(\(target\+Number\.EPSILON\)\*100\)/);
+  assert.match(source, /!Number\.isSafeInteger\(targetMinor\)/);
+  assert.match(source, /meta_minor:targetMinor/);
+  assert.doesNotMatch(source, /meta_minor:Math\.round\(target\*100\)/);
+});
