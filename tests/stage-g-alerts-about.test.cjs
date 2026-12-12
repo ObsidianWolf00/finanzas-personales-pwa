@@ -6,6 +6,7 @@ const path = require('node:path');
 const alerts = fs.readFileSync(path.join(__dirname, '..', 'stage-g-ui.js'), 'utf8');
 const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'android-apk.yml'), 'utf8');
+const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 
 test('cada alerta financiera dirige a la sección que permite resolverla', () => {
   assert.match(alerts, /case 'deuda_vencida':[\s\S]*case 'deuda_proxima':[\s\S]*root\.goto\?\.\('deudas'\)/);
@@ -18,6 +19,8 @@ test('cada alerta financiera dirige a la sección que permite resolverla', () =>
   assert.match(alerts, /case 'capacidad_mensual_negativa':[\s\S]*root\.showPlanTab\?\.\('recurrentes'\)/);
   assert.match(alerts, /case 'plan_reparto_disponible':[\s\S]*root\.showPlanTab\?\.\('reparto'\)/);
   assert.match(alerts, /function actionLabel\(alert\)/);
+  assert.match(index, /id="moreAlertBadge"/);
+  assert.match(app, /moreBadge\.textContent=label/);
   assert.match(alerts, /reservas_descubiertas:'Retirar de una reserva'/);
   assert.match(alerts, /capacidad_mensual_negativa:'Revisar recurrentes'/);
 });
