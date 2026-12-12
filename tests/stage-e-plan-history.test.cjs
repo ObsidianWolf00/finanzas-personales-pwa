@@ -14,9 +14,11 @@ test('el presupuesto presenta obligaciones previstas en EUR y USD por separado',
   assert.match(source,/money\(row\.saldo_minor,row\.moneda\)/);
   assert.match(source,/money\(row\.comprometido_minor,row\.moneda\)/);
 });
-test('Plan incluye una pestaña independiente de historial de decisiones', () => {
-  assert.match(source, /\['historial','Historial de planes'\]/);
-  assert.match(source, /if\(tab==='historial'\)\{if\(rec\)rec\.classList\.add\('hidden'\);el\.classList\.remove\('hidden'\);renderPlanHistory\(el,tabs\);return;\}/);
+test('el historial de decisiones se consulta dentro de Reparto, sin crear una cuarta pestaña', () => {
+  assert.doesNotMatch(source, /\['historial','Historial de planes'\]/);
+  assert.match(source, /tab==='reparto'&&historyVisible/);
+  assert.match(source, /data-e-plan-history/);
+  assert.match(source, /data-e-back-reparto/);
   assert.match(source, /function renderPlanHistory\(el,tabs\)/);
 });
 
