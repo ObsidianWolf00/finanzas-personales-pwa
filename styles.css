@@ -322,3 +322,5 @@ button:focus-visible {
 .movement-type-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:9px;background:var(--soft,#f3f5f8);color:var(--blue,#285bd6);font-size:17px;font-weight:800}.movement-voided{opacity:.62}.movement-voided .movement-main>strong{text-decoration:line-through}.movement-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.movement-chip{display:inline-flex;padding:3px 6px;border-radius:6px;background:var(--soft,#f3f5f8);color:var(--muted);font-size:9px;font-weight:750}
 
 .note-card[data-alert-card-index]{touch-action:pan-y}
+
+.alert-group-heading{margin:18px 2px 8px;font-size:13px;font-weight:800}.alert-group-heading:first-child{margin-top:8px}
