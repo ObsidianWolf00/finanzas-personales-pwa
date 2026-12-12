@@ -5,7 +5,7 @@ const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const labels={critica:'Crítica',advertencia:'Advertencia',informativa:'Información'};
 const order={critica:0,advertencia:1,informativa:2};
 let filter='todas';
-function alertKey(alert){return JSON.stringify([alert.codigo||'',alert.mensaje||'',alert.importe_minor??null,alert.id||null]);}
+function alertKey(alert){return JSON.stringify([alert.codigo||'',alert.id||alert.deuda_id||alert.recurrente_id||alert.cuenta_id||alert.objetivo_id||'global',alert.importe_minor??null]);}
 function dismissInformational(alert){
  if(alert.nivel!=='informativa')return;
  const state=root.FinanzasStorageV2.readCurrent();if(!state)return;
@@ -72,7 +72,13 @@ function render(){
   alerts.forEach(a=>{if(counts[a.nivel]!==undefined)counts[a.nivel]++});
   const visible=alerts.filter(a=>filter==='todas'||a.nivel===filter);
   const tabs=[['todas','Todas ('+alerts.length+')'],['critica','Críticas ('+counts.critica+')'],['advertencia','Advertencias ('+counts.advertencia+')'],['informativa','Informativas ('+counts.informativa+')']];
-  const cards=visible.map((a,i)=>'<article class="note-card '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'" data-alert-card-index="'+alerts.indexOf(a)+'"><div class="section-head"><strong>'+escapeHtml(labels[a.nivel]||'Aviso')+'</strong></div><p>'+escapeHtml(a.mensaje)+'</p>'+(a.importe_minor!=null?'<p class="muted">Importe relacionado: '+(a.importe_minor/100).toFixed(2)+' CUP</p>':'')+'<div class="v2-actions"><button type="button" class="button button-outline" data-alert-index="'+alerts.indexOf(a)+'">'+escapeHtml(actionLabel(a))+'</button>'+(a.nivel==='informativa'?'<button type="button" class="text-button" data-alert-dismiss-index="'+alerts.indexOf(a)+'">Descartar</button>':'')+'</div></article>').join('');
+  let previousLevel=null;
+  const cards=visible.map(a=>{
+   const heading=filter==='todas'&&previousLevel!==a.nivel?'<h3 class="alert-group-heading">'+escapeHtml(labels[a.nivel]||'Avisos')+'</h3>':'';
+   previousLevel=a.nivel;
+   const index=alerts.indexOf(a);
+   return heading+'<article class="note-card '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'" data-alert-card-index="'+index+'"><div class="section-head"><strong>'+escapeHtml(labels[a.nivel]||'Aviso')+'</strong></div><p>'+escapeHtml(a.mensaje)+'</p>'+(a.importe_minor!=null?'<p class="muted">Importe relacionado: '+(a.importe_minor/100).toFixed(2)+' CUP</p>':'')+'<div class="v2-actions"><button type="button" class="button button-outline" data-alert-index="'+index+'">'+escapeHtml(actionLabel(a))+'</button>'+(a.nivel==='informativa'?'<button type="button" class="text-button" data-alert-dismiss-index="'+index+'">Descartar</button>':'')+'</div></article>';
+  }).join('');
   host.innerHTML='<div class="stat-grid"><article class="stat"><span>Críticas</span><strong>'+counts.critica+'</strong></article><article class="stat"><span>Advertencias</span><strong>'+counts.advertencia+'</strong></article><article class="stat"><span>Informativas</span><strong>'+counts.informativa+'</strong></article></div><div class="e-tabs">'+tabs.map(([v,l])=>'<button type="button" class="e-tab '+(filter===v?'active':'')+'" data-alert-filter="'+v+'">'+l+'</button>').join('')+'</div>'+(cards||'<div class="panel"><div class="empty">No hay alertas en esta categoría.</div></div>');
   host.querySelectorAll('[data-alert-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.alertFilter;render()});
   host.querySelectorAll('[data-alert-index]').forEach(b=>b.onclick=()=>destination(alerts[Number(b.dataset.alertIndex)]));
