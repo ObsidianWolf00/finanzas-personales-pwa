@@ -36,3 +36,11 @@ test('Movimientos pagina el historial para evitar renderizar miles de filas a la
  assert.match(source,/Mostrando /);
  assert.match(source,/data-movement-page/);
 });
+
+test('los filtros permiten varios tipos y mostrar anulados de forma explícita',()=>{
+ assert.match(source,/type:\[\]/);
+ assert.match(source,/data-movement-type/);
+ assert.match(source,/type\.includes\(m\.tipo\)/);
+ assert.match(source,/data-movement-show-cancelled/);
+ assert.match(source,/movementFilters\.showCancelled\|\|/);
+});
