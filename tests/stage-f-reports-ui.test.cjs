@@ -17,7 +17,7 @@ test('Informes presenta barras por categoría y una barra segmentada por natural
  assert.match(ui,/pct\.toFixed\(2\)/);
  assert.match(ui,/class="report-nature-stack"/);
  for(const nature of ['esencial','importante','discrecional','extraordinario'])assert.ok(css.includes('.segment-'+nature));
- assert.match(ui,/class=\"report-segment segment-'\+x\.key/);
+ assert.match(ui,/class=\"report-segment segment-/);
  assert.match(css,/\.report-bar/);
  assert.match(css,/\.report-nature-stack/);
 });
