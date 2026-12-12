@@ -338,3 +338,31 @@ test('las asignaciones EUR y USD se descuentan del operativo y se suman a reserv
   assert.deepEqual(b.por_cuenta_y_moneda,{CUP:150000,EUR:15000,USD:26000});
   assert.deepEqual(b.patrimonio_neto,{CUP:150000,EUR:15000,USD:26000});
 });
+
+test('cuentas operativas y reservas EUR/USD se contabilizan por separado sin conversiones implícitas',()=>{
+  const state=storage.baseState('2026-12-01');
+  state.cuentas=[
+    {id:'cup-op',nombre:'CUP operativo',moneda:'CUP',tipo:'efectivo',operativa:true,saldo_inicial_minor:25000,estado:'activa'},
+    {id:'eur-op',nombre:'EUR operativo',moneda:'EUR',tipo:'divisas',operativa:true,saldo_inicial_minor:10000,estado:'activa'},
+    {id:'eur-res',nombre:'EUR reserva',moneda:'EUR',tipo:'divisas',operativa:false,saldo_inicial_minor:4000,estado:'activa'},
+    {id:'usd-op',nombre:'USD operativo',moneda:'USD',tipo:'divisas',operativa:true,saldo_inicial_minor:14000,estado:'activa'},
+    {id:'usd-res',nombre:'USD reserva',moneda:'USD',tipo:'divisas',operativa:false,saldo_inicial_minor:6000,estado:'activa'}
+  ];
+  state.asignaciones=[{id:'eur-goal',tipo:'objetivo',nombre:'Objetivo EUR',moneda:'EUR',estado:'activa'}];
+  state.deudas=[];state.movimientos=[
+    {id:'eur-transfer',tipo:'transferencia',fecha:'2026-12-02',cuenta_origen_id:'eur-op',cuenta_destino_id:'eur-res',importe_minor:1000,moneda:'EUR',estado:'vigente'},
+    {id:'eur-income',tipo:'ingreso',fecha:'2026-12-02',cuenta_id:'eur-op',importe_minor:500,moneda:'EUR',estado:'vigente'},
+    {id:'eur-goal-fund',tipo:'aportacion',fecha:'2026-12-02',asignacion_id:'eur-goal',importe_minor:2000,moneda:'EUR',estado:'vigente'},
+    {id:'usd-expense',tipo:'gasto',fecha:'2026-12-02',cuenta_id:'usd-op',importe_minor:2000,moneda:'USD',estado:'vigente'}
+  ];
+  const balances=engine.calculateBalances(state);
+  assert.equal(balances.dinero_operativo_por_moneda.CUP,25000);
+  assert.equal(balances.dinero_operativo_por_moneda.EUR,7500);
+  assert.equal(balances.dinero_operativo_por_moneda.USD,12000);
+  assert.equal(balances.reservado_por_moneda.EUR,7000);
+  assert.equal(balances.reservado_por_moneda.USD,6000);
+  assert.equal(balances.por_cuenta_y_moneda.EUR,14500);
+  assert.equal(balances.por_cuenta_y_moneda.USD,18000);
+  assert.equal(balances.patrimonio_neto.EUR,14500);
+  assert.equal(balances.patrimonio_neto.USD,18000);
+});
