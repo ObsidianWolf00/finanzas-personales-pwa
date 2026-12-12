@@ -47,7 +47,8 @@ test('Inicio no conserva los bloques antiguos de movimientos y patrimonio', () =
 
 test('las alertas de reservas descubiertas se muestran como estado contextual', () => {
   assert.match(home, /reservas_descubiertas/);
-  assert.match(home, /Revisar reservas/);
+  assert.match(home, /Retirar de una reserva/);
+  assert.match(home, /data-e-goto-reserves/);
 });
 
 
