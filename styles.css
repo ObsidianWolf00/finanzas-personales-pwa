@@ -293,3 +293,5 @@ button:focus-visible {
 
 .movement-effect{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--soft,#f3f5f8)}.movement-effect h3{margin:0 0 6px;font-size:12px}.movement-effect p{margin:0;font-size:12px;line-height:1.5}.movement-detail-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}.movement-detail-actions .button{flex:1 1 105px;min-height:42px}
 :root[data-theme="oscuro"] .movement-effect{background:#243247}
+
+.movement-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px;color:var(--muted);font-size:11px}.movement-pagination>div{display:flex;gap:7px}.movement-pagination .button{min-height:40px;padding:8px 12px}
