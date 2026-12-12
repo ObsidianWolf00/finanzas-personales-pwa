@@ -136,7 +136,8 @@ function calculatePlan(state,today,options={}){
  const alerts=[];
  if(deficit>0)alerts.push({codigo:'deficit',nivel:'critica',importe_minor:deficit,mensaje:'El dinero operativo no alcanza para cubrir los compromisos y el margen de seguridad.'});
  if(prudent)alerts.push({codigo:'modo_prudente',nivel:'critica',mensaje:'El cobro se ha retrasado. Se calcula a un horizonte móvil de siete días con un margen mayor.'});
- const uncoveredCurrencies=['CUP','EUR','USD'].filter(currency=>(balances.dinero_operativo_por_moneda?.[currency]??(currency==='CUP'?operational:0))<0);\n if(uncoveredCurrencies.length)alerts.push({codigo:'reservas_descubiertas',nivel:'critica',monedas:uncoveredCurrencies,mensaje:'Las asignaciones protegidas superan el saldo operativo en '+uncoveredCurrencies.join(', ')+'.'});
+ const uncoveredCurrencies=['CUP','EUR','USD'].filter(currency=>(balances.dinero_operativo_por_moneda?.[currency]??(currency==='CUP'?operational:0))<0);
+ if(uncoveredCurrencies.length)alerts.push({codigo:'reservas_descubiertas',nivel:'critica',monedas:uncoveredCurrencies,mensaje:'Las asignaciones protegidas superan el saldo operativo en '+uncoveredCurrencies.join(', ')+'.'});
  for(const d of overdueDebts)alerts.push({codigo:'deuda_vencida',nivel:'critica',deuda_id:d.id,mensaje:'Hay una deuda vencida con saldo pendiente: '+d.acreedor+'.'});
  for(const r of overdueRecurring)alerts.push({codigo:'recurrente_vencido',nivel:'advertencia',recurrente_id:r.id,mensaje:'Confirma si ya pagaste el gasto recurrente '+r.nombre+'.'});
  for(const d of debts.items.filter(x=>!x.vencida&&x.urgente))alerts.push({codigo:'deuda_proxima',nivel:'advertencia',deuda_id:d.deuda_id,mensaje:'Una deuda vence dentro del horizonte: '+d.acreedor+'.'});
