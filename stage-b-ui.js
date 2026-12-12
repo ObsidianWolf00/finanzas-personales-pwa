@@ -183,8 +183,12 @@
     const dayHtml=Object.entries(grouped).map(([date,items])=>{
       const dayExpense=items.filter(m=>m.estado!=='anulado'&&m.tipo==='gasto'&&m.moneda==='CUP').reduce((n,m)=>n+(m.importe_minor||0),0);
       const rows=items.map(m=>{
-        const effect=esc(m.estado==='anulado'?'Anulado':typeNames[m.tipo]||m.tipo);
+        const effect=esc(typeNames[m.tipo]||m.tipo);
+        const categoryName=m.categoria_id?(data.categorias.find(c=>c.id===m.categoria_id)?.nombre||'Categoría archivada'):'';
+        const title=m.descripcion||categoryName||typeNames[m.tipo]||'Movimiento';
+        const typeIcons={gasto:'↘',ingreso:'↗',transferencia:'⇄',cambio_divisa:'⇄',aportacion:'＋',retirada:'−',pago_deuda:'▤',adelanto:'↗',recuperacion_adelanto:'↙',ajuste_conciliacion:'±',reversion:'↶'};
         const target=m.cuenta_id?accountName(m.cuenta_id):m.asignacion_id?allocationName(m.asignacion_id):m.cuenta_origen_id?accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id):'';const linkedLabel=m.recurrente_id?' · Pago de: '+(data.recurrentes.find(r=>r.id===m.recurrente_id)?.nombre||'Recurrente'):m.deuda_id?' · Pago de deuda: '+(data.deudas.find(d=>d.id===m.deuda_id)?.acreedor||'Deuda'):'';
+        const chips=(m.estado==='anulado'?'<span class="movement-chip">Anulado</span>':'')+(m.tipo==='ajuste_conciliacion'?'<span class="movement-chip">Ajuste</span>':'')+(m.tipo==='reversion'?'<span class="movement-chip">Reversión</span>':'')+(m.legacy_type||m.efecto_legacy!==undefined?'<span class="movement-chip">Migrado</span>':'');
         const alreadyReversed=data.movimientos.some(x=>x.tipo==='reversion'&&x.estado!=='anulado'&&x.reversa_de===m.id);
         const debtPaymentLocked=m.tipo==='pago_deuda'&&Boolean(m.cuota_proxima_fecha_previa);
         const actions=m.estado==='anulado'?'':'<div class="v2-actions">'+(!alreadyReversed&&!debtPaymentLocked?'<button class="text-button" data-v2-edit="'+esc(m.id)+'">Editar</button>':'')+(!alreadyReversed?'<button class="text-button" data-v2-cancel="'+esc(m.id)+'">Anular</button>':'')+(m.tipo!=='reversion'&&!alreadyReversed&&!debtPaymentLocked?'<button class="text-button" data-v2-reverse="'+esc(m.id)+'">Revertir</button>':'')+'</div>';
@@ -195,7 +199,7 @@
         let sign=signedTypes[m.tipo]||0;if(m.tipo==='reversion'){const original=data.movimientos.find(x=>x.id===m.reversa_de);sign=-(signedTypes[original?.tipo]||0);}
         const signedLabel=sign===0||m.tipo==='cambio_divisa'||m.tipo==='transferencia'?'':(sign>0?'+':'−');
         const amountClass=sign>0?'positive':sign<0?'negative':'';
-        return '<div class="movement" data-v2-detail="'+esc(m.id)+'"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+esc(linkedLabel)+exchangeRate+'</small>'+actions+'</div><div class="amount '+amountClass+'">'+signedLabel+amountLabel+'</div></div>';
+        return '<div class="movement '+(m.estado==='anulado'?'movement-voided':'')+'" data-v2-detail="'+esc(m.id)+'"><div class="movement-type-icon" aria-hidden="true">'+(typeIcons[m.tipo]||'•')+'</div><div class="movement-main"><strong>'+esc(title)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+esc(linkedLabel)+exchangeRate+'</small>'+(chips?'<div class="movement-chips">'+chips+'</div>':'')+actions+'</div><div class="amount '+amountClass+'">'+signedLabel+amountLabel+'</div></div>';
       }).join('');
       return '<section class="movement-day"><div class="movement-day-heading"><strong>'+formatDate(date)+'</strong><span>Gastos CUP: '+money(dayExpense,'CUP')+'</span></div>'+rows+'</section>';
     }).join('');
