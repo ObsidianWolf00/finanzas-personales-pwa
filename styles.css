@@ -295,3 +295,9 @@ button:focus-visible {
 :root[data-theme="oscuro"] .movement-effect{background:#243247}
 
 .movement-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px;color:var(--muted);font-size:11px}.movement-pagination>div{display:flex;gap:7px}.movement-pagination .button{min-height:40px;padding:8px 12px}
+
+.movement-type-filter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;border:0;padding:0;margin:0 0 12px}
+.movement-type-filter legend{grid-column:1/-1;margin-bottom:7px;font-size:12px;font-weight:750}
+.movement-type-option,.movement-cancelled-toggle{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px;border:1px solid var(--line);border-radius:9px;font-size:11px}
+.movement-type-option input,.movement-cancelled-toggle input{width:18px;height:18px;flex:0 0 auto}
+.movement-cancelled-toggle{margin:8px 0 14px}
