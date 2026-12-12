@@ -31,8 +31,8 @@ test('Informes conserva resumen, recurrentes y patrimonio neto separado por mone
 });
 
 test('previsto frente a real presenta diferencia con previsión mensual prorrateada',()=>{
-  assert.match(source,/report-recurring-table/);
-  assert.match(source,/Diferencia/);
-  assert.match(source,/previsto_mensual_minor\*periodDays\/30\.4375/);
-  assert.match(source,/prorrateada por la duración de este período/);
+  assert.match(ui,/report-recurring-table/);
+  assert.match(ui,/Diferencia/);
+  assert.match(ui,/previsto_mensual_minor\*periodDays\/30\.4375/);
+  assert.match(ui,/prorrateada por la duración de este período/);
 });
