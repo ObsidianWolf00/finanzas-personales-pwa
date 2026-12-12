@@ -76,12 +76,12 @@ test('la hoja Registrar centraliza acciones y mantiene las opciones avanzadas se
   assert.match(stageB, /\$\('quickAdd'\)\.onclick=openRegisterSheet/);
   assert.match(stageB, /\$\('v2NewMovement'\)\.onclick=openRegisterSheet/);
 });
-test('la campana refleja el total de alertas y abre el centro de alertas', () => {
+test('la campana refleja críticas y advertencias y abre el centro de alertas', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   const alerts = fs.readFileSync(path.join(root, 'stage-g-ui.js'), 'utf8');
   assert.match(index, /id="alertBell"/);
   assert.match(app, /\$\('alertBell'\)\.onclick=\(\)=>goto\('alertas'\)/);
-  assert.match(alerts, /updateAlertBadge\?\.\(alerts\.length\)/);
+  assert.match(alerts, /const badgeCount=alerts\.filter\(a=>a\.nivel==='critica'\|\|a\.nivel==='advertencia'\)\.length/);\n  assert.match(alerts, /updateAlertBadge\?\.\(badgeCount\)/);
 });
 test('el registro de cobro muestra el resumen de transición de períodos', () => {
   const stageC = fs.readFileSync(path.join(root, 'stage-c-ui.js'), 'utf8');
