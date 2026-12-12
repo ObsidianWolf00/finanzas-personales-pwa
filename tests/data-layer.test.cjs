@@ -361,3 +361,16 @@ test('restablecer reinicia el asistente sin perder el progreso anterior recupera
   assert.ok(restored.metadatos.recuperado_de_snapshot);
   delete global.localStorage;
 });
+
+test('el resumen de una copia v2 incluye esquema, versión y fecha de inicio real', async()=>{
+ installMemoryStorage();
+ const data=storage.baseState('2026-12-01');
+ data.metadatos.fecha_inicio_real='2026-12-05';
+ storage.saveState(data);
+ const content=await storage.exportBackup();
+ const validated=await storage.validateBackup(content);
+ assert.equal(validated.summary.schema_version,2);
+ assert.equal(validated.summary.app_version,'0.2.0-alpha.83');
+ assert.equal(validated.summary.fecha_inicio_real,'2026-12-05');
+ delete global.localStorage;
+});
