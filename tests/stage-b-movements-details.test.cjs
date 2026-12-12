@@ -52,3 +52,9 @@ test('un movimiento anulado muestra fecha y motivo de anulación',()=>{
  assert.match(source,/m\.anulado_en/);
  assert.match(source,/Motivo de anulación/);
 });
+
+test('anular un gasto vinculado explica que se restaurará la próxima fecha recurrente',()=>{
+ assert.match(source,/function movementCancellationEffect\(m\)/);
+ assert.match(source,/restaurará la próxima fecha del recurrente/);
+ assert.match(source,/movementCancellationEffect\(movement\)/);
+});
