@@ -35,4 +35,7 @@ test('alpha83 incrementa versionCode Android respecto a alpha82', () => {
   assert.match(workflow, /^\s*version_code = 91$/m);
   assert.match(alerts, /case 'capacidad_mensual_negativa':[\s\S]*root\.showPlanTab\?\.\('recurrentes'\)/);
   assert.match(alerts, /case 'plan_reparto_disponible':[\s\S]*root\.showPlanTab\?\.\('reparto'\)/);
+  assert.match(alerts, /function actionLabel\(alert\)/);
+  assert.match(alerts, /reservas_descubiertas:'Retirar de una reserva'/);
+  assert.match(alerts, /capacidad_mensual_negativa:'Revisar recurrentes'/);
 });
