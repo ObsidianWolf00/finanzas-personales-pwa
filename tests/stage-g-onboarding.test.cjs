@@ -115,9 +115,9 @@ test('alpha82 sincroniza nombre, caché y versionCode Android', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'android-apk.yml'), 'utf8');
-  assert.equal(pkg.version, '0.2.0-alpha.81');
+  assert.equal(pkg.version, '0.2.0-alpha.82');
   assert.match(sw, /finanzas-pwa-v73/);
-  assert.match(workflow, /previous_version_code = 89/);
+  assert.match(workflow, /previous_version_code = 90/);
   assert.match(workflow, /version_code = 89/);
 });
 
