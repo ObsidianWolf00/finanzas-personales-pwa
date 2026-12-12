@@ -376,7 +376,7 @@
       $('v2To').innerHTML=options(choices,a=>a.id,a=>a.nombre+' ('+a.moneda+')');
       if (choices.some(a=>a.id===previous)) $('v2To').value=previous;
     };
-    if ($('v2Subtype') && $('v2Principal')) { const syncPrincipal=()=>{ const extraordinary=$('v2Subtype').value==='extraordinario'; if(extraordinary) $('v2Principal').checked=false; $('v2Principal').disabled=extraordinary; }; $('v2Subtype').onchange=syncPrincipal; syncPrincipal(); }
+    
     if ($('v2Currency') && (type==='gasto'||type==='ingreso')) $('v2Account').onchange=()=>{ const account=data.cuentas.find(a=>a.id===$('v2Account').value); if(account) $('v2Currency').value=account.moneda; };
     if ($('v2Debt')) $('v2Debt').onchange=()=>{
       const debt=data.deudas.find(d=>d.id===$('v2Debt').value);
@@ -449,7 +449,7 @@
       if($('v2Advance')&&defaults.adelanto_id)$('v2Advance').value=defaults.adelanto_id;
       const fields={v2From:defaults.cuenta_origen_id,v2To:defaults.cuenta_destino_id,v2Given:defaults.importe_entregado_minor,v2Received:defaults.importe_recibido_minor,v2Fee:defaults.comision_minor,v2Debt:defaults.deuda_id,v2Person:defaults.persona,v2Receivable:defaults.importe_por_cobrar_minor,v2Subtype:defaults.subtipo,v2PayMonth:defaults.mes_cobro};
       Object.entries(fields).forEach(([id,value])=>{if($(id)&&value!==undefined&&value!==null)$(id).value=['v2Given','v2Received','v2Fee','v2Receivable'].includes(id)?value/100:value;});
-      if($('v2Principal'))$('v2Principal').checked=false;
+      
       if($('v2From')?.onchange)$('v2From').onchange();
       if($('v2To')&&defaults.cuenta_destino_id)$('v2To').value=defaults.cuenta_destino_id;
       if($('v2Debt')?.onchange)$('v2Debt').onchange();
