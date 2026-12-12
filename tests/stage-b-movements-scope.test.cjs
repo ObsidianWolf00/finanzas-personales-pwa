@@ -64,3 +64,7 @@ test('el neto diario excluye transferencias y movimientos anulados y compensa re
  assert.match(source,/m\.estado!=='anulado'/);
  assert.match(source,/from\?\.moneda==='CUP'/);
 });
+
+test('si no existe período abierto, el ámbito actual explica que muestra todos los movimientos',()=>{
+ assert.match(source,/No hay un período financiero abierto; se muestran todos los movimientos registrados hasta hoy/);
+});
