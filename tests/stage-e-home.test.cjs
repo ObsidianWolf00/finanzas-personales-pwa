@@ -121,3 +121,9 @@ test('Inicio separa saldo operativo, reservado y total para EUR y USD',()=>{
   assert.match(home,/money\(eurReserved,'EUR'\)/);
   assert.match(home,/money\(usdReserved,'USD'\)/);
 });
+
+test('los accesos rápidos eligen una cuenta operativa activa y no una cuenta fija',()=>{
+  assert.match(home,/const defaultOperationalAccount=\(currency='CUP'\)=>data\?\.cuentas\?\.find\(a=>a\.estado==='activa'&&a\.operativa&&a\.moneda===currency\)\?\.id\|\|null/);
+  assert.match(home,/cuenta_id:defaultOperationalAccount\('CUP'\)/);
+  assert.doesNotMatch(home,/cuenta_id:'account-cash'/);
+});
