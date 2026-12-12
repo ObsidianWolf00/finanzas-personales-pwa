@@ -110,3 +110,14 @@ test('el botón Atrás de Android cierra primero diálogos, retrocede entre vist
   assert.ok(bridge.includes('App.exitApp()'));
   assert.equal(pkg.dependencies['@capacitor/app'], '^7.0.1');
 });
+
+test('Inicio separa saldo operativo, reservado y total para EUR y USD',()=>{
+  assert.match(home,/eurOperational=balances\.dinero_operativo_por_moneda\?\.EUR/);
+  assert.match(home,/usdOperational=balances\.dinero_operativo_por_moneda\?\.USD/);
+  assert.match(home,/eurReserved=balances\.reservado_por_moneda\?\.EUR/);
+  assert.match(home,/usdReserved=balances\.reservado_por_moneda\?\.USD/);
+  assert.match(home,/EUR · Operativo/);
+  assert.match(home,/USD · Operativo/);
+  assert.match(home,/money\(eurReserved,'EUR'\)/);
+  assert.match(home,/money\(usdReserved,'USD'\)/);
+});
