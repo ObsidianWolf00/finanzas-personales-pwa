@@ -58,3 +58,9 @@ test('anular un gasto vinculado explica que se restaurará la próxima fecha rec
  assert.match(source,/restaurará la próxima fecha del recurrente/);
  assert.match(source,/movementCancellationEffect\(movement\)/);
 });
+
+test('el encabezado del detalle destaca importe, tipo y estado',()=>{
+ assert.match(source,/movement-detail-header/);
+ assert.match(source,/detailAmount/);
+ assert.match(source,/Vigente/);
+});
