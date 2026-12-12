@@ -205,7 +205,7 @@
     }).join('');
     const pageStart=visibleMovements.length?movementPage*movementPageSize+1:0,pageEnd=Math.min((movementPage+1)*movementPageSize,visibleMovements.length);
     const pager=visibleMovements.length>movementPageSize?'<div class="movement-pagination"><span>Mostrando '+pageStart+'–'+pageEnd+' de '+visibleMovements.length+'</span><div><button type="button" class="button button-outline" data-movement-page="-1" '+(movementPage===0?'disabled':'')+'>Anterior</button><button type="button" class="button button-outline" data-movement-page="1" '+(movementPage>=pageCount-1?'disabled':'')+'>Siguiente</button></div></div>':'';
-    $('v2MovementList').innerHTML='<div class="movement-period-totals"><h3>Totales del ámbito filtrado</h3><div class="movement-period-total-grid">'+totalHtml+'</div></div>'+(dayHtml||'<div class="empty">'+(movements.length?'No hay movimientos que coincidan con el ámbito y los filtros.':'Aún no hay movimientos. Registra tu primer gasto o ingreso.')+'</div>')+pager;
+    $('v2MovementList').innerHTML='<div class="movement-period-totals"><h3>Totales del ámbito filtrado</h3><div class="movement-period-total-grid">'+totalHtml+'</div></div>'+(dayHtml|| (movements.length?'<div class="empty">No hay movimientos que coincidan con el ámbito y los filtros.</div>':'<div class="empty">Aún no hay movimientos. Registra tu primer gasto o ingreso.<p><button type="button" class="button button-primary" data-empty-register>Registrar</button></p></div>'))+pager;
 
   }
   let receivableFilter = 'pendientes';
@@ -1032,6 +1032,7 @@
     }
     $('v2MovementList').addEventListener('click',event=>{
       const page=event.target.closest('[data-movement-page]');if(page){movementPage=Math.max(0,Math.min(movementPage+Number(page.dataset.movementPage),Math.ceil(data.movimientos.length/movementPageSize)-1));render();return;}
+      if(event.target.closest('[data-empty-register]')){if(window.openRegisterSheet)window.openRegisterSheet();else openMovement();return;}
       const edit=event.target.closest('[data-v2-edit]');
       const cancel=event.target.closest('[data-v2-cancel]');
       const reverse=event.target.closest('[data-v2-reverse]');
