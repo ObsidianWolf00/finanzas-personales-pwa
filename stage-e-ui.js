@@ -21,18 +21,6 @@ function moneyProgress(used,total){
  const pct=total>0?Math.min(100,100*used/total):0;
  return '<div class="e-progress"><span style="width:'+pct+'%"></span></div>';
 }
-function manualSettingsMarkup(){
- const cfg=data.config||{},essential=cfg.gasto_esencial_mensual_manual_minor,income=cfg.ingreso_conservador_manual_minor;
- return '<article class="e-card"><h3>Datos manuales opcionales</h3><p class="muted">Puedes indicar tu gasto esencial mensual y un ingreso conservador si aún no hay historial suficiente. Si dejas un campo vacío, se usará el cálculo disponible.</p><form id="eManualForm"><div class="form-grid"><label>Gasto esencial mensual (CUP)<input name="essential" type="number" min="0" step="0.01" value="'+(essential==null?'':(essential/100).toFixed(2))+'" placeholder="Calcular desde recurrentes"></label><label>Ingreso conservador (CUP)<input name="income" type="number" min="0" step="0.01" value="'+(income==null?'':(income/100).toFixed(2))+'" placeholder="Calcular desde cobros"></label></div><button class="button button-outline" type="submit">Guardar valores</button></form></article>';
-}
-function bindManualSettings(el){
- const form=el.querySelector('#eManualForm');if(!form)return;
- form.onsubmit=ev=>{ev.preventDefault();try{
-  const parseValue=v=>{if(String(v).trim()==='')return null;const n=Number(v);if(!Number.isFinite(n)||n<0)throw new Error('Los valores manuales deben ser importes CUP válidos.');return Math.round(n*100)};
-  const config={...data.config,gasto_esencial_mensual_manual_minor:parseValue(form.elements.essential.value),ingreso_conservador_manual_minor:parseValue(form.elements.income.value)};
-  persist({...data,config});
- }catch(error){root.alert(error.message)}};
-}
 function payHomeMarkup(){
  const engine=root.FinanzasStageCEngine,period=engine?.currentPeriod(data),cfg=data.config||{},days=cfg.dias_cobro||{min:4,habitual:8,max:10};
  if(!period){
@@ -106,7 +94,7 @@ function renderPlan(){
   el.innerHTML=tabs+'<div class="note-card"><strong>Período sin configurar</strong><p>Confirma la fecha del último cobro y el mes trabajado para activar el cálculo.</p><button class="button button-primary" id="ePlanConfigure">Configurar período</button></div>';
   $('ePlanConfigure').onclick=()=>root.goto?.('calendario');bindTabs(el);return;
  }
- if(tab==='presupuesto'){renderBudget(el,tabs);bindManualSettings(el)}
+ if(tab==='presupuesto'){renderBudget(el,tabs)}
  else {renderDistribution(el,tabs)}
  bindTabs(el);
 }
@@ -147,7 +135,7 @@ function renderBudget(el,tabs){
  const mode=prudent?'<div class="e-banner warning"><strong>Modo prudente</strong><span>Tu cobro se retrasó. Calculamos solo hasta '+esc(plan.horizonte)+' con un margen mayor y sin comprometer gastos discrecionales ni cuotas bajas no vencidas.</span></div>':'<div class="e-banner info"><strong>Modo normal</strong><span>Horizonte hasta '+esc(plan.horizonte)+' · '+plan.dias_restantes+' días.</span></div>';
  const stackedTotal=Math.max(1,plan.dinero_operativo_minor);
  const bar='<div class="e-stack"><span class="committed" style="width:'+Math.min(100,100*plan.comprometido_minor/stackedTotal)+'%"></span><span class="margin" style="width:'+Math.min(100,100*plan.margen_minor/stackedTotal)+'%"></span><span class="flexible" style="width:'+Math.max(0,Math.min(100,100*Math.max(0,plan.dinero_flexible_minor)/stackedTotal))+'%"></span></div><div class="e-legend"><span>Comprometido '+money(plan.comprometido_minor)+'</span><span>Margen '+money(plan.margen_minor)+'</span><span>Flexible '+money(Math.max(0,plan.dinero_flexible_minor))+'</span></div>';
- el.innerHTML=tabs+mode+capacityHtml+foreignHtml+manualSettingsMarkup()+
+ el.innerHTML=tabs+mode+capacityHtml+foreignHtml+
  '<div class="stat-grid"><article class="stat"><span>Hoy puedes gastar</span><strong>'+whole(plan.disponible_hoy_minor)+'</strong><small>Límite diario '+whole(plan.limite_diario_minor)+'</small></article><article class="stat"><span>Próximos 7 días</span><strong>'+whole(plan.presupuesto_7_dias_minor)+'</strong><small>'+plan.dias_restantes+' días en el horizonte</small></article></div>'+
  '<article class="e-card"><h3>Dinero operativo</h3><div class="e-main-value small">'+money(plan.dinero_operativo_minor)+'</div>'+bar+'<p class="muted">F = D − compromisos − margen. Las reservas no forman parte del dinero flexible.</p></article>'+
  '<article class="e-card"><h3>Comprometido hasta el cobro</h3><div class="e-commit-total">'+money(plan.comprometido_minor)+' <small>Margen '+money(plan.margen_minor)+'</small></div>'+(items||'<p class="muted">No hay compromisos CUP en este horizonte.</p>')+'</article>'+
