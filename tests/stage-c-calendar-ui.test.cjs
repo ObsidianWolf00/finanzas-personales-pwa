@@ -14,6 +14,9 @@ test('el calendario laboral guarda solo los días habituales; los parámetros de
  assert.match(ui,/querySelectorAll\('input\[name="workday"\]:checked'\)/);
  assert.match(ui,/FinanzasStageCEngine\.validateConfig\(next\)/);
  assert.match(ui,/Días laborales guardados/);
+ assert.match(ui,/refreshStageD\?\.\(\)/);
+ assert.match(ui,/refreshStageE\?\.\(\)/);
+ assert.match(ui,/refreshStageGAlerts\?\.\(\)/);
  assert.doesNotMatch(ui,/stageCConfigForm|Día mínimo esperado|Margen normal \(%\)/);
  assert.match(settings,/Día mínimo esperado/);
  assert.match(settings,/Margen normal \(%\)/);
