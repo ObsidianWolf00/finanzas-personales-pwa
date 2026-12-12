@@ -117,7 +117,7 @@ test('alpha80 sincroniza nombre, caché y versionCode Android', () => {
   const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'android-apk.yml'), 'utf8');
   assert.equal(pkg.version, '0.2.0-alpha.80');
   assert.match(sw, /finanzas-pwa-v72/);
-  assert.match(workflow, /previous_version_code = 88/);
+  assert.match(workflow, /previous_version_code = 87/);
   assert.match(workflow, /version_code = 88/);
 });
 
