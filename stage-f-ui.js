@@ -4,11 +4,20 @@ const $=id=>document.getElementById(id);
 const money=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' '+c;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let periodMode='actual';
 function breakdown(map,currency){
- const rows=Object.entries(map||{}).sort((a,b)=>b[1]-a[1]);
- return rows.length?rows.map(([name,value])=>'<div class="goal-meta"><span>'+esc(name)+'</span><b>'+money(value,currency)+'</b></div>').join(''):'<p class="muted">Sin movimientos en esta categoría.</p>';
+ const rows=Object.entries(map||{}).filter(([,value])=>value>0).sort((a,b)=>b[1]-a[1]),total=rows.reduce((n,[,value])=>n+value,0);
+ return rows.length?rows.map(([name,value])=>{const pct=total>0?100*value/total:0;return '<div class="report-breakdown-row"><div class="goal-meta"><span>'+esc(name)+'</span><b>'+money(value,currency)+' · '+pct.toFixed(1)+' %</b></div><div class="report-bar"><span style="width:'+pct.toFixed(2)+'%"></span></div></div>'}).join(''):'<p class="muted">Sin movimientos en esta categoría.</p>';
 }
-function summaryCard(period,summary,current){
+function natureChart(map,currency){
+ const order=[['esencial','Esencial'],['importante','Importante'],['discrecional','Discrecional'],['extraordinario','Extraordinario']];
+ const rows=order.map(([key,label])=>({key,label,value:Number(map?.[label]??map?.[key]??0)})),total=rows.reduce((n,x)=>n+x.value,0);
+ if(!total)return '<p class="muted">Sin gastos clasificados por naturaleza.</p>';
+ const stack=rows.filter(x=>x.value>0).map(x=>'<span class="report-segment segment-'+x.key+'" style="width:'+(100*x.value/total).toFixed(2)+'%" title="'+x.label+'"></span>').join('');
+ const legend=rows.filter(x=>x.value>0).map(x=>'<div class="goal-meta"><span>'+x.label+'</span><b>'+money(x.value,currency)+' · '+(100*x.value/total).toFixed(1)+' %</b></div>').join('');
+ return '<div class="report-nature-stack" role="img" aria-label="Distribución de gastos por naturaleza">'+stack+'</div>'+legend;
+}
+function summaryCard(period,summary,current,title=''){
  const currencyRows=['CUP','EUR','USD'].map(c=>{
   const income=summary.ingresos_por_moneda_minor?.[c]??(c==='CUP'?summary.ingresos_minor||0:0);
   const expenses=summary.gastos_consumo_por_moneda_minor?.[c]??(c==='CUP'?summary.gastos_consumo_minor||0:0);
@@ -20,10 +29,10 @@ function summaryCard(period,summary,current){
  const categories=summary.gastos_por_categoria_y_moneda_minor||{CUP:summary.gastos_por_categoria_minor||{}};
  const natures=summary.gastos_por_naturaleza_y_moneda_minor||{CUP:summary.gastos_por_naturaleza_minor||{}};
  const categoryHtml=Object.entries(categories).map(([c,map])=>'<h4>Gastos por categoría · '+c+'</h4>'+breakdown(map,c)).join('');
- const natureHtml=Object.entries(natures).map(([c,map])=>'<h4>Gastos por naturaleza · '+c+'</h4>'+breakdown(map,c)).join('');
+ const natureHtml=Object.entries(natures).map(([c,map])=>'<h4>Gastos por naturaleza · '+c+'</h4>'+natureChart(map,c)).join('');
  const recurringRows=(summary.recurrentes_previsto_vs_real||[]).map(r=>'<div class="goal-meta"><span>'+esc(r.nombre)+' · '+r.moneda+' ('+esc(r.estado)+')</span><b>'+(r.previsto_mensual_minor===null?'Sin previsión activa':money(r.previsto_mensual_minor,r.moneda))+' / '+money(r.pagado_en_periodo_minor,r.moneda)+' pagado</b></div>').join('');
  const recurringHtml=recurringRows?'<h4>Recurrentes: referencia mensual frente a pagos reales</h4>'+recurringRows+'<p class="muted">El previsto es una estimación mensual según la configuración guardada; el real suma los pagos vinculados registrados en este período. No son importes directamente equivalentes cuando el período dura más o menos de un mes.</p>':'';
- return '<article class="e-card"><div class="section-head"><div><h3>'+(current?'Período actual':'Período cerrado')+'</h3><p class="muted">'+esc(period.inicio)+' → '+(period.cierre?esc(period.cierre):'hoy')+'</p></div><span class="e-mode">'+(current?'En curso':'Cerrado')+'</span></div>'+currencyRows+(categoryHtml||'')+(natureHtml||'')+(summary.plan_aceptado?'<p class="muted">Decisión de reparto: '+esc(summary.plan_aceptado.decision||'sin decisión')+'</p>':'')+'</article>';
+ return '<article class="e-card"><div class="section-head"><div><h3>'+(title|| (current?'Período actual':'Período cerrado'))+'</h3><p class="muted">'+esc(period.inicio)+' → '+(period.cierre?esc(period.cierre):'hoy')+'</p></div><span class="e-mode">'+(current?'En curso':'Cerrado')+'</span></div>'+currencyRows+(categoryHtml||'')+(natureHtml||'')+(summary.plan_aceptado?'<p class="muted">Decisión de reparto: '+esc(summary.plan_aceptado.decision||'sin decisión')+'</p>':'')+'</article>';
 }
 function render(){
  const host=$('stageFReports');if(!host)return;
@@ -36,9 +45,15 @@ function render(){
   currentHtml=summaryCard(open,summary,true);
  }else currentHtml='<article class="e-card"><h3>Sin período financiero abierto</h3><p class="muted">Configura el período en «Cobro y calendario» para consultar el resumen actual.</p></article>';
  const closed=periods.filter(p=>p.cierre).map(p=>summaryCard(p,p.resumen||{},false)).join('');
+ const monthFirst=now.slice(0,7)+'-01',realStart=data.metadatos?.fecha_inicio_real||'';
+ const monthStart=realStart&&realStart>monthFirst?realStart:monthFirst;
+ const monthSummary=root.FinanzasStageCEngine.summarizePeriod(data,monthStart,root.FinanzasStageCEngine.addDays(now,1));
+ const monthHtml=summaryCard({inicio:monthStart,cierre:now},monthSummary,true,'Mes natural');
  const balances=root.FinanzasEngineV2.calculateBalances(data);
  const net=['CUP','EUR','USD'].map(c=>'<div class="stat"><span>Patrimonio neto · '+c+'</span><strong>'+money(balances.patrimonio_neto[c]||0,c)+'</strong></div>').join('');
- host.innerHTML='<article class="e-card"><h3>Patrimonio neto por moneda</h3><div class="stat-grid">'+net+'</div><p class="muted">Las monedas se muestran por separado; no se suman ni convierten entre sí.</p></article>'+currentHtml+'<h3>Historial de períodos</h3>'+(closed||'<p class="muted">Todavía no hay períodos cerrados.</p>');
+ const selected=periodMode==='cerrados'?(closed||'<p class="muted">Todavía no hay períodos cerrados.</p>'):periodMode==='mes'?monthHtml:currentHtml;
+ host.innerHTML='<article class="e-card"><h3>Patrimonio neto por moneda</h3><div class="stat-grid">'+net+'</div><p class="muted">Las monedas se muestran por separado; no se suman ni convierten entre sí.</p></article><label class="report-period-control">Período<select id="reportPeriodFilter"><option value="actual">Período actual</option><option value="cerrados">Períodos cerrados</option><option value="mes">Mes natural</option></select></label>'+selected;
+ const selector=$('reportPeriodFilter');selector.value=periodMode;selector.onchange=()=>{periodMode=selector.value;render()};
 }
 root.initStageFReports=render;
 root.refreshStageFReports=render;
