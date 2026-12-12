@@ -43,7 +43,7 @@ function renderHome(){
  const eurTotal=balances.por_cuenta_y_moneda?.EUR||0,usdTotal=balances.por_cuenta_y_moneda?.USD||0,eurOperational=balances.dinero_operativo_por_moneda?.EUR||0,usdOperational=balances.dinero_operativo_por_moneda?.USD||0,eurReserved=balances.reservado_por_moneda?.EUR||0,usdReserved=balances.reservado_por_moneda?.USD||0;
  const reserveAlert=plan.alertas?.find(a=>a.codigo==='reservas_descubiertas');
  const moneySummary='<article class="e-card e-money-summary"><div class="section-head"><h3>Tu dinero en CUP</h3><button class="text-button" data-e-goto-money>Ver cuentas</button></div><div class="e-money-main"><span>Operativo</span><strong>'+money(cupOperational)+'</strong></div><div class="e-money-breakdown"><div><span>Reservado</span><strong>'+money(cupReserved)+'</strong></div><div><span>Total</span><strong>'+money(cupTotal)+'</strong></div></div>'+((eurTotal||usdTotal)?'<div class="e-foreign-summary">'+(eurTotal?'<div><span>EUR · Operativo</span><strong>'+money(eurOperational,'EUR')+'</strong><span>Reservado</span><strong>'+money(eurReserved,'EUR')+'</strong><span>Total</span><strong>'+money(eurTotal,'EUR')+'</strong></div>':'')+(usdTotal?'<div><span>USD · Operativo</span><strong>'+money(usdOperational,'USD')+'</strong><span>Reservado</span><strong>'+money(usdReserved,'USD')+'</strong><span>Total</span><strong>'+money(usdTotal,'USD')+'</strong></div>':'')+'</div>':'')+'</article>';
- const reserveBanner=reserveAlert?'<div class="e-banner critical"><strong>Reservas descubiertas</strong><span>'+esc(reserveAlert.mensaje)+'</span><button class="text-button" data-e-goto-money>Revisar reservas</button></div>':'';
+ const reserveBanner=reserveAlert?'<div class="e-banner critical"><strong>Reservas descubiertas</strong><span>'+esc(reserveAlert.mensaje)+'</span><button class="text-button" data-e-goto-reserves>Retirar de una reserva</button></div>':'';
  if(!plan.configurado){
   el.innerHTML=moneySummary+reserveBanner+payHomeMarkup()+'<article class="e-card e-neutral"><div class="eyebrow">PRESUPUESTO PERSONAL</div><h2>Completa tu configuración</h2><p>Confirma la fecha y el mes de tu último cobro en «Cobro y calendario». Hasta entonces no calcularemos un límite diario ni asumiremos ingresos.</p><button class="button button-primary" id="eConfigurePeriod">Configurar período</button></article>';
   $('eConfigurePeriod').onclick=()=>root.goto?.('calendario');bindHomeLinks(el);el.querySelectorAll('[data-e-goto-pay]').forEach(b=>b.onclick=()=>root.goto?.('calendario'));return;
@@ -56,7 +56,7 @@ function renderHome(){
  const items=[...plan.recurrentes.items.map(x=>({...x,tipo:'Recurrente'})),...plan.deudas.items.map(x=>({...x,fecha:x.fecha_limite||plan.fecha_hoy,nombre:x.acreedor,tipo:'Deuda'}))].sort((a,b)=>a.fecha.localeCompare(b.fecha)).slice(0,3);
  const next=items.length?items.map(x=>'<div class="e-due-row"><span>'+esc(x.fecha)+'</span><strong>'+esc(x.nombre)+'</strong><small>'+x.tipo+'</small><b>'+money(x.importe_minor)+'</b></div>').join(''):'<p class="muted">No hay compromisos CUP pendientes dentro del horizonte.</p>';
  const homeAlerts=plan.alertas.filter(a=>!['reservas_descubiertas','periodo_no_configurado'].includes(a.codigo)).sort((a,b)=>({critica:0,advertencia:1,informativa:2}[a.nivel]??9)-({critica:0,advertencia:1,informativa:2}[b.nivel]??9)).slice(0,3);
- const alerts=homeAlerts.map((a,i)=>'<div class="e-alert '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'"><strong>'+esc(a.nivel==='critica'?'Crítica':a.nivel==='advertencia'?'Aviso':'Información')+'</strong><span>'+esc(a.mensaje)+'</span><button type="button" class="text-button" data-e-alert-index="'+i+'">Resolver</button></div>').join('');
+ const alerts=homeAlerts.map((a,i)=>'<div class="e-alert '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'"><strong>'+esc(a.nivel==='critica'?'Crítica':a.nivel==='advertencia'?'Aviso':'Información')+'</strong><span>'+esc(a.mensaje)+'</span><button type="button" class="text-button" data-e-alert-index="'+i+'">'+esc(root.alertActionLabel?.(a)||'Resolver')+'</button></div>').join('');
  const latestIncome=(data.movimientos||[]).filter(m=>m.tipo==='ingreso'&&m.es_cobro_principal&&m.estado!=='anulado').sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
  const hasPlan=data.planes.some(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id);
  const newPay=latestIncome&&latestIncome.fecha===plan.periodo_inicio&&!hasPlan?'<div class="e-banner info"><strong>Nuevo período</strong><span>Ya registraste el cobro principal. Puedes revisar una propuesta de reparto sin mover dinero automáticamente.</span><button class="text-button" data-e-plan-tab="reparto">Ver plan de reparto</button></div>':'';
@@ -80,6 +80,7 @@ function renderHome(){
 }
 function bindHomeLinks(el){
  el.querySelectorAll('[data-e-goto-money]').forEach(b=>b.onclick=()=>{root.goto?.('cuentas');root.showMoneyTab?.('cuentas')});
+ el.querySelectorAll('[data-e-goto-reserves]').forEach(b=>b.onclick=()=>{root.goto?.('cuentas');root.showMoneyTab?.('reservas')});
 }
 function renderPlan(){
  const el=$('stageEPlan'),rec=$('stageDRecurringApp');if(!el||!plan)return;
