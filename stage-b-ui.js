@@ -98,10 +98,14 @@
     }).join('') || '<div class="empty">No hay fondos o ahorros configurados.</div>';
     $('v2ReserveSummary').innerHTML=[['Reservado en CUP',money(b.reservado_por_moneda.CUP,'CUP')],['Dinero operativo CUP',money(b.dinero_operativo_CUP,'CUP')],['Reservado en EUR',money(b.reservado_por_moneda.EUR,'EUR')],['Dinero operativo EUR',money(b.dinero_operativo_por_moneda.EUR,'EUR')],['Reservado en USD',money(b.reservado_por_moneda.USD,'USD')],['Dinero operativo USD',money(b.dinero_operativo_por_moneda.USD,'USD')]].map(([label,value])=>'<article class="stat"><span>'+label+'</span><strong>'+value+'</strong></article>').join('');
     const foreignAccounts=activeAccounts().filter(a=>!a.operativa&&['EUR','USD'].includes(a.moneda));
-    $('v2ForeignReserves').innerHTML=foreignAccounts.length?foreignAccounts.map(a=>{
-      const goals=data.asignaciones.filter(x=>x.tipo==='objetivo'&&x.moneda===a.moneda&&!['cancelada','archivada'].includes(x.estado));
-      return '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · Reserva en divisas'+(goals.length?' · '+goals.length+' objetivo(s)':'')+'</small></div><div class="amount">'+money(b.cuentas[a.id]||0,a.moneda)+'</div></div>';
-    }).join(''):'<div class="empty">No hay cuentas de reserva en divisas.</div>';
+    const foreignGroups=['EUR','USD'].map(currency=>{
+      const accounts=foreignAccounts.filter(a=>a.moneda===currency),goals=data.asignaciones.filter(x=>x.tipo==='objetivo'&&x.moneda===currency&&!['cancelada','archivada'].includes(x.estado));
+      if(!accounts.length&&!goals.length)return '';
+      const accountRows=accounts.map(a=>'<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+currency+' · Cuenta no operativa</small></div><div class="amount">'+money(b.cuentas[a.id]||0,currency)+'</div></div>').join('');
+      const goalRows=goals.map(goal=>{const amount=b.asignaciones[goal.id]||0,pct=goal.meta_minor>0?Math.min(100,100*amount/goal.meta_minor):0;return '<div class="movement foreign-goal-row"><div class="movement-main"><strong>'+esc(goal.nombre)+'</strong><small>Objetivo · '+esc(goal.estado)+' · '+money(amount,currency)+(goal.meta_minor?' / '+money(goal.meta_minor,currency):'')+'</small>'+(goal.meta_minor?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'</div></div>';}).join('');
+      return '<section class="foreign-reserve-currency"><h4>'+currency+'</h4>'+accountRows+(goalRows?'<h5>Objetivos en '+currency+'</h5>'+goalRows:'')+'</section>';
+    }).join('');
+    $('v2ForeignReserves').innerHTML=foreignGroups||'<div class="empty">No hay cuentas de reserva ni objetivos en divisas.</div>';
     renderReceivables();
     const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo');
     const renderGoalCard=a=>{
