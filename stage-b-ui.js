@@ -1082,7 +1082,7 @@
     detailMovement=m;
     let dlg=document.getElementById('v2MovementDetail');
     if(!dlg){
-      dlg=document.createElement('dialog');dlg.id='v2MovementDetail';dlg.className='dialog';
+      dlg=document.createElement('dialog');dlg.id='v2MovementDetail';dlg.className='dialog movement-detail-dialog';
       dlg.innerHTML='<div class="dialog-head"><h2>Detalle del movimiento</h2><button type="button" class="close" data-detail-close>×</button></div><div id="v2MovementDetailBody"></div><div class="dialog-actions"><button type="button" class="button button-outline" data-detail-close>Cerrar</button></div>';
       document.body.appendChild(dlg);
       dlg.querySelectorAll('[data-detail-close]').forEach(x=>x.addEventListener('click',()=>dlg.close()));
