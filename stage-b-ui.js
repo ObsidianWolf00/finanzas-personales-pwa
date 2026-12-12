@@ -4,6 +4,7 @@
   let data = null;
   let goalStatusFilter = 'activos';
   const movementFilters = { search:'', type:'all', currency:'all', account:'all', category:'all', nature:'all', status:'all' };
+  let movementScope='actual', movementRangeStart='', movementRangeEnd='';
   let dialog = null;
   const currencyNames = { CUP: 'CUP', EUR: 'EUR', USD: 'USD' };
   const typeNames = {
@@ -140,7 +141,17 @@
     });
     $('goalList').innerHTML=visibleObjectives.length?visibleObjectives.map(renderGoalCard).join(''):'<div class="empty">No hay objetivos en este filtro.</div>';
     renderMovementFilters();
-    const movements = data.movimientos.map((m,index)=>({...m,_displayOrder:index})).sort((a,z)=>z.fecha.localeCompare(a.fecha)||z._displayOrder-a._displayOrder);
+    const today=new Date(),todayKey=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+    let scopeStart='',scopeEnd=todayKey;
+    if(movementScope==='actual'){
+      const period=window.FinanzasStageCEngine?.currentPeriod(data);
+      scopeStart=period?.inicio||'';
+    }else if(movementScope==='mes'){
+      scopeStart=todayKey.slice(0,7)+'-01';
+    }else{
+      scopeStart=movementRangeStart;scopeEnd=movementRangeEnd||todayKey;
+    }
+    const movements=data.movimientos.map((m,index)=>({...m,_displayOrder:index})).sort((a,z)=>z.fecha.localeCompare(a.fecha)||z._displayOrder-a._displayOrder);
     const visibleMovements=movements.filter(m=>{
       const accountIds=[m.cuenta_id,m.cuenta_origen_id,m.cuenta_destino_id].filter(Boolean);
       const category=data.categorias.find(c=>c.id===m.categoria_id)?.nombre||'';
@@ -151,24 +162,39 @@
         (movementFilters.account==='all'||accountIds.includes(movementFilters.account))&&
         (movementFilters.category==='all'||m.categoria_id===movementFilters.category)&&
         (movementFilters.nature==='all'||m.naturaleza===movementFilters.nature)&&
-        (movementFilters.status==='all'||(m.estado||'vigente')===movementFilters.status);
+        (movementFilters.status==='all'||(m.estado||'vigente')===movementFilters.status)&&
+        (!scopeStart||m.fecha>=scopeStart)&&(!scopeEnd||m.fecha<=scopeEnd);
     });
-    $('v2MovementList').innerHTML = visibleMovements.length ? visibleMovements.map(m => {
-      const effect = esc(m.estado === 'anulado' ? 'Anulado' : typeNames[m.tipo] || m.tipo);
-      const target = m.cuenta_id ? accountName(m.cuenta_id) : m.asignacion_id ? allocationName(m.asignacion_id) : m.cuenta_origen_id ? accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id) : '';
-      const alreadyReversed = data.movimientos.some(x=>x.tipo==='reversion'&&x.estado!=='anulado'&&x.reversa_de===m.id);
-      const debtPaymentLocked=m.tipo==='pago_deuda'&&Boolean(m.cuota_proxima_fecha_previa);
-      const actions = m.estado === 'anulado' ? '' : '<div class="v2-actions">'+(!alreadyReversed&&!debtPaymentLocked?'<button class="text-button" data-v2-edit="'+esc(m.id)+'">Editar</button>':'')+(!alreadyReversed?'<button class="text-button" data-v2-cancel="'+esc(m.id)+'">Anular</button>':'')+(m.tipo!=='reversion'&&!alreadyReversed&&!debtPaymentLocked?'<button class="text-button" data-v2-reverse="'+esc(m.id)+'">Revertir</button>':'')+'</div>';
-      const destinationCurrency=m.tipo==='cambio_divisa'?(data.cuentas.find(a=>a.id===m.cuenta_destino_id)?.moneda||''):'';
-      const exchangeRate=m.tipo==='cambio_divisa'&&m.importe_entregado_minor>(m.comision_minor||0)?' · Tasa 1 '+m.moneda+' = '+(m.importe_recibido_minor/(m.importe_entregado_minor-(m.comision_minor||0))).toFixed(4)+' '+destinationCurrency:'';
-      const amountLabel=m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,destinationCurrency):money(m.importe_minor,m.moneda);
-      const signedTypes={ingreso:1,retirada:1,recuperacion_adelanto:1,gasto:-1,pago_deuda:-1,aportacion:-1,adelanto:-1};
-      let sign=signedTypes[m.tipo]||0;
-      if(m.tipo==='reversion'){const original=data.movimientos.find(x=>x.id===m.reversa_de);sign=-(signedTypes[original?.tipo]||0);}
-      const signedLabel=sign===0||m.tipo==='cambio_divisa'||m.tipo==='transferencia'?'':(sign>0?'+':'−');
-      const amountClass=sign>0?'positive':sign<0?'negative':'';
-      return '<div class="movement" data-v2-detail="'+esc(m.id)+'"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+exchangeRate+'</small>'+actions+'</div><div class="amount '+amountClass+'">'+signedLabel+amountLabel+'</div></div>';
-    }).join('') : '<div class="empty">'+(movements.length?'No hay movimientos que coincidan con los filtros.':'Todavía no hay movimientos v2.0.')+'</div>';
+    const totals={};
+    visibleMovements.filter(m=>m.estado!=='anulado').forEach(m=>{
+      const c=m.moneda||'CUP';totals[c]??={income:0,expense:0,debt:0};
+      if(m.tipo==='ingreso')totals[c].income+=m.importe_minor||0;
+      if(m.tipo==='gasto')totals[c].expense+=m.importe_minor||0;
+      if(m.tipo==='pago_deuda')totals[c].debt+=m.importe_minor||0;
+    });
+    const totalHtml=['CUP','EUR','USD'].map(c=>{const t=totals[c]||{income:0,expense:0,debt:0};return '<div class="movement-total-currency"><strong>'+c+'</strong><span>Ingresos '+money(t.income,c)+'</span><span>Gasto '+money(t.expense,c)+'</span><span>Deuda '+money(t.debt,c)+'</span></div>';}).join('');
+    const grouped={};visibleMovements.forEach(m=>(grouped[m.fecha]??=[]).push(m));
+    const dayHtml=Object.entries(grouped).map(([date,items])=>{
+      const dayExpense=items.filter(m=>m.estado!=='anulado'&&m.tipo==='gasto'&&m.moneda==='CUP').reduce((n,m)=>n+(m.importe_minor||0),0);
+      const rows=items.map(m=>{
+        const effect=esc(m.estado==='anulado'?'Anulado':typeNames[m.tipo]||m.tipo);
+        const target=m.cuenta_id?accountName(m.cuenta_id):m.asignacion_id?allocationName(m.asignacion_id):m.cuenta_origen_id?accountName(m.cuenta_origen_id)+' → '+accountName(m.cuenta_destino_id):'';
+        const alreadyReversed=data.movimientos.some(x=>x.tipo==='reversion'&&x.estado!=='anulado'&&x.reversa_de===m.id);
+        const debtPaymentLocked=m.tipo==='pago_deuda'&&Boolean(m.cuota_proxima_fecha_previa);
+        const actions=m.estado==='anulado'?'':'<div class="v2-actions">'+(!alreadyReversed&&!debtPaymentLocked?'<button class="text-button" data-v2-edit="'+esc(m.id)+'">Editar</button>':'')+(!alreadyReversed?'<button class="text-button" data-v2-cancel="'+esc(m.id)+'">Anular</button>':'')+(m.tipo!=='reversion'&&!alreadyReversed&&!debtPaymentLocked?'<button class="text-button" data-v2-reverse="'+esc(m.id)+'">Revertir</button>':'')+'</div>';
+        const destinationCurrency=m.tipo==='cambio_divisa'?(data.cuentas.find(a=>a.id===m.cuenta_destino_id)?.moneda||''):'';
+        const exchangeRate=m.tipo==='cambio_divisa'&&m.importe_entregado_minor>(m.comision_minor||0)?' · Tasa 1 '+m.moneda+' = '+(m.importe_recibido_minor/(m.importe_entregado_minor-(m.comision_minor||0))).toFixed(4)+' '+destinationCurrency:'';
+        const amountLabel=m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,destinationCurrency):money(m.importe_minor,m.moneda);
+        const signedTypes={ingreso:1,retirada:1,recuperacion_adelanto:1,gasto:-1,pago_deuda:-1,aportacion:-1,adelanto:-1};
+        let sign=signedTypes[m.tipo]||0;if(m.tipo==='reversion'){const original=data.movimientos.find(x=>x.id===m.reversa_de);sign=-(signedTypes[original?.tipo]||0);}
+        const signedLabel=sign===0||m.tipo==='cambio_divisa'||m.tipo==='transferencia'?'':(sign>0?'+':'−');
+        const amountClass=sign>0?'positive':sign<0?'negative':'';
+        return '<div class="movement" data-v2-detail="'+esc(m.id)+'"><div class="movement-main"><strong>'+esc(m.descripcion)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+exchangeRate+'</small>'+actions+'</div><div class="amount '+amountClass+'">'+signedLabel+amountLabel+'</div></div>';
+      }).join('');
+      return '<section class="movement-day"><div class="movement-day-heading"><strong>'+formatDate(date)+'</strong><span>Gastos CUP: '+money(dayExpense,'CUP')+'</span></div>'+rows+'</section>';
+    }).join('');
+    $('v2MovementList').innerHTML='<div class="movement-period-totals"><h3>Totales del ámbito filtrado</h3><div class="movement-period-total-grid">'+totalHtml+'</div></div>'+(dayHtml||'<div class="empty">'+(movements.length?'No hay movimientos que coincidan con el ámbito y los filtros.':'Aún no hay movimientos. Registra tu primer gasto o ingreso.')+'</div>');
+
   }
   let receivableFilter = 'pendientes';
   function renderReceivables() {
@@ -223,8 +249,11 @@
       const selected=items.find(([value])=>value===movementFilters[key]);
       return '<button type="button" class="movement-filter-chip" data-clear-movement-filter="'+key+'" aria-label="Quitar filtro '+esc(label)+'">'+esc(label)+': '+esc(selected?.[1]||'Seleccionado')+' <span aria-hidden="true">×</span></button>';
     }).join('');
-    host.innerHTML='<div class="movement-filter-toolbar"><div class="movement-filter-search"><input type="search" data-movement-filter="search" value="'+esc(movementFilters.search)+'" placeholder="Buscar movimientos..." aria-label="Buscar movimientos"></div><button type="button" class="button button-outline movement-filter-open" data-open-movement-filters><span aria-hidden="true">☷</span> Filtros'+(active.length?' ('+active.length+')':'')+'</button></div>'+
+    host.innerHTML='<div class="movement-scope-row"><label>Ámbito<select data-movement-scope><option value="actual">Período actual</option><option value="mes">Mes natural</option><option value="rango">Rango de fechas</option></select></label>'+(movementScope==='rango'?'<label>Desde<input type="date" data-movement-range-start value="'+esc(movementRangeStart)+'"></label><label>Hasta<input type="date" data-movement-range-end value="'+esc(movementRangeEnd)+'"></label>':'')+'</div><div class="movement-filter-toolbar"><div class="movement-filter-search"><input type="search" data-movement-filter="search" value="'+esc(movementFilters.search)+'" placeholder="Buscar por descripción, categoría o persona..." aria-label="Buscar movimientos"></div><button type="button" class="button button-outline movement-filter-open" data-open-movement-filters><span aria-hidden="true">☷</span> Filtros'+(active.length?' ('+active.length+')':'')+'</button></div>'+
       (active.length?'<div class="movement-filter-active">'+chips+'<button type="button" class="movement-filter-clear" data-clear-all-movement-filters>Limpiar todo</button></div>':'');
+    const scopeSelect=host.querySelector('[data-movement-scope]');if(scopeSelect){scopeSelect.value=movementScope;scopeSelect.onchange=()=>{movementScope=scopeSelect.value;render();};}
+    host.querySelector('[data-movement-range-start]')?.addEventListener('change',event=>{movementRangeStart=event.target.value;render();});
+    host.querySelector('[data-movement-range-end]')?.addEventListener('change',event=>{movementRangeEnd=event.target.value;render();});
     const dialog=$('v2MovementFilterDialog');
     if(dialog){
       const body=$('v2MovementFilterDialogBody');
