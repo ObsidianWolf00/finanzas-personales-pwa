@@ -9,3 +9,10 @@ test('el fondo de emergencia muestra hitos de uno, tres y seis meses',()=>{
  assert.match(ui,/6 meses/);
  assert.match(ui,/Siguiente hito/);
 });
+
+test('la tarjeta del fondo permite definir o editar el gasto esencial mensual',()=>{
+ assert.match(ui,/data-open-essential-settings/);
+ assert.match(ui,/Definir gasto esencial/);
+ assert.match(ui,/Editar gasto esencial/);
+ assert.match(ui,/root\.goto\?\.\('configuracion'\)/);
+});
