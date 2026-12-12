@@ -4,6 +4,7 @@ const $=id=>document.getElementById(id);
 const E=()=>root.FinanzasStageEEngine;
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const money=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' '+c;
+const uuid=()=>root.crypto?.randomUUID?.()||'v2-'+Date.now()+'-'+Math.random().toString(36).slice(2);
 const whole=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{maximumFractionDigits:0}).format(Math.floor((n||0)/100))+' '+c;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const defaultOperationalAccount=(currency='CUP')=>data?.cuentas?.find(a=>a.estado==='activa'&&a.operativa&&a.moneda===currency)?.id||null;
@@ -205,7 +206,7 @@ function renderDistribution(el,tabs){
 function labelFor(dest){return ({fondo_emergencia:'Fondo de emergencia',ahorro_largo_plazo:'Ahorro a largo plazo',ahorro_libre:'Ahorro libre',objetivo:'Objetivo',financiacion_objetivo_divisa:'Apartar CUP para objetivo en divisas',financiacion_deuda_divisa:'Apartar CUP para deuda en divisas',pago_deuda:'Pago de deuda',flexible:'Dinero flexible'})[dest]||dest}
 function persist(next){root.FinanzasStorageV2.saveState(next);data=root.FinanzasStorageV2.readCurrent();proposal=null;simulation=null;if(root.refreshStageB)root.refreshStageB();else refresh();root.refreshStageD?.();root.refreshStageDDebt?.();root.refreshStageGAlerts?.()}
 function recordDecision(decision,lines){
- const record={id:crypto.randomUUID(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision,lineas:lines,creado_en:new Date().toISOString()};
+ const record={id:uuid(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision,lineas:lines,creado_en:new Date().toISOString()};
  const next={...data,planes:[...(data.planes||[]),record]};persist(next);
 }
 function acceptProposal(){
@@ -232,34 +233,34 @@ function acceptProposal(){
     const goal=next.asignaciones.find(a=>a.id===line.objetivo_id&&a.tipo==='objetivo'&&['EUR','USD'].includes(a.moneda)&&a.estado==='activa');
     if(!goal)throw new Error('El objetivo en divisas ya no está activo. Actualiza la propuesta.');
     let funding=next.asignaciones.find(a=>a.tipo==='financiacion_objetivo_divisa'&&a.objetivo_divisa_id===goal.id&&a.moneda==='CUP'&&!['cancelada','archivada'].includes(a.estado));
-    if(!funding){const now=new Date().toISOString();funding={id:crypto.randomUUID(),nombre:'Compra de divisa · '+goal.nombre,moneda:'CUP',tipo:'financiacion_objetivo_divisa',objetivo_divisa_id:goal.id,estado:'activa',meta_minor:0,prioridad:goal.prioridad||'media',fecha_objetivo:goal.fecha_objetivo||null,creado_en:now,actualizado_en:now};next={...next,asignaciones:[...next.asignaciones,funding]};}
+    if(!funding){const now=new Date().toISOString();funding={id:uuid(),nombre:'Compra de divisa · '+goal.nombre,moneda:'CUP',tipo:'financiacion_objetivo_divisa',objetivo_divisa_id:goal.id,estado:'activa',meta_minor:0,prioridad:goal.prioridad||'media',fecha_objetivo:goal.fecha_objetivo||null,creado_en:now,actualizado_en:now};next={...next,asignaciones:[...next.asignaciones,funding]};}
     allocationId=funding.id;line.asignacion_id=allocationId;
    }else if(line.destino==='financiacion_deuda_divisa'){
     const debt=next.deudas.find(d=>d.id===line.deuda_id&&['EUR','USD'].includes(d.moneda)&&!['cancelada','saldada'].includes(d.estado));
     if(!debt)throw new Error('La deuda en divisas ya no está pendiente. Actualiza la propuesta.');
     let funding=next.asignaciones.find(a=>a.tipo==='financiacion_deuda_divisa'&&a.deuda_divisa_id===debt.id&&a.moneda==='CUP'&&!['cancelada','archivada'].includes(a.estado));
-    if(!funding){const now=new Date().toISOString();funding={id:crypto.randomUUID(),nombre:'Compra de divisa · Deuda '+debt.acreedor,moneda:'CUP',tipo:'financiacion_deuda_divisa',deuda_divisa_id:debt.id,estado:'activa',meta_minor:0,prioridad:debt.prioridad||'media',fecha_objetivo:debt.fecha_limite||debt.cuota_proxima_fecha||null,creado_en:now,actualizado_en:now};next={...next,asignaciones:[...next.asignaciones,funding]};}
+    if(!funding){const now=new Date().toISOString();funding={id:uuid(),nombre:'Compra de divisa · Deuda '+debt.acreedor,moneda:'CUP',tipo:'financiacion_deuda_divisa',deuda_divisa_id:debt.id,estado:'activa',meta_minor:0,prioridad:debt.prioridad||'media',fecha_objetivo:debt.fecha_limite||debt.cuota_proxima_fecha||null,creado_en:now,actualizado_en:now};next={...next,asignaciones:[...next.asignaciones,funding]};}
     allocationId=funding.id;line.asignacion_id=allocationId;
    }
    const allocation=next.asignaciones.find(a=>a.id===allocationId);
    if(!allocation)throw new Error('No se encontró la reserva u objetivo '+line.nombre+'.');
-   const movement={id:crypto.randomUUID(),tipo:'aportacion',fecha:today(),importe_minor:line.importe_minor,moneda:allocation.moneda,descripcion:line.destino==='financiacion_objetivo_divisa'?'Apartado CUP para comprar '+(line.moneda_objetivo||'divisa')+': '+line.nombre:'Aportación desde plan de reparto: '+(line.nombre||labelFor(line.destino)),asignacion_id:allocationId,estado:'vigente'};
+   const movement={id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:line.importe_minor,moneda:allocation.moneda,descripcion:line.destino==='financiacion_objetivo_divisa'?'Apartado CUP para comprar '+(line.moneda_objetivo||'divisa')+': '+line.nombre:'Aportación desde plan de reparto: '+(line.nombre||labelFor(line.destino)),asignacion_id:allocationId,estado:'vigente'};
    next=root.FinanzasEngineV2.appendMovement(next,movement);movementIds.push(movement.id);
   }
-  const record={id:crypto.randomUUID(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision:'aceptado',lineas:selected,movimientos_aportacion:movementIds,pagos_deuda_minor:{},creado_en:new Date().toISOString()};
+  const record={id:uuid(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision:'aceptado',lineas:selected,movimientos_aportacion:movementIds,pagos_deuda_minor:{},creado_en:new Date().toISOString()};
   next={...next,planes:[...(next.planes||[]),record]};persist(next);
  }catch(error){root.alert(error.message)}
 }
 function paySuggestedDebt(id,amount,planId){
  const debt=data.deudas.find(x=>x.id===id);if(!debt)return;
- const accounts=data.cuentas.filter(a=>a.estado==='activa'&&a.moneda==='CUP');
+ const accounts=data.cuentas.filter(a=>a.estado==='activa'&&a.operativa&&a.moneda==='CUP');
  if(!accounts.length){root.alert('No hay una cuenta CUP activa.');return}
  const value=root.prompt('Importe a pagar a '+debt.acreedor+' (máximo sugerido '+money(amount)+'):',String(Math.floor(amount/100)));
  if(value===null)return;const minor=Math.round(Number(value)*100);if(!Number.isSafeInteger(minor)||minor<=0||minor>amount){root.alert('Importe no válido.');return}
  const accountChoice=root.prompt('Cuenta de pago:\n'+accounts.map((a,i)=>(i+1)+'. '+a.nombre).join('\n')+'\nEscribe el número:','1');
  if(accountChoice===null)return;const account=accounts[Number(accountChoice)-1];if(!account){root.alert('Cuenta no válida.');return}
  try{
-  const details={id:crypto.randomUUID(),fecha:today(),hoy:today(),importe_minor:minor,cuenta_id:account.id,descripcion:'Pago a '+debt.acreedor};
+  const details={id:uuid(),fecha:today(),hoy:today(),importe_minor:minor,cuenta_id:account.id,descripcion:'Pago a '+debt.acreedor};
   let next=root.FinanzasStageDDebtEngine.registerPayment(data,id,details);
   if(next.requires_installment_confirmation){details.cuenta_como_cuota=root.confirm('El pago es inferior a la cuota. ¿Quieres que cuente como cuota pagada y avance la próxima fecha?');next=root.FinanzasStageDDebtEngine.registerPayment(data,id,details)}
   if(!root.confirm('Registrar el pago de '+money(minor)+' desde '+account.nombre+'?'))return;
