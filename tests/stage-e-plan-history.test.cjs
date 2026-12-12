@@ -51,3 +51,12 @@ test('el formulario de objetivos no exige financiación manual y delega la propu
   assert.match(index,/el planificador propondrá una partida en CUP para comprar divisas/i);
   const stageB=fs.readFileSync(path.join(root,'stage-b-ui.js'),'utf8');assert.doesNotMatch(stageB,/goalFundingAmount|financiacion_mensual_cup_minor/);
 });
+
+test('las acciones del plan usan UUID compatible con WebView sin crypto.randomUUID',()=>{
+  assert.match(source,/const uuid=\(\)=>root\.crypto\?\.randomUUID\?\.\|\|/);
+  assert.doesNotMatch(source,/crypto\.randomUUID\(\)/);
+  assert.match(source,/id:uuid\(\)/);
+});
+test('los pagos sugeridos de deudas solo pueden salir de cuentas CUP operativas',()=>{
+  assert.match(source,/data\.cuentas\.filter\(a=>a\.estado==='activa'&&a\.operativa&&a\.moneda==='CUP'\)/);
+});
