@@ -35,3 +35,17 @@ test('Dinero muestra saldos operativos y reservados de EUR y USD por separado',(
   assert.match(source,/\['Dinero operativo EUR'/);
   assert.match(source,/\['Dinero operativo USD'/);
 });
+
+test('la pestaña Reservas resume dinero operativo y reservado en CUP, EUR y USD',()=>{
+  assert.match(source,/\['Reservado en CUP',money\(b\.reservado_por_moneda\.CUP,'CUP'\)\]/);
+  assert.match(source,/\['Dinero operativo CUP',money\(b\.dinero_operativo_CUP,'CUP'\)\]/);
+  assert.match(source,/\['Reservado en EUR',money\(b\.reservado_por_moneda\.EUR,'EUR'\)\]/);
+  assert.match(source,/\['Dinero operativo EUR',money\(b\.dinero_operativo_por_moneda\.EUR,'EUR'\)\]/);
+  assert.match(source,/\['Reservado en USD',money\(b\.reservado_por_moneda\.USD,'USD'\)\]/);
+  assert.match(source,/\['Dinero operativo USD',money\(b\.dinero_operativo_por_moneda\.USD,'USD'\)\]/);
+});
+
+test('la confirmación de saldos migrados solo usa dinero operativo de la moneda propia',()=>{
+  assert.match(source,/const available=Math\.max\(0,balances\.dinero_operativo_por_moneda\?\.\[allocation\.moneda\]\?\?\(allocation\.moneda==='CUP'\?balances\.dinero_operativo_CUP:0\)\)/);
+  assert.doesNotMatch(source,/allocation\.moneda==='CUP'\?balances\.dinero_operativo_CUP:balances\.por_cuenta_y_moneda/);
+});
