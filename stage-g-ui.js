@@ -67,7 +67,8 @@ function render(){
   if(activeDismissed.length!==storedDismissed.length)root.FinanzasStorageV2.saveState({...state,metadatos:{...(state.metadatos||{}),alertas_descartadas:activeDismissed}});
   const activeAlerts=alerts.filter(a=>a.nivel!=='informativa'||!activeDismissed.includes(alertKey(a)));
   alerts.length=0;alerts.push(...activeAlerts);
-  root.updateAlertBadge?.(alerts.length);
+  const badgeCount=alerts.filter(a=>a.nivel==='critica'||a.nivel==='advertencia').length;
+  root.updateAlertBadge?.(badgeCount);
   const counts={critica:0,advertencia:0,informativa:0};
   alerts.forEach(a=>{if(counts[a.nivel]!==undefined)counts[a.nivel]++});
   const visible=alerts.filter(a=>filter==='todas'||a.nivel===filter);
