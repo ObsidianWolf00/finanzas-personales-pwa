@@ -258,3 +258,17 @@ test('usa el ingreso conservador manual cuando todavía no hay cobros habituales
  assert.equal(c.margen_minor,10000);
  assert.equal(c.capacidad_mensual_minor,140000);
 });
+
+test('las reservas descubiertas en EUR y USD generan alerta sin mezclar monedas',()=>{
+ let s=fixture({cash:100000});
+ s.cuentas.push({id:'eur-operational',nombre:'EUR operativo',moneda:'EUR',tipo:'efectivo',operativa:true,saldo_inicial_minor:10000,fecha_saldo_inicial:'2026-12-01',estado:'activa'});
+ s.asignaciones.push({id:'eur-goal',nombre:'Meta EUR',moneda:'EUR',tipo:'objetivo',estado:'activa',meta_minor:20000,prioridad:'media'});
+ s=finance.appendMovement(s,{id:'eur-overfunded',tipo:'aportacion',fecha:'2026-12-01',importe_minor:15000,moneda:'EUR',descripcion:'Aportación EUR',estado:'vigente',asignacion_id:'eur-goal'});
+ const p=planner.calculatePlan(s,'2026-12-01');
+ assert.equal(p.balances.dinero_operativo_por_moneda.EUR,-5000);
+ const alert=p.alertas.find(x=>x.codigo==='reservas_descubiertas');
+ assert.ok(alert);
+ assert.deepEqual(alert.monedas,['EUR']);
+ assert.match(alert.mensaje,/EUR/);
+ assert.equal(p.dinero_operativo_minor,100000);
+});
