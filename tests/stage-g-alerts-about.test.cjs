@@ -69,3 +69,8 @@ test('la alerta de modo prudente ofrece registrar cobro y abre el calendario',()
  assert.match(alerts,/modo_prudente:'Registrar cobro'/);
  assert.match(alerts,/case 'modo_prudente':[\s\S]*root\.goto\?\.\('calendario'\)/);
 });
+
+test('la insignia de alertas solo cuenta críticas y advertencias',()=>{
+ assert.match(alerts,/const badgeCount=alerts\.filter\(a=>a\.nivel==='critica'\|\|a\.nivel==='advertencia'\)\.length/);
+ assert.match(alerts,/updateAlertBadge\?\.\(badgeCount\)/);
+});
