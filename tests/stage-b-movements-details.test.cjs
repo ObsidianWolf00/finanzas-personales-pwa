@@ -46,3 +46,9 @@ test('el historial de cambios muestra fecha, campo y valores anteriores y nuevos
  assert.match(source,/valor_nuevo/);
  assert.match(source,/Importe por recuperar/);
 });
+
+test('un movimiento anulado muestra fecha y motivo de anulación',()=>{
+ assert.match(source,/Fecha de anulación/);
+ assert.match(source,/m\.anulado_en/);
+ assert.match(source,/Motivo de anulación/);
+});
