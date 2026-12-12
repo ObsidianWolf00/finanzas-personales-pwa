@@ -283,3 +283,10 @@ button:focus-visible {
 :root[data-theme="oscuro"] .movement-period-totals,:root[data-theme="oscuro"] .movement-scope-row select,:root[data-theme="oscuro"] .movement-scope-row input{background:#1b2738;color:#e6edf7}
 :root[data-theme="oscuro"] .movement-total-currency{background:#243247}
 @media(max-width:340px){.movement-period-total-grid{grid-template-columns:1fr}.movement-day-heading{align-items:flex-start;flex-direction:column}}
+
+.report-table-scroll{width:100%;overflow-x:auto;margin:8px 0}
+.report-recurring-table{width:100%;border-collapse:collapse;font-size:11px}
+.report-recurring-table th,.report-recurring-table td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.report-recurring-table th:first-child,.report-recurring-table td:first-child{text-align:left;white-space:normal;min-width:110px}
+.report-recurring-table td small{display:block;color:var(--muted);margin-top:3px}
+.report-recurring-table th{color:var(--muted);font-size:10px}
