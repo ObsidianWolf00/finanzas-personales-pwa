@@ -937,7 +937,7 @@
   let registerDialog=null;
   const registerActions=[
     ['gasto','Gasto','Registrar un pago o consumo'],
-    ['ingreso','Ingreso','Registrar dinero realmente recibido'],
+    ['ingreso','Ingreso','Registrar otro ingreso realmente recibido'],
     ['transferencia','Transferencia','Mover dinero entre tus cuentas'],
     ['aportacion','Aportación','Añadir dinero a una reserva u objetivo'],
     ['retirada','Retirada','Liberar dinero de una reserva'],
