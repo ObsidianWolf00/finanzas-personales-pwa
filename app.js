@@ -174,4 +174,12 @@ window.goto=goto;window.openMovement=openMovement;
 window.refreshLegacyView=function(){try{state=loadState();render();if(window.refreshStageB)window.refreshStageB()}catch(error){console.error('No se pudo actualizar la vista heredada:',error)}};
 async function boot(){const nativeCleanup=window.__FINANZAS_NATIVE_CACHE_CLEANUP__;if(nativeCleanup&&!(await nativeCleanup))return;await loadSeed();try{state=loadState()}catch(error){console.error('No se pudo iniciar la aplicación sin poner en riesgo los datos:',error);alert('No se pudieron cargar tus datos. No se ha restablecido ni borrado nada. Realiza una copia si tienes otra disponible y solicita ayuda antes de continuar.\\n\\nDetalle: '+(error.message||'Error de almacenamiento'));return}bind();navigationReady=true;history.replaceState({appView:'inicio'},'','#inicio');window.addEventListener('popstate',event=>{const target=event.state?.appView||location.hash.slice(1)||'inicio';goto(target,{fromPop:true});});render();renderSnapshots();if(window.initStageB)window.initStageB();if(window.initStageC)window.initStageC();if(window.initStageD)window.initStageD();if(window.initStageDDebt)window.initStageDDebt();if(window.initStageE)window.initStageE();if(window.initStageFReports)window.initStageFReports();if(window.initStageGAlerts)window.initStageGAlerts();if(window.initStageGCategories)window.initStageGCategories();if(window.initStageGSettings)window.initStageGSettings();}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').classList.remove('hidden')});$('installBtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('installBtn').classList.add('hidden')};
+function syncDialogNavigation(){
+ document.body.classList.toggle('dialog-open',Boolean(document.querySelector('dialog[open]')));
+}
+if(typeof MutationObserver!=='undefined'&&document.body){
+ const dialogObserver=new MutationObserver(syncDialogNavigation);
+ dialogObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+ syncDialogNavigation();
+}
 boot();
