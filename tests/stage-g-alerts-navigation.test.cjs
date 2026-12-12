@@ -12,5 +12,5 @@ test('la versión se muestra en Acerca de y no se duplica en Copias de seguridad
  const about=index.match(/<section id="view-acerca"[\s\S]*?<\/section>/)?.[0]||'';
  assert.doesNotMatch(backup,/app-version|Versión instalada|v0\.2\.0-alpha/);
  assert.match(about,/Versión instalada/);
- assert.match(about,/v0\.2\.0-alpha\.80/);
+ assert.match(about,/v0\.2\.0-alpha\.81/);
 });
