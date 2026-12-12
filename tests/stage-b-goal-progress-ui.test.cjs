@@ -9,3 +9,9 @@ test('las tarjetas de objetivos muestran prioridad, progreso restante y días ha
  assert.match(ui,/targetDays>=0\?targetDays\+' días restantes'/);
  assert.match(ui,/vencida hace '\+Math\.abs\(targetDays\)/);
 });
+
+test('las tarjetas de objetivos usan un anillo de progreso accesible',()=>{
+ assert.match(ui,/goal-progress-ring/);
+ assert.match(ui,/aria-label="Progreso del objetivo:/);
+ assert.match(ui,/--goal-progress:/);
+});
