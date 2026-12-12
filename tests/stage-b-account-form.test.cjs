@@ -55,3 +55,9 @@ test('la alerta de reservas descubiertas contempla CUP, EUR y USD',()=>{
   assert.match(source,/b\.dinero_operativo_por_moneda\?\.\[currency\]/);
   assert.match(source,/uncoveredCurrencies\.join\(', '\)/);
 });
+
+test('los selectores de cuenta distinguen operativa y reserva y los pagos desde reserva piden confirmación',()=>{
+  assert.match(source,/a\.nombre\+' \('\+a\.moneda\+' · '\+\(a\.operativa\?'Operativa':'Reserva'\)\+'\)'/);
+  assert.match(source,/if\(!paymentAccount\.operativa&&!confirm\(/);
+  assert.match(source,/el pago reducirá el dinero reservado en/);
+});
