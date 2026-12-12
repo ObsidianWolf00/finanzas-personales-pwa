@@ -18,7 +18,7 @@ test('Plan no duplica los ajustes de pesos ni los datos manuales del planificado
 });
 test('Configuración permite restablecer valores iniciales sin modificar datos financieros',()=>{
  assert.match(settings,/gResetSettings/);
- assert.match(settings,/<h3>Apariencia<\\/h3>/);
+ assert.match(settings,/<h3>Apariencia<\/h3>/);
  assert.match(settings,/name="theme"/);
  assert.match(settings,/tema:f\.theme\.value/);
  assert.match(settings,/No se modificarán cuentas, movimientos, deudas ni reservas/);
