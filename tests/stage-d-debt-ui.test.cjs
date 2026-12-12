@@ -51,3 +51,13 @@ test('las deudas extranjeras muestran la reserva CUP vinculada sin presentarla c
  assert.match(ui,/Reservado en CUP para comprar/);
  assert.match(ui,/No representa un pago realizado/);
 });
+
+test('las operaciones de deuda generan identificadores compatibles con Android WebView',()=>{
+ assert.match(ui,/const uuid=\(\)=>window\.crypto\?\.randomUUID\?\.\(\)\|\|/);
+ assert.doesNotMatch(ui,/crypto\.randomUUID\(\)/);
+});
+test('los pagos manuales de deuda solo usan cuentas activas operativas de la misma moneda',()=>{
+ assert.match(ui,/data\.cuentas\.filter\(a=>a\.estado==='activa'&&a\.operativa&&a\.moneda===d\.moneda\)/);
+ assert.match(ui,/No tienes una cuenta operativa activa en/);
+ assert.match(ui,/accounts\.length\?'':'disabled'/);
+});
