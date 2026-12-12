@@ -48,14 +48,14 @@ test('alpha83 incrementa versionCode Android respecto a alpha82', () => {
   assert.match(alerts, /capacidad_mensual_negativa:'Revisar recurrentes'/);
 });
 test('las alertas informativas se pueden descartar con gesto y botón',()=>{
- assert.match(source,/touchstart/);
- assert.match(source,/touchend/);
- assert.match(source,/startX-endX>75/);
- assert.match(source,/data-alert-dismiss-index/);
- assert.match(source,/dismissInformational/);
+ assert.match(alerts,/touchstart/);
+ assert.match(alerts,/touchend/);
+ assert.match(alerts,/startX-endX>75/);
+ assert.match(alerts,/data-alert-dismiss-index/);
+ assert.match(alerts,/dismissInformational/);
 });
 test('el descarte se conserva y se elimina cuando la alerta deja de existir',()=>{
- assert.match(source,/alertas_descartadas/);
- assert.match(source,/currentInfoKeys\.has\(key\)/);
- assert.match(source,/activeDismissed/);
+ assert.match(alerts,/alertas_descartadas/);
+ assert.match(alerts,/currentInfoKeys\.has\(key\)/);
+ assert.match(alerts,/activeDismissed/);
 });
