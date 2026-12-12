@@ -108,17 +108,17 @@ test('la versión visible coincide con la versión del paquete y la caché se in
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(index.includes('v' + pkg.version));
-  assert.match(sw, /finanzas-pwa-v72/);
+  assert.match(sw, /finanzas-pwa-v73/);
 });
 
 test('alpha80 sincroniza nombre, caché y versionCode Android', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'android-apk.yml'), 'utf8');
-  assert.equal(pkg.version, '0.2.0-alpha.80');
-  assert.match(sw, /finanzas-pwa-v72/);
-  assert.match(workflow, /previous_version_code = 87/);
-  assert.match(workflow, /version_code = 88/);
+  assert.equal(pkg.version, '0.2.0-alpha.81');
+  assert.match(sw, /finanzas-pwa-v73/);
+  assert.match(workflow, /previous_version_code = 88/);
+  assert.match(workflow, /version_code = 89/);
 });
 
 test('la barra de progreso alcanza el 100 % en el octavo paso', () => {
