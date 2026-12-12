@@ -5,6 +5,7 @@ const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const labels={critica:'Crítica',advertencia:'Advertencia',informativa:'Información'};
 const order={critica:0,advertencia:1,informativa:2};
 let filter='todas';
+function actionLabel(alert){return ({deficit:'Ver qué recortar',reservas_descubiertas:'Retirar de una reserva',periodo_no_configurado:'Configurar cobro',deuda_vencida:'Pagar deuda',recurrente_vencido:'Confirmar pago',deuda_proxima:'Ver deuda',obligacion_otra_moneda:'Ver obligación',capacidad_mensual_negativa:'Revisar recurrentes',copia_desactualizada:'Hacer copia',fondo_bajo:'Ver fondo',plan_reparto_disponible:'Ver plan de reparto',datos_insuficientes:'Completar datos',gasto_esencial_sin_definir:'Definir gasto esencial',modo_prudente:'Ver presupuesto prudente'})[alert.codigo]||'Ver sección relacionada'};
 function destination(alert){
  const code=alert.codigo||'';
  switch(code){
@@ -14,7 +15,7 @@ function destination(alert){
   case 'recurrente_vencido':
    root.goto?.('recurrentes');break;
   case 'reservas_descubiertas':
-   root.goto?.('cuentas');root.showMoneyTab?.('cuentas');break;
+   root.goto?.('cuentas');root.showMoneyTab?.('reservas');break;
   case 'fondo_bajo':
    root.goto?.('cuentas');root.showMoneyTab?.('reservas');break;
   case 'obligacion_otra_moneda':
@@ -60,6 +61,7 @@ function render(){
  }catch(error){root.updateAlertBadge?.(0);console.error('No se pudo actualizar el centro de alertas:',error);host.innerHTML='<div class="note-card"><strong>No se pudieron calcular las alertas</strong><p>'+escapeHtml(error.message)+'</p></div>';}
 }
 root.openAlertDestination=destination;
+root.alertActionLabel=actionLabel;
 root.initStageGAlerts=render;
 root.refreshStageGAlerts=render;
 })(window);
