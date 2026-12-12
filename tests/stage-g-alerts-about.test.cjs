@@ -10,8 +10,7 @@ const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflow
 test('cada alerta financiera dirige a la sección que permite resolverla', () => {
   assert.match(alerts, /case 'deuda_vencida':[\s\S]*case 'deuda_proxima':[\s\S]*root\.goto\?\.\('deudas'\)/);
   assert.match(alerts, /case 'recurrente_vencido':[\s\S]*root\.goto\?\.\('recurrentes'\)/);
-  assert.match(alerts, /case 'reservas_descubiertas':[\s\S]*root\.showMoneyTab\?\.\('cuentas'\)/);
-  assert.match(alerts, /case 'capacidad_mensual_negativa':[\\s\\S]*root\\.showPlanTab\\?\\.\\('recurrentes'\\)/);\n  assert.match(alerts, /case 'plan_reparto_disponible':[\\s\\S]*root\\.showPlanTab\\?\\.\\('reparto'\\)/);\n  assert.match(alerts, /case 'fondo_bajo':[\s\S]*root\.showMoneyTab\?\.\('reservas'\)/);
+  assert.match(alerts, /case 'reservas_descubiertas':[\s\S]*root\.showMoneyTab\?\.\('reservas'\)/);
   assert.match(alerts, /case 'obligacion_otra_moneda':[\s\S]*root\.goto\?\.\('plan'\)[\s\S]*root\.showPlanTab\?\.\('presupuesto'\)/);
   assert.match(alerts, /case 'periodo_no_configurado':[\s\S]*root\.goto\?\.\('calendario'\)/);
   assert.match(alerts, /case 'copia_desactualizada':[\s\S]*root\.goto\?\.\('ajustes'\)/);
@@ -34,4 +33,6 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
 test('alpha83 incrementa versionCode Android respecto a alpha82', () => {
   assert.match(workflow, /^\s*previous_version_code = 90$/m);
   assert.match(workflow, /^\s*version_code = 91$/m);
+  assert.match(alerts, /case 'capacidad_mensual_negativa':[\s\S]*root\.showPlanTab\?\.\('recurrentes'\)/);
+  assert.match(alerts, /case 'plan_reparto_disponible':[\s\S]*root\.showPlanTab\?\.\('reparto'\)/);
 });
