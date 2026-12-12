@@ -181,7 +181,15 @@
     const pageCount=Math.max(1,Math.ceil(visibleMovements.length/movementPageSize));movementPage=Math.min(movementPage,pageCount-1);const pageMovements=visibleMovements.slice(movementPage*movementPageSize,(movementPage+1)*movementPageSize);
     const grouped={};pageMovements.forEach(m=>(grouped[m.fecha]??=[]).push(m));
     const dayHtml=Object.entries(grouped).map(([date,items])=>{
-      const dayExpense=items.filter(m=>m.estado!=='anulado'&&m.tipo==='gasto'&&m.moneda==='CUP').reduce((n,m)=>n+(m.importe_minor||0),0);
+      const dayNet=items.filter(m=>m.estado!=='anulado').reduce((total,m)=>{
+        if(m.tipo==='cambio_divisa'){
+          const from=data.cuentas.find(a=>a.id===m.cuenta_origen_id),to=data.cuentas.find(a=>a.id===m.cuenta_destino_id);
+          return total+(from?.moneda==='CUP'?-(m.importe_entregado_minor||m.importe_minor||0):0)+(to?.moneda==='CUP'?(m.importe_recibido_minor||0):0);
+        }
+        if(m.tipo==='ajuste_conciliacion')return total+(m.moneda==='CUP'?(m.diferencia_minor||0):0);
+        if(m.tipo==='reversion'){const original=data.movimientos.find(x=>x.id===m.reversa_de);return total-(original?movementNetCUP(original):0);}
+        return total+movementNetCUP(m);
+      },0);
       const rows=items.map(m=>{
         const effect=esc(typeNames[m.tipo]||m.tipo);
         const categoryName=m.categoria_id?(data.categorias.find(c=>c.id===m.categoria_id)?.nombre||'Categoría archivada'):'';
@@ -1060,6 +1068,14 @@
     });
   }
   window.showStageBMovementDetail=function(id){const m=data?.movimientos?.find(x=>x.id===id);if(m)openMovementDetail(m)};
+  function movementNetCUP(m){
+    if((m.moneda||'CUP')!=='CUP')return 0;
+    const amount=m.importe_minor||0;
+    if(m.tipo==='ingreso'||m.tipo==='recuperacion_adelanto')return amount;
+    if(m.tipo==='gasto'||m.tipo==='pago_deuda'||m.tipo==='adelanto')return -amount;
+    if(m.tipo==='ajuste_legacy')return (m.efecto_legacy||0)*amount;
+    return 0;
+  }
   function movementEffect(m){
     const account=m.cuenta_id?data.cuentas.find(a=>a.id===m.cuenta_id):null;
     const source=m.cuenta_origen_id?data.cuentas.find(a=>a.id===m.cuenta_origen_id):null;
