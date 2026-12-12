@@ -69,3 +69,10 @@ test('la ficha de deuda incluye progreso visual del importe pagado',()=>{
  assert.match(ui,/class="progress debt-progress"/);
  assert.match(ui,/ % pagado/);
 });
+
+test('las filas de deuda muestran fecha límite, cuota y tipo como chip',()=>{
+ assert.match(ui,/debt-type-chip/);
+ assert.match(ui,/Fecha límite:/);
+ assert.match(ui,/Cuota: /);
+ assert.match(ui,/Próxima: /);
+});
