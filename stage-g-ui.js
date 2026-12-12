@@ -59,6 +59,7 @@ function render(){
   host.querySelectorAll('[data-alert-index]').forEach(b=>b.onclick=()=>destination(alerts[Number(b.dataset.alertIndex)]));
  }catch(error){root.updateAlertBadge?.(0);console.error('No se pudo actualizar el centro de alertas:',error);host.innerHTML='<div class="note-card"><strong>No se pudieron calcular las alertas</strong><p>'+escapeHtml(error.message)+'</p></div>';}
 }
+root.openAlertDestination=destination;
 root.initStageGAlerts=render;
 root.refreshStageGAlerts=render;
 })(window);
