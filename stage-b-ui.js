@@ -56,20 +56,18 @@
     if ($('currentCardBalance')) $('currentCardBalance').textContent=money(b.cuentas['account-card']||0,'CUP');
     if ($('currentEurBalance')) $('currentEurBalance').textContent=money(b.cuentas['account-eur']||0,'EUR');
     if ($('currentUsdBalance')) $('currentUsdBalance').textContent=money(b.cuentas['account-usd']||0,'USD');
-    $('v2BalanceSummary').innerHTML = [
-      ['Dinero operativo CUP', money(b.dinero_operativo_CUP,'CUP')],
-      ['Reservado CUP', money(b.reservado_por_moneda.CUP,'CUP')],
-      ['Patrimonio neto CUP', money(b.patrimonio_neto.CUP,'CUP')],
-      ['Dinero operativo EUR', money(b.dinero_operativo_por_moneda.EUR,'EUR')],
-      ['Reservado EUR', money(b.reservado_por_moneda.EUR,'EUR')],
-      ['Patrimonio neto EUR', money(b.patrimonio_neto.EUR,'EUR')],
-      ['Dinero operativo USD', money(b.dinero_operativo_por_moneda.USD,'USD')],
-      ['Reservado USD', money(b.reservado_por_moneda.USD,'USD')],
-      ['Patrimonio neto USD', money(b.patrimonio_neto.USD,'USD')]
-    ].map(([label,value]) => '<article class="stat"><span>'+label+'</span><strong>'+value+'</strong></article>').join('');
-    $('v2AccountList').innerHTML = activeAccounts().map(a =>
-      '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · '+(a.operativa?'Operativa':'Reserva')+' · '+esc(a.tipo||'otra')+'</small><div class="v2-actions"><button type="button" class="text-button" data-account-detail="'+esc(a.id)+'">Ver detalle</button><button type="button" class="text-button" data-account-edit="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-account-archive="'+esc(a.id)+'" '+((b.cuentas[a.id]||0)!==0?'disabled':'')+'>Archivar</button></div></div><div class="amount">'+money(b.cuentas[a.id] || 0,a.moneda)+'</div></div>'
-    ).join('') || '<div class="empty">No hay cuentas activas.</div>';
+    $('v2BalanceSummary').innerHTML = ['CUP','EUR','USD'].map(currency=>{
+      const accounts=b.por_cuenta_y_moneda[currency]||0,receivable=b.por_cobrar[currency]||0,debt=b.deudas_pendientes[currency]||0;
+      return '<article class="stat net-worth-card"><span>Patrimonio neto · '+currency+'</span><strong>'+money(b.patrimonio_neto[currency],currency)+'</strong><small>Cuentas '+money(accounts,currency)+' + Por cobrar '+money(receivable,currency)+' − Deudas '+money(debt,currency)+'</small></article>';
+    }).join('');
+    $('v2AccountList').innerHTML = ['CUP','EUR','USD'].map(currency=>{
+      const accounts=activeAccounts().filter(a=>a.moneda===currency);
+      if(!accounts.length)return '';
+      return '<section class="account-currency-group"><h4>'+currency+'</h4><div class="list-card">'+accounts.map(a=>{
+        const last=a.ultima_conciliacion?.fecha?formatDate(a.ultima_conciliacion.fecha):'Nunca conciliada';
+        return '<div class="movement"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+a.moneda+' · '+(a.operativa?'Operativa':'Reserva')+' · '+esc(a.tipo||'otra')+' · Última conciliación: '+last+'</small><div class="v2-actions"><button type="button" class="text-button" data-account-detail="'+esc(a.id)+'">Ver detalle</button><button type="button" class="text-button" data-account-edit="'+esc(a.id)+'">Editar</button><button type="button" class="text-button" data-account-archive="'+esc(a.id)+'" '+((b.cuentas[a.id]||0)!==0?'disabled':'')+'>Archivar</button></div></div><div class="amount">'+money(b.cuentas[a.id] || 0,a.moneda)+'</div></div>';
+      }).join('')+'</div></section>';
+    }).join('') || '<div class="empty">No hay cuentas activas.</div>';
     const archived=archivedAccounts();
     $('v2ArchivedAccountPanel')?.classList.toggle('hidden',archived.length===0);
     if($('v2ArchivedAccountList')) $('v2ArchivedAccountList').innerHTML=archived.map(a=>
