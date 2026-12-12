@@ -94,7 +94,7 @@
       }
       return '<div class="movement allocation-item"><div class="movement-main"><strong>'+esc(a.nombre)+'</strong><small>'+esc(typeLabels[a.tipo]||a.tipo.replaceAll('_',' '))+' · '+a.moneda+goal+'</small>'+progress+emergencyProgress+'<div class="v2-actions"><button type="button" class="text-button" data-reserve-action="aportacion" data-allocation-id="'+esc(a.id)+'">Aportar</button><button type="button" class="text-button" data-reserve-action="retirada" data-allocation-id="'+esc(a.id)+'"'+(balance<=0?' disabled':'')+'>Retirar</button></div></div><div class="amount">'+money(balance,a.moneda)+'</div></div>';
     }).join('') || '<div class="empty">No hay fondos o ahorros configurados.</div>';
-    $('v2ReserveSummary').innerHTML=[['Reservado en CUP',money(b.reservado_por_moneda.CUP,'CUP')],['Dinero operativo',money(b.dinero_operativo_CUP,'CUP')]].map(([label,value])=>'<article class="stat"><span>'+label+'</span><strong>'+value+'</strong></article>').join('');
+    $('v2ReserveSummary').innerHTML=[['Reservado en CUP',money(b.reservado_por_moneda.CUP,'CUP')],['Dinero operativo CUP',money(b.dinero_operativo_CUP,'CUP')],['Reservado en EUR',money(b.reservado_por_moneda.EUR,'EUR')],['Dinero operativo EUR',money(b.dinero_operativo_por_moneda.EUR,'EUR')],['Reservado en USD',money(b.reservado_por_moneda.USD,'USD')],['Dinero operativo USD',money(b.dinero_operativo_por_moneda.USD,'USD')]].map(([label,value])=>'<article class="stat"><span>'+label+'</span><strong>'+value+'</strong></article>').join('');
     const foreignAccounts=activeAccounts().filter(a=>!a.operativa&&['EUR','USD'].includes(a.moneda));
     $('v2ForeignReserves').innerHTML=foreignAccounts.length?foreignAccounts.map(a=>{
       const goals=data.asignaciones.filter(x=>x.tipo==='objetivo'&&x.moneda===a.moneda&&!['cancelada','archivada'].includes(x.estado));
@@ -562,7 +562,7 @@
     if(!allocation||allocation.legacy_saved_confirmed||!(allocation.legacy_saved_pending_minor>0)) return;
     const amount=allocation.legacy_saved_pending_minor;
     const balances=window.FinanzasEngineV2.calculateBalances(data);
-    const available=allocation.moneda==='CUP'?balances.dinero_operativo_CUP:balances.por_cuenta_y_moneda[allocation.moneda]||0;
+    const available=Math.max(0,balances.dinero_operativo_por_moneda?.[allocation.moneda]??(allocation.moneda==='CUP'?balances.dinero_operativo_CUP:0));
     if(amount>available) {
       alert('No hay suficiente dinero disponible en '+allocation.moneda+' para respaldar este saldo pendiente. No se registró ninguna aportación. Si el dinero existe, concilia primero la cuenta correspondiente.');
       return;
