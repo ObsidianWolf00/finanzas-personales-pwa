@@ -31,10 +31,10 @@ function payHomeMarkup(){
  let working=0;for(let date=min;date<=max;date=engine.addDays(date,1)){if(engine.isWorkingDay(cfg,date))working++;}
  const label=window.modo==='prudente'?'Fecha máxima superada':'Ventana esperada';
  const detail=window.modo==='prudente'?'El cobro aún no está registrado. Se mantiene el modo prudente hasta que confirmes el ingreso recibido.':'El ingreso se incorpora al saldo únicamente cuando registres el cobro real.';
- return '<article class="e-card e-pay"><div class="section-head"><div><div class="eyebrow">COBRO</div><h3>Próximo ingreso principal</h3></div><button class="text-button" data-e-goto-pay>Calendario</button></div>'+
+ return '<article class="e-card e-pay"><div class="section-head"><div><div class="eyebrow">COBRO</div><h3>Próximo ingreso principal</h3></div><button class="text-button" data-e-goto-pay>'+(window.modo==='prudente'?'Registrar cobro':'Calendario')+'</button></div>'+
  '<div class="e-pay-window"><span>'+label+'</span><strong>'+min+' – '+max+'</strong><small>Día habitual: '+usual+'</small></div>'+
  '<div class="e-pay-calendar"><span>Calendario laboral asociado</span><strong>'+working+' días laborales previstos</strong><small>'+days.min+'–'+days.max+' del mes '+target+'</small></div>'+
- '<p class="muted">'+detail+'</p><button class="text-button" data-e-goto-pay>Ver cobro y calendario</button></article>';
+ '<p class="muted">'+detail+'</p><button class="text-button" data-e-goto-pay>'+(window.modo==='prudente'?'Registrar cobro principal':'Ver cobro y calendario')+'</button></article>';
 }
 function renderHome(){
  const el=$('stageEHome');if(!el||!plan)return;
