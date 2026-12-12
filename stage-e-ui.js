@@ -8,7 +8,7 @@ const uuid=()=>root.crypto?.randomUUID?.()||'v2-'+Date.now()+'-'+Math.random().t
 const whole=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{maximumFractionDigits:0}).format(Math.floor((n||0)/100))+' '+c;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const defaultOperationalAccount=(currency='CUP')=>data?.cuentas?.find(a=>a.estado==='activa'&&a.operativa&&a.moneda===currency)?.id||null;
-let data=null,plan=null,tab='presupuesto',proposal=null,simulation=null;
+let data=null,plan=null,tab='presupuesto',proposal=null,simulation=null,historyVisible=false;
 function current(){data=root.FinanzasStorageV2.readCurrent();return data}
 function refresh(){
  try{
@@ -109,8 +109,8 @@ function bindHomeLinks(el){
 }
 function renderPlan(){
  const el=$('stageEPlan'),rec=$('stageDRecurringApp');if(!el||!plan)return;
- const tabs='<div class="e-tabs">'+[['presupuesto','Presupuesto'],['recurrentes','Recurrentes'],['reparto','Reparto'],['historial','Historial de planes']].map(([v,l])=>'<button class="e-tab '+(tab===v?'active':'')+'" data-e-tab="'+v+'">'+l+'</button>').join('')+'</div>';
- if(tab==='historial'){if(rec)rec.classList.add('hidden');el.classList.remove('hidden');renderPlanHistory(el,tabs);return;}
+ const tabs='<div class="e-tabs">'+[['presupuesto','Presupuesto'],['recurrentes','Recurrentes'],['reparto','Reparto']].map(([v,l])=>'<button class="e-tab '+(tab===v?'active':'')+'" data-e-tab="'+v+'">'+l+'</button>').join('')+'</div>';
+ if(tab==='reparto'&&historyVisible){if(rec)rec.classList.add('hidden');el.classList.remove('hidden');renderPlanHistory(el,tabs);return;}
  if(tab==='recurrentes'){
   el.classList.remove('hidden');el.innerHTML=tabs;if(rec)rec.classList.remove('hidden');
   bindTabs(el);root.refreshStageD?.();return;
@@ -137,11 +137,11 @@ function renderPlanHistory(el,tabs){
   const debtRows=Object.entries(record.pagos_deuda_minor||{}).filter(([,amount])=>amount>0).map(([id,amount])=>{const debt=data.deudas.find(d=>d.id===id);return '<div class="e-due-row"><span>'+esc(debt?.acreedor||'Deuda no disponible')+' · pagos confirmados</span><b>'+money(amount,debt?.moneda||'CUP')+'</b></div>'}).join('');
   return '<article class="e-card e-plan-history-card"><div class="section-head"><div><h3>'+decision+'</h3><p class="muted">'+esc(record.fecha||'Fecha no disponible')+' · '+esc(periodLabel)+'</p></div><span class="e-mode">'+(record.decision==='aceptado'?'Registrado':'Sin aportaciones')+'</span></div>'+(lines?'<h4>Distribución decidida</h4>'+lines:'<p class="muted">No se aceptaron aportaciones en esta propuesta.</p>')+contributionHtml+(debtRows?'<h4>Pagos de deuda confirmados</h4>'+debtRows:'')+'</article>';
  }).join('');
- el.innerHTML=tabs+'<article class="e-card"><h3>Historial de decisiones de reparto</h3><p class="muted">Aquí aparecen las propuestas aceptadas o rechazadas por período. Las aportaciones solo figuran como ejecutadas cuando existe un movimiento real vinculado; los pagos de deuda se registran por separado.</p></article>'+(cards||'<div class="empty">Todavía no hay decisiones de reparto guardadas.</div>');
- bindTabs(el);
+ el.innerHTML=tabs+'<button type="button" class="text-button" data-e-back-reparto>Volver a Reparto</button><article class="e-card"><h3>Historial de decisiones de reparto</h3><p class="muted">Aquí aparecen las propuestas aceptadas o rechazadas por período. Las aportaciones solo figuran como ejecutadas cuando existe un movimiento real vinculado; los pagos de deuda se registran por separado.</p></article>'+(cards||'<div class="empty">Todavía no hay decisiones de reparto guardadas.</div>');
+ bindTabs(el);el.querySelector('[data-e-back-reparto]')?.addEventListener('click',()=>{historyVisible=false;renderPlan()});
 }
 function bindTabs(el){el.querySelectorAll('[data-e-tab]').forEach(b=>b.onclick=()=>showPlanTab(b.dataset.eTab))}
-function showPlanTab(next){tab=next;proposal=null;simulation=null;renderPlan();if(next==='recurrentes')root.refreshStageD?.()}
+function showPlanTab(next){tab=next;proposal=null;simulation=null;historyVisible=false;renderPlan();if(next==='recurrentes')root.refreshStageD?.()}
 function renderBudget(el,tabs){
  const prudent=plan.modo==='prudente';
  const commitments=[...plan.recurrentes.items.map(x=>({...x,tipo:'Recurrente',fecha:x.fecha})),...plan.deudas.items.map(x=>({...x,tipo:'Deuda',fecha:x.fecha_limite||plan.horizonte,nombre:x.acreedor}))].sort((a,b)=>a.fecha.localeCompare(b.fecha));
@@ -171,24 +171,26 @@ function renderBudget(el,tabs){
  $('eSimulate').onclick=()=>{try{simulation=E().simulateDelay(data,today(),Number($('eDelayDays').value));renderBudget(el,tabs)}catch(e){root.alert(e.message)}};
 }
 function renderDistribution(el,tabs){
+ const historyButton='<button type="button" class="text-button" data-e-plan-history>Ver historial de planes</button>';
+ const bindHistory=()=>el.querySelector('[data-e-plan-history]')?.addEventListener('click',()=>{historyVisible=true;renderPlan()});
  const hasDecision=data.planes.some(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id);
  if(!plan.permite_reparto){
-  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Reparto no disponible</h3><p>'+(plan.estado==='deficit'?'Existe un déficit: primero hay que cubrir los compromisos y necesidades.':plan.modo==='prudente'?'Durante el modo prudente no se recomiendan aportaciones.':'El dinero flexible es inferior a 10 CUP.')+'</p></article>';return;
+  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Reparto no disponible</h3><p>'+(plan.estado==='deficit'?'Existe un déficit: primero hay que cubrir los compromisos y necesidades.':plan.modo==='prudente'?'Durante el modo prudente no se recomiendan aportaciones.':'El dinero flexible es inferior a 10 CUP.')+'</p>'+historyButton+'</article>';bindHistory();return;
  }
  if(hasDecision&&!proposal){
   const saved=data.planes.filter(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id).at(-1);
   const debts=(saved.lineas||[]).filter(x=>x.destino==='pago_deuda').map(x=>{const d=data.deudas.find(y=>y.id===x.referencia_id);if(!d)return '';const outstanding=root.FinanzasEngineV2.debtOutstanding(data,d.id);const paid=saved.pagos_deuda_minor?.[d.id]||0;const amount=Math.min(outstanding,Math.max(0,x.importe_minor-paid));return amount>0?'<div class="e-due-row"><strong>'+esc(d.acreedor)+'</strong><span>Pago sugerido</span><b>'+money(amount)+'</b><button class="button button-outline" data-e-pay-debt="'+d.id+'" data-e-pay-amount="'+amount+'" data-e-plan-id="'+saved.id+'">Registrar pago</button></div>':''}).join('');
-  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Decisión registrada</h3><p>Ya registraste la decisión «'+esc(saved.decision)+'» para este período. No repetiremos la propuesta automáticamente, pero puedes solicitar otra a demanda.</p>'+(debts?'<h4>Pagos de deuda pendientes de confirmar</h4><p class="muted">No se ha pagado ninguna deuda automáticamente. Registra solo los pagos que decidas realizar.</p>'+debts:'')+'<button class="button button-outline" id="eReplan">Preparar otra propuesta</button></article>';
+  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Decisión registrada</h3><p>Ya registraste la decisión «'+esc(saved.decision)+'» para este período. No repetiremos la propuesta automáticamente, pero puedes solicitar otra a demanda.</p>'+(debts?'<h4>Pagos de deuda pendientes de confirmar</h4><p class="muted">No se ha pagado ninguna deuda automáticamente. Registra solo los pagos que decidas realizar.</p>'+debts:'')+'<button class="button button-outline" id="eReplan">Preparar otra propuesta</button>'+historyButton+'</article>';
   el.querySelectorAll('[data-e-pay-debt]').forEach(b=>b.onclick=()=>paySuggestedDebt(b.dataset.ePayDebt,Number(b.dataset.ePayAmount),b.dataset.ePlanId));
-  $('eReplan').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderPlan()}catch(e){root.alert(e.message)}};
+  $('eReplan').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderPlan()}catch(e){root.alert(e.message)}};bindHistory();
   return;
  }
  if(!proposal){
-  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Planificar reparto</h3><p>El dinero flexible después de compromisos y margen es '+money(plan.dinero_flexible_minor)+'. Puedes generar una propuesta de aportaciones voluntarias y pagos de deuda. Nada se ejecuta sin tu confirmación.</p><button class="button button-primary" id="eCreateProposal">Preparar propuesta</button></article>';
+  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Planificar reparto</h3><p>El dinero flexible después de compromisos y margen es '+money(plan.dinero_flexible_minor)+'. Puedes generar una propuesta de aportaciones voluntarias y pagos de deuda. Nada se ejecuta sin tu confirmación.</p><button class="button button-primary" id="eCreateProposal">Preparar propuesta</button>'+historyButton+'</article>';bindHistory();
   $('eCreateProposal').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderDistribution(el,tabs)}catch(e){root.alert(e.message)}};return;
  }
  const lines=proposal.lineas.map((x,i)=>'<div class="e-proposal-row"><div><strong>'+esc(labelFor(x.destino))+'</strong><small>'+esc(x.nombre||x.razon)+'</small></div>'+(x.destino==='flexible'?'<strong data-e-flexible-line>'+money(x.importe_minor)+'</strong>':'<label class="e-amount-edit"><input type="number" min="0" max="'+Math.floor(x.importe_minor/100)+'" step="1" value="'+Math.floor(x.importe_minor/100)+'" data-e-line-amount="'+i+'"> CUP</label>')+'</div>').join('');
- el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Propuesta de reparto</h3><p>Importes redondeados a CUP entero. Puedes reducir o ajustar cada línea antes de aceptar; las aportaciones son voluntarias.</p>'+lines+'<div class="e-proposal-total"><span>Dinero flexible inicial</span><strong>'+money(proposal.dinero_flexible_minor)+'</strong></div><div class="e-proposal-total"><span>Dinero flexible final</span><strong id="eFlexibleFinal">'+money(proposal.dinero_flexible_minor)+'</strong></div><p id="eProposalWarning" class="error" role="alert"></p><p class="muted">'+esc(proposal.explicacion)+'</p><div class="button-row"><button class="button button-primary" id="eAcceptProposal">Aceptar aportaciones</button><button class="button button-outline" id="eRejectProposal">Rechazar</button></div></article>';
+ el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Propuesta de reparto</h3><p>Importes redondeados a CUP entero. Puedes reducir o ajustar cada línea antes de aceptar; las aportaciones son voluntarias.</p>'+lines+'<div class="e-proposal-total"><span>Dinero flexible inicial</span><strong>'+money(proposal.dinero_flexible_minor)+'</strong></div><div class="e-proposal-total"><span>Dinero flexible final</span><strong id="eFlexibleFinal">'+money(proposal.dinero_flexible_minor)+'</strong></div><p id="eProposalWarning" class="error" role="alert"></p><p class="muted">'+esc(proposal.explicacion)+'</p><div class="button-row"><button class="button button-primary" id="eAcceptProposal">Aceptar aportaciones</button><button class="button button-outline" id="eRejectProposal">Rechazar</button></div>'+historyButton+'</article>';
  const updateFlexible=()=>{
   const values=proposal.lineas.map((line,i)=>{const input=el.querySelector('[data-e-line-amount="'+i+'"]');return line.destino==='flexible'?0:Math.max(0,Math.floor(Number(input?.value||0)*100))});
   const consumed=proposal.lineas.reduce((sum,line,i)=>sum+(line.destino==='flexible'?0:values[i]),0);
@@ -204,7 +206,7 @@ function renderDistribution(el,tabs){
  el.querySelectorAll('[data-e-line-amount]').forEach(input=>input.addEventListener('input',updateFlexible));
  updateFlexible();
  $('eAcceptProposal').onclick=acceptProposal;
- $('eRejectProposal').onclick=()=>recordDecision('rechazado',[]);
+ $('eRejectProposal').onclick=()=>recordDecision('rechazado',[]);bindHistory();
 }
 function labelFor(dest){return ({fondo_emergencia:'Fondo de emergencia',ahorro_largo_plazo:'Ahorro a largo plazo',ahorro_libre:'Ahorro libre',objetivo:'Objetivo',financiacion_objetivo_divisa:'Apartar CUP para objetivo en divisas',financiacion_deuda_divisa:'Apartar CUP para deuda en divisas',pago_deuda:'Pago de deuda',flexible:'Dinero flexible'})[dest]||dest}
 function persist(next){root.FinanzasStorageV2.saveState(next);data=root.FinanzasStorageV2.readCurrent();proposal=null;simulation=null;if(root.refreshStageB)root.refreshStageB();else refresh();root.refreshStageD?.();root.refreshStageDDebt?.();root.refreshStageGAlerts?.()}
