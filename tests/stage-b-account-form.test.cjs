@@ -49,3 +49,9 @@ test('la confirmación de saldos migrados solo usa dinero operativo de la moneda
   assert.match(source,/const available=Math\.max\(0,balances\.dinero_operativo_por_moneda\?\.\[allocation\.moneda\]\?\?\(allocation\.moneda==='CUP'\?balances\.dinero_operativo_CUP:0\)\)/);
   assert.doesNotMatch(source,/allocation\.moneda==='CUP'\?balances\.dinero_operativo_CUP:balances\.por_cuenta_y_moneda/);
 });
+
+test('la alerta de reservas descubiertas contempla CUP, EUR y USD',()=>{
+  assert.match(source,/const uncoveredCurrencies=\['CUP','EUR','USD'\]/);
+  assert.match(source,/b\.dinero_operativo_por_moneda\?\.\[currency\]/);
+  assert.match(source,/uncoveredCurrencies\.join\(', '\)/);
+});
