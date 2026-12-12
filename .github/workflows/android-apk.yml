@@ -1,5 +1,5 @@
 name: Build Android APK
-# Alpha.79: protege cuentas con saldo y consolida cálculos operativos multimoneda; Android versionCode 87.
+# Alpha.80: mejora pagos de deuda y confirma el uso de reservas; Android versionCode 88.
 
 on:
   workflow_dispatch:
@@ -234,7 +234,7 @@ jobs:
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
           # Android exige un versionCode superior al de cualquier APK instalada.
           # La APK alpha.77 utiliza versionCode 85; esta compilación pasa a 86.
-          previous_version_code = 87
+          previous_version_code = 89
           version_code = 88
           if version_code <= previous_version_code:
               raise SystemExit(
