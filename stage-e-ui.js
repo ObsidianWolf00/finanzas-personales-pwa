@@ -33,20 +33,6 @@ function bindManualSettings(el){
   persist({...data,config});
  }catch(error){root.alert(error.message)}};
 }
-function weightsMarkup(){
- const cfg=data.config||{},w=cfg.pesos_reparto||{flexible:50,fondo:20,deudas:10,objetivos:10,largo_plazo:10,libre:0};
- const fields=[['flexible','Flexible'],['fondo','Fondo de emergencia'],['deudas','Deudas'],['objetivos','Objetivos'],['largo_plazo','Ahorro a largo plazo'],['libre','Ahorro libre']];
- return '<article class="e-card"><h3>Preferencias de reparto</h3><p class="muted">Los pesos expresan preferencias, no obligaciones. Se normalizan automáticamente y nunca pueden reducir el dinero necesario para compromisos.</p><form id="eWeightsForm"><div class="form-grid">'+fields.map(([key,label])=>'<label>'+label+' · peso<input name="'+key+'" type="number" min="0" max="100" step="1" value="'+Number(w[key]??0)+'"></label>').join('')+'<label>Flexible mínimo (%)<input name="flexible_minimo_pct" type="number" min="0" max="100" step="1" value="'+Number(cfg.flexible_minimo_pct??40)+'"></label></div><button class="button button-outline" type="submit">Guardar preferencias</button></form></article>';
-}
-function bindWeightsForm(el){
- const form=el.querySelector('#eWeightsForm');if(!form)return;
- form.onsubmit=ev=>{ev.preventDefault();try{
-  const keys=['flexible','fondo','deudas','objetivos','largo_plazo','libre'],weights={};
-  for(const key of keys){const n=Number(form.elements[key].value);if(!Number.isSafeInteger(n)||n<0||n>100)throw new Error('Cada peso debe estar entre 0 y 100.');weights[key]=n;}
-  const minimum=Number(form.elements.flexible_minimo_pct.value);if(!Number.isSafeInteger(minimum)||minimum<0||minimum>100)throw new Error('El mínimo flexible debe estar entre 0 y 100.');
-  persist({...data,config:{...data.config,pesos_reparto:weights,flexible_minimo_pct:minimum}});
- }catch(error){root.alert(error.message)}};
-}
 function payHomeMarkup(){
  const engine=root.FinanzasStageCEngine,period=engine?.currentPeriod(data),cfg=data.config||{},days=cfg.dias_cobro||{min:4,habitual:8,max:10};
  if(!period){
@@ -121,7 +107,7 @@ function renderPlan(){
   $('ePlanConfigure').onclick=()=>root.goto?.('calendario');bindTabs(el);return;
  }
  if(tab==='presupuesto'){renderBudget(el,tabs);bindManualSettings(el)}
- else {renderDistribution(el,tabs);bindWeightsForm(el)}
+ else {renderDistribution(el,tabs)}
  bindTabs(el);
 }
 function renderPlanHistory(el,tabs){
@@ -175,22 +161,22 @@ function renderDistribution(el,tabs){
  const bindHistory=()=>el.querySelector('[data-e-plan-history]')?.addEventListener('click',()=>{historyVisible=true;renderPlan()});
  const hasDecision=data.planes.some(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id);
  if(!plan.permite_reparto){
-  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Reparto no disponible</h3><p>'+(plan.estado==='deficit'?'Existe un déficit: primero hay que cubrir los compromisos y necesidades.':plan.modo==='prudente'?'Durante el modo prudente no se recomiendan aportaciones.':'El dinero flexible es inferior a 10 CUP.')+'</p>'+historyButton+'</article>';bindHistory();return;
+  el.innerHTML=tabs+'<article class="e-card"><h3>Reparto no disponible</h3><p>'+(plan.estado==='deficit'?'Existe un déficit: primero hay que cubrir los compromisos y necesidades.':plan.modo==='prudente'?'Durante el modo prudente no se recomiendan aportaciones.':'El dinero flexible es inferior a 10 CUP.')+'</p>'+historyButton+'</article>';bindHistory();return;
  }
  if(hasDecision&&!proposal){
   const saved=data.planes.filter(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id).at(-1);
   const debts=(saved.lineas||[]).filter(x=>x.destino==='pago_deuda').map(x=>{const d=data.deudas.find(y=>y.id===x.referencia_id);if(!d)return '';const outstanding=root.FinanzasEngineV2.debtOutstanding(data,d.id);const paid=saved.pagos_deuda_minor?.[d.id]||0;const amount=Math.min(outstanding,Math.max(0,x.importe_minor-paid));return amount>0?'<div class="e-due-row"><strong>'+esc(d.acreedor)+'</strong><span>Pago sugerido</span><b>'+money(amount)+'</b><button class="button button-outline" data-e-pay-debt="'+d.id+'" data-e-pay-amount="'+amount+'" data-e-plan-id="'+saved.id+'">Registrar pago</button></div>':''}).join('');
-  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Decisión registrada</h3><p>Ya registraste la decisión «'+esc(saved.decision)+'» para este período. No repetiremos la propuesta automáticamente, pero puedes solicitar otra a demanda.</p>'+(debts?'<h4>Pagos de deuda pendientes de confirmar</h4><p class="muted">No se ha pagado ninguna deuda automáticamente. Registra solo los pagos que decidas realizar.</p>'+debts:'')+'<button class="button button-outline" id="eReplan">Preparar otra propuesta</button>'+historyButton+'</article>';
+  el.innerHTML=tabs+'<article class="e-card"><h3>Decisión registrada</h3><p>Ya registraste la decisión «'+esc(saved.decision)+'» para este período. No repetiremos la propuesta automáticamente, pero puedes solicitar otra a demanda.</p>'+(debts?'<h4>Pagos de deuda pendientes de confirmar</h4><p class="muted">No se ha pagado ninguna deuda automáticamente. Registra solo los pagos que decidas realizar.</p>'+debts:'')+'<button class="button button-outline" id="eReplan">Preparar otra propuesta</button>'+historyButton+'</article>';
   el.querySelectorAll('[data-e-pay-debt]').forEach(b=>b.onclick=()=>paySuggestedDebt(b.dataset.ePayDebt,Number(b.dataset.ePayAmount),b.dataset.ePlanId));
   $('eReplan').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderPlan()}catch(e){root.alert(e.message)}};bindHistory();
   return;
  }
  if(!proposal){
-  el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Planificar reparto</h3><p>El dinero flexible después de compromisos y margen es '+money(plan.dinero_flexible_minor)+'. Puedes generar una propuesta de aportaciones voluntarias y pagos de deuda. Nada se ejecuta sin tu confirmación.</p><button class="button button-primary" id="eCreateProposal">Preparar propuesta</button>'+historyButton+'</article>';bindHistory();
+  el.innerHTML=tabs+'<article class="e-card"><h3>Planificar reparto</h3><p>El dinero flexible después de compromisos y margen es '+money(plan.dinero_flexible_minor)+'. Puedes generar una propuesta de aportaciones voluntarias y pagos de deuda. Nada se ejecuta sin tu confirmación.</p><button class="button button-primary" id="eCreateProposal">Preparar propuesta</button>'+historyButton+'</article>';bindHistory();
   $('eCreateProposal').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderDistribution(el,tabs)}catch(e){root.alert(e.message)}};return;
  }
  const lines=proposal.lineas.map((x,i)=>'<div class="e-proposal-row"><div><strong>'+esc(labelFor(x.destino))+'</strong><small>'+esc(x.nombre||x.razon)+'</small></div>'+(x.destino==='flexible'?'<strong data-e-flexible-line>'+money(x.importe_minor)+'</strong>':'<label class="e-amount-edit"><input type="number" min="0" max="'+Math.floor(x.importe_minor/100)+'" step="1" value="'+Math.floor(x.importe_minor/100)+'" data-e-line-amount="'+i+'"> CUP</label>')+'</div>').join('');
- el.innerHTML=tabs+weightsMarkup()+'<article class="e-card"><h3>Propuesta de reparto</h3><p>Importes redondeados a CUP entero. Puedes reducir o ajustar cada línea antes de aceptar; las aportaciones son voluntarias.</p>'+lines+'<div class="e-proposal-total"><span>Dinero flexible inicial</span><strong>'+money(proposal.dinero_flexible_minor)+'</strong></div><div class="e-proposal-total"><span>Dinero flexible final</span><strong id="eFlexibleFinal">'+money(proposal.dinero_flexible_minor)+'</strong></div><p id="eProposalWarning" class="error" role="alert"></p><p class="muted">'+esc(proposal.explicacion)+'</p><div class="button-row"><button class="button button-primary" id="eAcceptProposal">Aceptar aportaciones</button><button class="button button-outline" id="eRejectProposal">Rechazar</button></div>'+historyButton+'</article>';
+ el.innerHTML=tabs+'<article class="e-card"><h3>Propuesta de reparto</h3><p>Importes redondeados a CUP entero. Puedes reducir o ajustar cada línea antes de aceptar; las aportaciones son voluntarias.</p>'+lines+'<div class="e-proposal-total"><span>Dinero flexible inicial</span><strong>'+money(proposal.dinero_flexible_minor)+'</strong></div><div class="e-proposal-total"><span>Dinero flexible final</span><strong id="eFlexibleFinal">'+money(proposal.dinero_flexible_minor)+'</strong></div><p id="eProposalWarning" class="error" role="alert"></p><p class="muted">'+esc(proposal.explicacion)+'</p><div class="button-row"><button class="button button-primary" id="eAcceptProposal">Aceptar aportaciones</button><button class="button button-outline" id="eRejectProposal">Rechazar</button></div>'+historyButton+'</article>';
  const updateFlexible=()=>{
   const values=proposal.lineas.map((line,i)=>{const input=el.querySelector('[data-e-line-amount="'+i+'"]');return line.destino==='flexible'?0:Math.max(0,Math.floor(Number(input?.value||0)*100))});
   const consumed=proposal.lineas.reduce((sum,line,i)=>sum+(line.destino==='flexible'?0:values[i]),0);
