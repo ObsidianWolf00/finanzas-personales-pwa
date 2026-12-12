@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   let data = null;
   let goalStatusFilter = 'activos';
-  const movementFilters = { search:'', type:'all', currency:'all', account:'all', category:'all', nature:'all', status:'all' };
+  const movementFilters = { search:'', type:[], currency:'all', account:'all', category:'all', nature:'all', showCancelled:false };
   let movementScope='actual', movementRangeStart='', movementRangeEnd='', movementPage=0;
   const movementPageSize=50;
   let dialog = null;
@@ -158,12 +158,12 @@
       const category=data.categorias.find(c=>c.id===m.categoria_id)?.nombre||'';
       const searchable=[m.descripcion,typeNames[m.tipo]||m.tipo,m.persona,category,m.naturaleza,m.motivo,m.motivo_anulacion,accountIds.map(accountName).join(' ')].join(' ').toLocaleLowerCase('es');
       return (!movementFilters.search||searchable.includes(movementFilters.search.toLocaleLowerCase('es')))&&
-        (movementFilters.type==='all'||m.tipo===movementFilters.type)&&
+        (!movementFilters.type.length||movementFilters.type.includes(m.tipo))&&
         (movementFilters.currency==='all'||m.moneda===movementFilters.currency)&&
         (movementFilters.account==='all'||accountIds.includes(movementFilters.account))&&
         (movementFilters.category==='all'||m.categoria_id===movementFilters.category)&&
         (movementFilters.nature==='all'||m.naturaleza===movementFilters.nature)&&
-        (movementFilters.status==='all'||(m.estado||'vigente')===movementFilters.status)&&
+        (movementFilters.showCancelled||(m.estado||'vigente')!=='anulado')&&
         (!scopeStart||m.fecha>=scopeStart)&&(!scopeEnd||m.fecha<=scopeEnd);
     });
     const totals={};
@@ -237,31 +237,27 @@
     }).join(''):'<div class="empty">'+(receivableFilter==='pendientes'?'No hay adelantos pendientes por recuperar.':'No hay adelantos en este filtro.')+'</div>';
   }
   function renderMovementFilters() {
-    const host=$('v2MovementFilters');
-    if(!host)return;
-    const select=(key,items)=>'<label class="movement-filter-field">'+esc(({type:'Tipo',currency:'Moneda',account:'Cuenta',category:'Categoría',nature:'Naturaleza',status:'Estado'})[key]||key)+'<select data-movement-filter-draft="'+key+'">'+items.map(([value,label])=>'<option value="'+esc(value)+'"'+(movementFilters[key]===value?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>';
+    const host=$('v2MovementFilters');if(!host)return;
+    const select=(key,items)=>'<label class="movement-filter-field">'+esc(({currency:'Moneda',account:'Cuenta',category:'Categoría',nature:'Naturaleza'})[key]||key)+'<select data-movement-filter-draft="'+key+'">'+items.map(([value,label])=>'<option value="'+esc(value)+'"'+(movementFilters[key]===value?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>';
     const definitions=[
-      ['type','Tipo',Object.keys(typeNames).map(k=>[k,typeNames[k]])],
       ['currency','Moneda',['CUP','EUR','USD'].map(x=>[x,x])],
       ['account','Cuenta',data.cuentas.map(a=>[a.id,a.nombre+' ('+a.moneda+')'])],
       ['category','Categoría',data.categorias.map(c=>[c.id,c.nombre])],
-      ['nature','Naturaleza',['esencial','importante','discrecional','extraordinario'].map(x=>[x,x.charAt(0).toUpperCase()+x.slice(1)])],
-      ['status','Estado',[['vigente','Vigentes'],['anulado','Anulados']]]
+      ['nature','Naturaleza',['esencial','importante','discrecional','extraordinario'].map(x=>[x,x.charAt(0).toUpperCase()+x.slice(1)])]
     ];
     const active=definitions.filter(([key])=>movementFilters[key]!=='all');
-    const chips=active.map(([key,label,items])=>{
-      const selected=items.find(([value])=>value===movementFilters[key]);
-      return '<button type="button" class="movement-filter-chip" data-clear-movement-filter="'+key+'" aria-label="Quitar filtro '+esc(label)+'">'+esc(label)+': '+esc(selected?.[1]||'Seleccionado')+' <span aria-hidden="true">×</span></button>';
-    }).join('');
-    host.innerHTML='<div class="movement-scope-row"><label>Ámbito<select data-movement-scope><option value="actual">Período actual</option><option value="mes">Mes natural</option><option value="rango">Rango de fechas</option></select></label>'+(movementScope==='rango'?'<label>Desde<input type="date" data-movement-range-start value="'+esc(movementRangeStart)+'"></label><label>Hasta<input type="date" data-movement-range-end value="'+esc(movementRangeEnd)+'"></label>':'')+'</div><div class="movement-filter-toolbar"><div class="movement-filter-search"><input type="search" data-movement-filter="search" value="'+esc(movementFilters.search)+'" placeholder="Buscar por descripción, categoría o persona..." aria-label="Buscar movimientos"></div><button type="button" class="button button-outline movement-filter-open" data-open-movement-filters><span aria-hidden="true">☷</span> Filtros'+(active.length?' ('+active.length+')':'')+'</button></div>'+
-      (active.length?'<div class="movement-filter-active">'+chips+'<button type="button" class="movement-filter-clear" data-clear-all-movement-filters>Limpiar todo</button></div>':'');
+    const chips=active.map(([key,label,items])=>{const selected=items.find(([value])=>value===movementFilters[key]);return '<button type="button" class="movement-filter-chip" data-clear-movement-filter="'+key+'">'+esc(label)+': '+esc(selected?.[1]||'Seleccionado')+' <span aria-hidden="true">×</span></button>';}).join('')+
+      (movementFilters.type.length?'<button type="button" class="movement-filter-chip" data-clear-movement-filter="type">Tipo: '+movementFilters.type.length+' <span aria-hidden="true">×</span></button>':'')+
+      (movementFilters.showCancelled?'<button type="button" class="movement-filter-chip" data-clear-movement-filter="showCancelled">Incluye anulados <span aria-hidden="true">×</span></button>':'');
+    host.innerHTML='<div class="movement-scope-row"><label>Ámbito<select data-movement-scope><option value="actual">Período actual</option><option value="mes">Mes natural</option><option value="rango">Rango de fechas</option></select></label>'+(movementScope==='rango'?'<label>Desde<input type="date" data-movement-range-start value="'+esc(movementRangeStart)+'"></label><label>Hasta<input type="date" data-movement-range-end value="'+esc(movementRangeEnd)+'"></label>':'')+'</div><div class="movement-filter-toolbar"><div class="movement-filter-search"><input type="search" data-movement-filter="search" value="'+esc(movementFilters.search)+'" placeholder="Buscar por descripción, categoría o persona..." aria-label="Buscar movimientos"></div><button type="button" class="button button-outline movement-filter-open" data-open-movement-filters><span aria-hidden="true">☷</span> Filtros'+(active.length||movementFilters.type.length||movementFilters.showCancelled?' ('+(active.length+movementFilters.type.length+(movementFilters.showCancelled?1:0))+')':'')+'</button></div>'+(active.length||movementFilters.type.length||movementFilters.showCancelled?'<div class="movement-filter-active">'+chips+'<button type="button" class="movement-filter-clear" data-clear-all-movement-filters>Limpiar todo</button></div>':'');
     const scopeSelect=host.querySelector('[data-movement-scope]');if(scopeSelect){scopeSelect.value=movementScope;scopeSelect.onchange=()=>{movementScope=scopeSelect.value;movementPage=0;render();};}
     host.querySelector('[data-movement-range-start]')?.addEventListener('change',event=>{movementRangeStart=event.target.value;movementPage=0;render();});
     host.querySelector('[data-movement-range-end]')?.addEventListener('change',event=>{movementRangeEnd=event.target.value;movementPage=0;render();});
     const dialog=$('v2MovementFilterDialog');
     if(dialog){
       const body=$('v2MovementFilterDialogBody');
-      body.innerHTML='<div class="movement-filter-dialog-grid">'+definitions.map(([key,,items])=>select(key,[['all',({type:'Todos los tipos',currency:'Todas las monedas',account:'Todas las cuentas',category:'Todas las categorías',nature:'Todas las naturalezas',status:'Todos los estados'})[key]],...items])).join('')+'</div>';
+      const typeChecks=Object.entries(typeNames).map(([value,label])=>'<label class="movement-type-option"><input type="checkbox" data-movement-type="'+esc(value)+'" '+(movementFilters.type.includes(value)?'checked':'')+'><span>'+esc(label)+'</span></label>').join('');
+      body.innerHTML='<fieldset class="movement-type-filter"><legend>Tipo (puedes elegir varios)</legend>'+typeChecks+'</fieldset><label class="movement-cancelled-toggle"><input type="checkbox" data-movement-show-cancelled '+(movementFilters.showCancelled?'checked':'')+'> Mostrar anulados</label><div class="movement-filter-dialog-grid">'+definitions.map(([key,,items])=>select(key,[['all',({currency:'Todas las monedas',account:'Todas las cuentas',category:'Todas las categorías',nature:'Todas las naturalezas'})[key]],...items])).join('')+'</div>';
     }
   }
   function options(items, value, label) {
@@ -996,12 +992,12 @@
       filterDialog.addEventListener('click',event=>{
         if(event.target.closest('[data-close-movement-filters]'))filterDialog.close();
         if(event.target.closest('[data-reset-movement-filters]')){
-          ['type','currency','account','category','nature','status'].forEach(key=>movementFilters[key]='all');
+          ['currency','account','category','nature'].forEach(key=>movementFilters[key]='all');movementFilters.type=[];movementFilters.showCancelled=false;
           movementFilters.search='';
           movementPage=0;filterDialog.close();render();
         }
         if(event.target.closest('[data-apply-movement-filters]')){
-          filterDialog.querySelectorAll('[data-movement-filter-draft]').forEach(control=>movementFilters[control.dataset.movementFilterDraft]=control.value);
+          filterDialog.querySelectorAll('[data-movement-filter-draft]').forEach(control=>movementFilters[control.dataset.movementFilterDraft]=control.value);movementFilters.type=Array.from(filterDialog.querySelectorAll('[data-movement-type]:checked')).map(control=>control.dataset.movementType);movementFilters.showCancelled=Boolean(filterDialog.querySelector('[data-movement-show-cancelled]')?.checked);
           movementPage=0;filterDialog.close();render();
         }
       });
@@ -1017,7 +1013,7 @@
       filterHost.addEventListener('click',event=>{
         if(event.target.closest('[data-open-movement-filters]')){$('v2MovementFilterDialog').showModal();return;}
         const clear=event.target.closest('[data-clear-movement-filter]');
-        if(clear){movementFilters[clear.dataset.clearMovementFilter]='all';movementPage=0;render();return;}
+        if(clear){const key=clear.dataset.clearMovementFilter;if(key==='type')movementFilters.type=[];else if(key==='showCancelled')movementFilters.showCancelled=false;else movementFilters[key]='all';movementPage=0;render();return;}
         if(event.target.closest('[data-clear-all-movement-filters]')){
           ['type','currency','account','category','nature','status'].forEach(key=>movementFilters[key]='all');
           movementFilters.search='';movementPage=0;render();
