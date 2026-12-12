@@ -330,3 +330,5 @@ button:focus-visible {
 .movement-detail-header{display:flex;flex-direction:column;gap:5px;padding:12px;margin:0 0 14px;border-radius:12px;background:var(--soft,#f3f5f8)}.movement-detail-header strong{font-size:22px;overflow-wrap:anywhere}.movement-detail-header span{font-size:11px;color:var(--muted)}
 
 .debt-type-chip{display:inline-flex;padding:3px 7px;border-radius:6px;border:1px solid var(--line);font-size:10px;font-weight:750;color:var(--muted)}
+
+.account-detail-dialog{padding:18px 16px calc(18px + env(safe-area-inset-bottom));overflow:auto}.account-detail-dialog .dialog-head{margin-bottom:12px}.account-detail-balance{display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:12px;background:var(--soft,#f3f5f8)}.account-detail-balance strong{font-size:24px}.account-detail-balance small{color:var(--muted);font-size:11px}
