@@ -127,3 +127,13 @@ test('los accesos rápidos eligen una cuenta operativa activa y no una cuenta fi
   assert.match(home,/cuenta_id:defaultOperationalAccount\('CUP'\)/);
   assert.doesNotMatch(home,/cuenta_id:'account-cash'/);
 });
+
+
+test('las alertas de Inicio ofrecen resolver cada aviso y abrir el centro completo',()=>{
+  const alerts = fs.readFileSync(path.join(root, 'stage-g-ui.js'), 'utf8');
+  assert.match(home, /data-e-alert-index/);
+  assert.match(home, /data-e-all-alerts/);
+  assert.match(home, /root\.openAlertDestination\?\./);
+  assert.match(home, /Ver todas/);
+  assert.match(alerts, /root\.openAlertDestination=destination/);
+});
