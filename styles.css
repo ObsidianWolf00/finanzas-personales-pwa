@@ -290,3 +290,6 @@ button:focus-visible {
 .report-recurring-table th:first-child,.report-recurring-table td:first-child{text-align:left;white-space:normal;min-width:110px}
 .report-recurring-table td small{display:block;color:var(--muted);margin-top:3px}
 .report-recurring-table th{color:var(--muted);font-size:10px}
+
+.movement-effect{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--soft,#f3f5f8)}.movement-effect h3{margin:0 0 6px;font-size:12px}.movement-effect p{margin:0;font-size:12px;line-height:1.5}.movement-detail-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}.movement-detail-actions .button{flex:1 1 105px;min-height:42px}
+:root[data-theme="oscuro"] .movement-effect{background:#243247}
