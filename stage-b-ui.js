@@ -204,7 +204,7 @@
         const exchangeRate=m.tipo==='cambio_divisa'&&m.importe_entregado_minor>(m.comision_minor||0)?' · Tasa 1 '+m.moneda+' = '+(m.importe_recibido_minor/(m.importe_entregado_minor-(m.comision_minor||0))).toFixed(4)+' '+destinationCurrency:'';
         const amountLabel=m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,destinationCurrency):money(m.importe_minor,m.moneda);
         const signedTypes={ingreso:1,retirada:1,recuperacion_adelanto:1,gasto:-1,pago_deuda:-1,aportacion:-1,adelanto:-1};
-        let sign=signedTypes[m.tipo]||0;if(m.tipo==='reversion'){const original=data.movimientos.find(x=>x.id===m.reversa_de);sign=-(signedTypes[original?.tipo]||0);}
+        let sign=signedTypes[m.tipo]||0;if(m.tipo==='ajuste_conciliacion')sign=Math.sign(m.diferencia_minor||0);if(m.tipo==='ajuste_legacy')sign=Math.sign(m.efecto_legacy||0);if(m.tipo==='reversion'){const original=data.movimientos.find(x=>x.id===m.reversa_de);sign=-(signedTypes[original?.tipo]||0);if(original?.tipo==='ajuste_conciliacion')sign=-Math.sign(original.diferencia_minor||0);if(original?.tipo==='ajuste_legacy')sign=-Math.sign(original.efecto_legacy||0);}
         const signedLabel=sign===0||m.tipo==='cambio_divisa'||m.tipo==='transferencia'?'':(sign>0?'+':'−');
         const amountClass=sign>0?'positive':sign<0?'negative':'';
         return '<div class="movement '+(m.estado==='anulado'?'movement-voided':'')+'" data-v2-detail="'+esc(m.id)+'"><div class="movement-type-icon" aria-hidden="true">'+(typeIcons[m.tipo]||'•')+'</div><div class="movement-main"><strong>'+esc(title)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+esc(linkedLabel)+exchangeRate+'</small>'+(chips?'<div class="movement-chips">'+chips+'</div>':'')+actions+'</div><div class="amount '+amountClass+'">'+signedLabel+amountLabel+'</div></div>';
@@ -1105,9 +1105,9 @@
     if(m.tipo==='recuperacion_adelanto')return 'Añade '+amount+' a '+(account?.nombre||'la cuenta de destino')+' y reduce el importe pendiente por recuperar.';
     if(m.tipo==='transferencia')return 'Resta '+amount+' de '+(source?.nombre||'la cuenta de origen')+' y añade el mismo importe a '+(destination?.nombre||'la cuenta de destino')+'. No cambia el patrimonio total.';
     if(m.tipo==='cambio_divisa')return 'Entrega '+money(m.importe_entregado_minor||0,source?.moneda||m.moneda)+' desde '+(source?.nombre||'la cuenta de origen')+' y recibe '+money(m.importe_recibido_minor||0,destination?.moneda||'')+' en '+(destination?.nombre||'la cuenta de destino')+'.';
-    if(m.tipo==='aportacion')return 'Traslada dinero operativo a la reserva «'+allocationName(m.asignacion_id)+'»; no es un gasto.';
-    if(m.tipo==='retirada')return 'Traslada dinero de la reserva «'+allocationName(m.asignacion_id)+'» al dinero operativo; no es un ingreso.';
-    if(m.tipo==='ajuste_conciliacion')return 'Ajusta el saldo registrado para reflejar la diferencia conciliada; no se clasifica como ingreso ni gasto.';
+    if(m.tipo==='aportacion')return 'Aporta '+amount+' a la reserva «'+allocationName(m.asignacion_id)+'». Cambia la asignación, no el saldo de las cuentas ni el patrimonio.';
+    if(m.tipo==='retirada')return 'Retira '+amount+' de la reserva «'+allocationName(m.asignacion_id)+'». Cambia la asignación, no el saldo de las cuentas ni el patrimonio.';
+    if(m.tipo==='ajuste_conciliacion'){const delta=m.diferencia_minor||0;return (delta>=0?'Añade ':'Resta ')+money(Math.abs(delta),m.moneda||account?.moneda||'CUP')+' de '+(account?.nombre||'la cuenta')+' para reflejar la conciliación. No es ingreso ni gasto de consumo.';}
     if(m.tipo==='reversion')return 'Contrarresta el efecto del movimiento original vinculado.';
     return 'Este registro conserva su efecto histórico en los saldos y movimientos.';
   }
