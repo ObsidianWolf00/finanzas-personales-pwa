@@ -537,21 +537,21 @@
     const id=$('goalEditId').value;
     const name=$('goalName').value.trim();
     const targetText=$('goalTarget').value.trim();
-    const target=targetText===''?0:Number(targetText);
+    const target=targetText===''?0:Number(targetText),targetMinor=Math.round((target+Number.EPSILON)*100);
     const currency=$('goalCurrency').value;
     const priority=$('goalPriority').value;
     const error=$('goalError');
     error.textContent='';
     if(!name||name.length>80){error.textContent='El nombre debe contener entre 1 y 80 caracteres.';return;}
-    if(!Number.isFinite(target)||target<0){error.textContent='Introduce una meta válida, igual o mayor que cero.';return;}
+    if(!Number.isFinite(target)||target<0||!Number.isSafeInteger(targetMinor)){error.textContent='Introduce una meta válida. El importe debe poder representarse con precisión de hasta dos decimales.';return;}
     if(!['CUP','EUR','USD'].includes(currency)){error.textContent='Selecciona una moneda válida.';return;}
     if(!['alta','media','baja'].includes(priority)){error.textContent='Selecciona una prioridad válida.';return;}
     try{
       if(id){
-        data=window.FinanzasStageFEngine.updateGoal(data,id,{nombre:name,meta_minor:Math.round(target*100),prioridad:priority,fecha_objetivo:$('goalDate').value||null});
+        data=window.FinanzasStageFEngine.updateGoal(data,id,{nombre:name,meta_minor:targetMinor,prioridad:priority,fecha_objetivo:$('goalDate').value||null});
       }else{
         const now=new Date().toISOString(),goalId=uuid();
-        data.asignaciones.push({id:goalId,nombre:name,moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:Math.round(target*100),fecha_objetivo:$('goalDate').value||null,prioridad:priority,notas:'',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:now.slice(0,10)}]});
+        data.asignaciones.push({id:goalId,nombre:name,moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:targetMinor,fecha_objetivo:$('goalDate').value||null,prioridad:priority,notas:'',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:now.slice(0,10)}]});
       }
       persist();
       $('goalDialog').close();
