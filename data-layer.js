@@ -521,7 +521,7 @@
     if ((backup.schema_version == null || backup.schema_version === 1) && backup.version === 1) {
       assertLegacy(backup);
       const data = migrateLegacy(backup);
-      return { data, summary: { ...summarizeLegacy(backup), copia_creada_en: backup.createdAt || null }, migrated: true };
+      return { data, summary: { ...summarizeLegacy(backup), schema_version:1, app_version:'v0.1.4', fecha_inicio_real:null, copia_creada_en: backup.createdAt || null }, migrated: true };
     }
     if (backup.schema_version !== SCHEMA_VERSION || !backup.datos || typeof backup.datos !== 'object') {
       throw new Error('La versión de la copia no es compatible. Los datos actuales se conservaron.');
@@ -531,7 +531,7 @@
     if (checksum !== backup.checksum_sha256) throw new Error('La copia está dañada: el checksum SHA-256 no coincide.');
     const data = backup.datos;
     validateV2Data(data);
-    return { data, summary: { ...summarizeV2(data), copia_creada_en: backup.creado_en || null }, migrated: false };
+    return { data, summary: { ...summarizeV2(data), schema_version:backup.schema_version, app_version:backup.app_version||null, fecha_inicio_real:data.metadatos?.fecha_inicio_real||null, copia_creada_en: backup.creado_en || null }, migrated: false };
   }
   function summarizeV2(data) {
     const dates = (data.movimientos || []).map(m => m.fecha).filter(Boolean).sort();
