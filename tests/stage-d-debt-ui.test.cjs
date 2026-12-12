@@ -63,3 +63,9 @@ test('los pagos manuales muestran cuentas activas de la moneda de la deuda y su 
  assert.match(ui,/No tienes una cuenta activa en/);
  assert.match(ui,/accounts\.length\?'':'disabled'/);
 });
+
+test('la ficha de deuda incluye progreso visual del importe pagado',()=>{
+ assert.match(ui,/progressPct=d\.importe_original_minor>0/);
+ assert.match(ui,/class="progress debt-progress"/);
+ assert.match(ui,/ % pagado/);
+});
