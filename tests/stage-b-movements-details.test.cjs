@@ -64,3 +64,10 @@ test('el encabezado del detalle destaca importe, tipo y estado',()=>{
  assert.match(source,/detailAmount/);
  assert.match(source,/Vigente/);
 });
+
+test('un ingreso general no puede marcarse como cobro principal ni cerrar un período por error',()=>{
+ assert.doesNotMatch(source,/<input id="v2Principal" type="checkbox">/);
+ assert.match(source,/es_cobro_principal:false/);
+ assert.match(source,/data-open-pay-calendar/);
+ assert.match(source,/window\.goto\?\.\('calendario'\)/);
+});
