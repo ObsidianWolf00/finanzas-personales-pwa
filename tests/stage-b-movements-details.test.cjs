@@ -20,3 +20,14 @@ test('el detalle ofrece acciones y la duplicación abre un movimiento nuevo',()=
  assert.match(source,/Copia de /);
  assert.match(source,/checked=false/);
 });
+
+test('crear o editar movimientos anteriores al período advierte sobre resúmenes cerrados',()=>{
+ assert.match(source,/fecha elegida es anterior al inicio del período actual/);
+ assert.match(source,/Los resúmenes de períodos ya cerrados no cambiarán/);
+});
+
+test('la fila de movimiento muestra vínculos a recurrentes o deudas y anular explica el efecto',()=>{
+ assert.match(source,/Pago de: /);
+ assert.match(source,/Pago de deuda: /);
+ assert.match(source,/movementEffect\(m\)/);
+});
