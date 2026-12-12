@@ -9,7 +9,7 @@ function render(){
  const host=$('stageGCategories');if(!host)return;
  try{
   state=root.FinanzasStorageV2.readCurrent();if(!state){host.innerHTML='<div class="empty">No hay datos financieros disponibles.</div>';return}
-  const linked={},natureCounts={};(state.movimientos||[]).forEach(m=>{if(m.categoria_id){linked[m.categoria_id]=(linked[m.categoria_id]||0)+1;if(['esencial','importante','discrecional','extraordinario'].includes(m.naturaleza)){natureCounts[m.categoria_id]??={};natureCounts[m.categoria_id][m.naturaleza]=(natureCounts[m.categoria_id][m.naturaleza]||0)+1;}}});
+  const linked={},natureCounts={};(state.movimientos||[]).forEach(m=>{if(m.categoria_id){linked[m.categoria_id]=(linked[m.categoria_id]||0)+1;if(m.estado!=='anulado'&&['esencial','importante','discrecional','extraordinario'].includes(m.naturaleza)){natureCounts[m.categoria_id]??={};natureCounts[m.categoria_id][m.naturaleza]=(natureCounts[m.categoria_id][m.naturaleza]||0)+1;}}});
   const natureLabels={esencial:'Esencial',importante:'Importante',discrecional:'Discrecional',extraordinario:'Extraordinario'};
   const suggestedNature=id=>{const counts=natureCounts[id]||{},winner=Object.entries(counts).sort((a,b)=>b[1]-a[1]||['esencial','importante','discrecional','extraordinario'].indexOf(a[0])-['esencial','importante','discrecional','extraordinario'].indexOf(b[0]))[0];return winner?('Más habitual: '+natureLabels[winner[0]]):'Sin historial de naturaleza';};
   const active=state.categorias.filter(c=>c.estado==='activa').sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
