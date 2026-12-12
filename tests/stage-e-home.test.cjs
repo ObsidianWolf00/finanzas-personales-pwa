@@ -141,7 +141,7 @@ test('las alertas de Inicio ofrecen resolver cada aviso y abrir el centro comple
 
 test('Más respeta el orden de secciones definido en diseño v1.1',()=>{
   const menu=index.match(/<div class="more-grid">([\s\S]*?)<\/div>/)?.[1]||'';
-  const positions=['informes','alertas','calendario','categorias','ajustes','configuracion','acerca'].map(x=>menu.indexOf('data-goto="'+x+'"'));
+  const positions=['alertas','informes','calendario','categorias','ajustes','configuracion','acerca'].map(x=>menu.indexOf('data-goto="'+x+'"'));
   assert.ok(positions.every(x=>x>=0));
   assert.deepEqual(positions,[...positions].sort((a,b)=>a-b));
 });
