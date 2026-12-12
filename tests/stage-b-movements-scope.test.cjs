@@ -44,3 +44,10 @@ test('los filtros permiten varios tipos y mostrar anulados de forma explícita',
  assert.match(source,/data-movement-show-cancelled/);
  assert.match(source,/movementFilters\.showCancelled\|\|/);
 });
+
+test('las filas muestran icono, descripción o categoría y chips de estado',()=>{
+ assert.match(source,/movement-type-icon/);
+ assert.match(source,/const title=m\.descripcion\|\|categoryName/);
+ assert.match(source,/movement-chip/);
+ assert.match(source,/movement-voided/);
+});
