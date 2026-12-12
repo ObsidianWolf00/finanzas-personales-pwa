@@ -5,6 +5,15 @@ const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const labels={critica:'Crítica',advertencia:'Advertencia',informativa:'Información'};
 const order={critica:0,advertencia:1,informativa:2};
 let filter='todas';
+function alertKey(alert){return JSON.stringify([alert.codigo||'',alert.mensaje||'',alert.importe_minor??null,alert.id||null]);}
+function dismissInformational(alert){
+ if(alert.nivel!=='informativa')return;
+ const state=root.FinanzasStorageV2.readCurrent();if(!state)return;
+ const key=alertKey(alert),previous=Array.isArray(state.metadatos?.alertas_descartadas)?state.metadatos.alertas_descartadas:[];
+ if(previous.includes(key))return;
+ root.FinanzasStorageV2.saveState({...state,metadatos:{...(state.metadatos||{}),alertas_descartadas:[...previous,key]}});
+ render();
+}
 function actionLabel(alert){return ({deficit:'Ver qué recortar',reservas_descubiertas:'Retirar de una reserva',periodo_no_configurado:'Configurar cobro',deuda_vencida:'Pagar deuda',recurrente_vencido:'Confirmar pago',deuda_proxima:'Ver deuda',obligacion_otra_moneda:'Ver obligación',capacidad_mensual_negativa:'Revisar recurrentes',copia_desactualizada:'Hacer copia',fondo_bajo:'Ver fondo',plan_reparto_disponible:'Ver plan de reparto',datos_insuficientes:'Completar datos',gasto_esencial_sin_definir:'Definir gasto esencial',modo_prudente:'Ver presupuesto prudente'})[alert.codigo]||'Ver sección relacionada'};
 function destination(alert){
  const code=alert.codigo||'';
@@ -52,15 +61,26 @@ function render(){
    if(Number.isFinite(elapsed)&&elapsed>=reminderDays)alerts.push({codigo:'copia_desactualizada',nivel:'informativa',mensaje:'Han pasado '+elapsed+' días desde la última copia registrada. Exporta una copia reciente para proteger tus datos.'});
   }
   alerts.sort((a,b)=>(order[a.nivel]??9)-(order[b.nivel]??9));
+  const currentInfoKeys=new Set(alerts.filter(a=>a.nivel==='informativa').map(alertKey));
+  const storedDismissed=Array.isArray(state.metadatos?.alertas_descartadas)?state.metadatos.alertas_descartadas:[];
+  const activeDismissed=storedDismissed.filter(key=>currentInfoKeys.has(key));
+  if(activeDismissed.length!==storedDismissed.length)root.FinanzasStorageV2.saveState({...state,metadatos:{...(state.metadatos||{}),alertas_descartadas:activeDismissed}});
+  const activeAlerts=alerts.filter(a=>a.nivel!=='informativa'||!activeDismissed.includes(alertKey(a)));
+  alerts.length=0;alerts.push(...activeAlerts);
   root.updateAlertBadge?.(alerts.length);
   const counts={critica:0,advertencia:0,informativa:0};
   alerts.forEach(a=>{if(counts[a.nivel]!==undefined)counts[a.nivel]++});
   const visible=alerts.filter(a=>filter==='todas'||a.nivel===filter);
   const tabs=[['todas','Todas ('+alerts.length+')'],['critica','Críticas ('+counts.critica+')'],['advertencia','Advertencias ('+counts.advertencia+')'],['informativa','Informativas ('+counts.informativa+')']];
-  const cards=visible.map((a,i)=>'<article class="note-card '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'"><div class="section-head"><strong>'+escapeHtml(labels[a.nivel]||'Aviso')+'</strong></div><p>'+escapeHtml(a.mensaje)+'</p>'+(a.importe_minor!=null?'<p class="muted">Importe relacionado: '+(a.importe_minor/100).toFixed(2)+' CUP</p>':'')+'<button type="button" class="button button-outline" data-alert-index="'+alerts.indexOf(a)+'">'+escapeHtml(actionLabel(a))+'</button></article>').join('');
+  const cards=visible.map((a,i)=>'<article class="note-card '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'" data-alert-card-index="'+alerts.indexOf(a)+'"><div class="section-head"><strong>'+escapeHtml(labels[a.nivel]||'Aviso')+'</strong></div><p>'+escapeHtml(a.mensaje)+'</p>'+(a.importe_minor!=null?'<p class="muted">Importe relacionado: '+(a.importe_minor/100).toFixed(2)+' CUP</p>':'')+'<div class="v2-actions"><button type="button" class="button button-outline" data-alert-index="'+alerts.indexOf(a)+'">'+escapeHtml(actionLabel(a))+'</button>'+(a.nivel==='informativa'?'<button type="button" class="text-button" data-alert-dismiss-index="'+alerts.indexOf(a)+'">Descartar</button>':'')+'</div></article>').join('');
   host.innerHTML='<div class="stat-grid"><article class="stat"><span>Críticas</span><strong>'+counts.critica+'</strong></article><article class="stat"><span>Advertencias</span><strong>'+counts.advertencia+'</strong></article><article class="stat"><span>Informativas</span><strong>'+counts.informativa+'</strong></article></div><div class="e-tabs">'+tabs.map(([v,l])=>'<button type="button" class="e-tab '+(filter===v?'active':'')+'" data-alert-filter="'+v+'">'+l+'</button>').join('')+'</div>'+(cards||'<div class="panel"><div class="empty">No hay alertas en esta categoría.</div></div>');
   host.querySelectorAll('[data-alert-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.alertFilter;render()});
   host.querySelectorAll('[data-alert-index]').forEach(b=>b.onclick=()=>destination(alerts[Number(b.dataset.alertIndex)]));
+  host.querySelectorAll('[data-alert-dismiss-index]').forEach(b=>b.onclick=()=>dismissInformational(alerts[Number(b.dataset.alertDismissIndex)]));
+  host.querySelectorAll('[data-alert-card-index]').forEach(card=>{
+   let startX=null;card.addEventListener('touchstart',event=>{startX=event.changedTouches?.[0]?.clientX??null},{passive:true});
+   card.addEventListener('touchend',event=>{const endX=event.changedTouches?.[0]?.clientX;if(startX!==null&&endX!==undefined&&startX-endX>75){const alert=alerts[Number(card.dataset.alertCardIndex)];dismissInformational(alert);}startX=null;},{passive:true});
+  });
  }catch(error){root.updateAlertBadge?.(0);console.error('No se pudo actualizar el centro de alertas:',error);host.innerHTML='<div class="note-card"><strong>No se pudieron calcular las alertas</strong><p>'+escapeHtml(error.message)+'</p></div>';}
 }
 root.openAlertDestination=destination;
