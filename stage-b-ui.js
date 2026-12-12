@@ -214,6 +214,23 @@
     const pageStart=visibleMovements.length?movementPage*movementPageSize+1:0,pageEnd=Math.min((movementPage+1)*movementPageSize,visibleMovements.length);
     const pager=visibleMovements.length>movementPageSize?'<div class="movement-pagination"><span>Mostrando '+pageStart+'–'+pageEnd+' de '+visibleMovements.length+'</span><div><button type="button" class="button button-outline" data-movement-page="-1" '+(movementPage===0?'disabled':'')+'>Anterior</button><button type="button" class="button button-outline" data-movement-page="1" '+(movementPage>=pageCount-1?'disabled':'')+'>Siguiente</button></div></div>':'';
     $('v2MovementList').innerHTML='<div class="movement-period-totals"><h3>Totales del ámbito filtrado</h3><div class="movement-period-total-grid">'+totalHtml+'</div></div>'+(dayHtml|| (movements.length?'<div class="empty">No hay movimientos que coincidan con el ámbito y los filtros.</div>':'<div class="empty">Aún no hay movimientos. Registra tu primer gasto o ingreso.<p><button type="button" class="button button-primary" data-empty-register>Registrar</button></p></div>'))+pager;
+    $('v2MovementList').querySelectorAll('[data-v2-detail]').forEach(row=>{
+      let start=null;
+      row.addEventListener('touchstart',event=>{if(event.target.closest('button')){start=null;return;}const point=event.changedTouches?.[0];start=point?{x:point.clientX,y:point.clientY}:null;},{passive:true});
+      row.addEventListener('touchend',event=>{
+        const point=event.changedTouches?.[0];if(!start||!point)return;
+        const dx=point.clientX-start.x,dy=Math.abs(point.clientY-start.y);start=null;
+        if(dx<-80&&dy<35){
+          const movement=data.movimientos.find(m=>m.id===row.dataset.v2Detail);
+          const reversed=movement&&data.movimientos.some(m=>m.tipo==='reversion'&&m.estado!=='anulado'&&m.reversa_de===movement.id);
+          if(!movement||movement.estado==='anulado'||reversed)return;
+          if(confirm('¿Anular «'+movement.descripcion+'»? '+movementEffect(movement)+' Se conservará en el historial y dejará de afectar los saldos.')){
+            const reason=prompt('Motivo de anulación (opcional):','')||'';
+            try{data=window.FinanzasEngineV2.cancelMovement(data,movement.id,reason);persist();}catch(error){alert(error.message);}
+          }
+        }
+      },{passive:true});
+    });
 
   }
   let receivableFilter = 'pendientes';
