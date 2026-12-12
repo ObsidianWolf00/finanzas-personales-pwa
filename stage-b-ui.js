@@ -354,7 +354,7 @@
       html += '<label>Cuenta a conciliar<select id="v2Account">'+accountOptions()+'</select></label><label>Saldo real que tienes<input id="v2Actual" type="number" min="0" step="0.01" required></label><label>Motivo<input id="v2Reason" maxlength="160"></label><p class="muted">Se calculará la diferencia con el saldo registrado y se pedirá confirmación antes de crear el ajuste.</p>';
     }
     $('v2DynamicFields').innerHTML = html;
-    $('v2DynamicFields').querySelector('[data-open-pay-calendar]')?.addEventListener('click',()=>{dialog?.close();root.goto?.('calendario');});
+    $('v2DynamicFields').querySelector('[data-open-pay-calendar]')?.addEventListener('click',()=>{dialog?.close();window.goto?.('calendario');});
     const updateSelect = (id, currency, excluded) => {
       const select=$(id);
       if (!select) return;
