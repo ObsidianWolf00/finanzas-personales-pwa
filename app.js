@@ -145,7 +145,7 @@ function bind(){document.querySelectorAll('.tab').forEach(b=>b.addEventListener(
   showToast('Datos restablecidos. Comienza la configuración inicial.');
  }catch(error){console.error('No se pudieron restablecer los datos:',error);showToast(error.message||'No se pudieron restablecer los datos');}
 };document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());document.addEventListener('click',e=>{const b=e.target.closest('.edit-movement');if(!b)return;const t=state.transactions.find(x=>x.id===b.dataset.id);if(t)openMovement(t)});}
-window.updateAlertBadge=function(count){const button=$('alertBell'),badge=$('alertBellCount');if(!button||!badge)return;const value=Math.max(0,Number(count)||0);badge.textContent=value>99?'99+':String(value);badge.classList.toggle('hidden',value===0);button.setAttribute('aria-label',value+' alertas pendientes');};
+window.updateAlertBadge=function(count){const button=$('alertBell'),badge=$('alertBellCount'),moreBadge=$('moreAlertBadge');const value=Math.max(0,Number(count)||0),label=value>99?'99+':String(value);if(badge){badge.textContent=label;badge.classList.toggle('hidden',value===0)}if(moreBadge){moreBadge.textContent=label;moreBadge.classList.toggle('hidden',value===0)}if(button)button.setAttribute('aria-label',value+' alertas pendientes');};
 function handleAndroidBackButton(){
  const dialog=document.querySelector('dialog[open]');
  if(dialog){dialog.close();return}
