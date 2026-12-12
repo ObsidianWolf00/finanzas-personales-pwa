@@ -15,6 +15,11 @@ test('cada alerta financiera dirige a la sección que permite resolverla', () =>
   assert.match(alerts, /case 'periodo_no_configurado':[\s\S]*root\.goto\?\.\('calendario'\)/);
   assert.match(alerts, /case 'copia_desactualizada':[\s\S]*root\.goto\?\.\('ajustes'\)/);
   assert.match(alerts, /case 'gasto_esencial_sin_definir':[\s\S]*root\.goto\?\.\('configuracion'\)/);
+  assert.match(alerts, /case 'capacidad_mensual_negativa':[\s\S]*root\.showPlanTab\?\.\('recurrentes'\)/);
+  assert.match(alerts, /case 'plan_reparto_disponible':[\s\S]*root\.showPlanTab\?\.\('reparto'\)/);
+  assert.match(alerts, /function actionLabel\(alert\)/);
+  assert.match(alerts, /reservas_descubiertas:'Retirar de una reserva'/);
+  assert.match(alerts, /capacidad_mensual_negativa:'Revisar recurrentes'/);
 });
 
 test('Acerca de está disponible desde Más y explica privacidad y planificación', () => {
