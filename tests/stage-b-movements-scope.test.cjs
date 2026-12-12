@@ -68,3 +68,8 @@ test('el neto diario excluye transferencias y movimientos anulados y compensa re
 test('si no existe período abierto, el ámbito actual explica que muestra todos los movimientos',()=>{
  assert.match(source,/No hay un período financiero abierto; se muestran todos los movimientos registrados hasta hoy/);
 });
+
+test('el rango personalizado propone inicialmente el mes actual hasta hoy',()=>{
+ assert.match(source,/movementRangeStart=today\.slice\(0,7\)\+'-01'/);
+ assert.match(source,/movementRangeEnd=today/);
+});
