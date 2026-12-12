@@ -18,5 +18,5 @@ test('el detalle ofrece acciones y la duplicación abre un movimiento nuevo',()=
  assert.match(source,/data-detail-duplicate/);
  assert.match(source,/function duplicateMovement\(m\)/);
  assert.match(source,/Copia de /);
- assert.match(source,/es_cobro_principal/);
+ assert.match(source,/v2Principal\)\$\)\?\$\('v2Principal'\)\.checked=false/);
 });
