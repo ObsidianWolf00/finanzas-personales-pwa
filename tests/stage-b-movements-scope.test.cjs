@@ -29,3 +29,10 @@ test('la lista agrupa movimientos por día e informa los gastos CUP del día', (
   assert.match(source, /Gastos CUP:/);
   assert.match(source, /Object\.entries\(grouped\)/);
 });
+
+test('Movimientos pagina el historial para evitar renderizar miles de filas a la vez',()=>{
+ assert.match(source,/movementPageSize=50/);
+ assert.match(source,/visibleMovements\.slice\(movementPage\*movementPageSize/);
+ assert.match(source,/Mostrando /);
+ assert.match(source,/data-movement-page/);
+});
