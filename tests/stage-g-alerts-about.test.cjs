@@ -64,3 +64,8 @@ test('la lista general agrupa las alertas por nivel',()=>{
  assert.match(alerts,/alert-group-heading/);
  assert.match(alerts,/filter==='todas'&&previousLevel!==a\.nivel/);
 });
+
+test('la alerta de modo prudente ofrece registrar cobro y abre el calendario',()=>{
+ assert.match(alerts,/modo_prudente:'Registrar cobro'/);
+ assert.match(alerts,/case 'modo_prudente':[\s\S]*root\.goto\?\.\('calendario'\)/);
+});
