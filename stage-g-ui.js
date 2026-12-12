@@ -14,7 +14,7 @@ function dismissInformational(alert){
  root.FinanzasStorageV2.saveState({...state,metadatos:{...(state.metadatos||{}),alertas_descartadas:[...previous,key]}});
  render();
 }
-function actionLabel(alert){return ({deficit:'Ver qué recortar',reservas_descubiertas:'Retirar de una reserva',periodo_no_configurado:'Configurar cobro',deuda_vencida:'Pagar deuda',recurrente_vencido:'Confirmar pago',deuda_proxima:'Ver deuda',obligacion_otra_moneda:'Ver obligación',capacidad_mensual_negativa:'Revisar recurrentes',copia_desactualizada:'Hacer copia',fondo_bajo:'Ver fondo',plan_reparto_disponible:'Ver plan de reparto',datos_insuficientes:'Completar datos',gasto_esencial_sin_definir:'Definir gasto esencial',modo_prudente:'Ver presupuesto prudente'})[alert.codigo]||'Ver sección relacionada'};
+function actionLabel(alert){return ({deficit:'Ver qué recortar',reservas_descubiertas:'Retirar de una reserva',periodo_no_configurado:'Configurar cobro',deuda_vencida:'Pagar deuda',recurrente_vencido:'Confirmar pago',deuda_proxima:'Ver deuda',obligacion_otra_moneda:'Ver obligación',capacidad_mensual_negativa:'Revisar recurrentes',copia_desactualizada:'Hacer copia',fondo_bajo:'Ver fondo',plan_reparto_disponible:'Ver plan de reparto',datos_insuficientes:'Completar datos',gasto_esencial_sin_definir:'Definir gasto esencial',modo_prudente:'Registrar cobro'})[alert.codigo]||'Ver sección relacionada'};
 function destination(alert){
  const code=alert.codigo||'';
  switch(code){
@@ -30,6 +30,7 @@ function destination(alert){
   case 'obligacion_otra_moneda':
    root.goto?.('plan');root.showPlanTab?.('presupuesto');break;
   case 'periodo_no_configurado':
+  case 'modo_prudente':
    root.goto?.('calendario');break;
   case 'copia_desactualizada':
    root.goto?.('ajustes');break;
@@ -41,7 +42,6 @@ function destination(alert){
   case 'plan_reparto_disponible':
    root.goto?.('plan');root.showPlanTab?.('reparto');break;
   case 'deficit':
-  case 'modo_prudente':
   default:
    root.goto?.('plan');root.showPlanTab?.('presupuesto');break;
  }
