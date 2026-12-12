@@ -224,7 +224,7 @@
           const movement=data.movimientos.find(m=>m.id===row.dataset.v2Detail);
           const reversed=movement&&data.movimientos.some(m=>m.tipo==='reversion'&&m.estado!=='anulado'&&m.reversa_de===movement.id);
           if(!movement||movement.estado==='anulado'||reversed)return;
-          if(confirm('¿Anular «'+movement.descripcion+'»? '+movementEffect(movement)+' Se conservará en el historial y dejará de afectar los saldos.')){
+          if(confirm('¿Anular «'+movement.descripcion+'»? '+movementCancellationEffect(movement)+' Se conservará en el historial y dejará de afectar los saldos.')){
             const reason=prompt('Motivo de anulación (opcional):','')||'';
             try{data=window.FinanzasEngineV2.cancelMovement(data,movement.id,reason);persist();}catch(error){alert(error.message);}
           }
@@ -1067,7 +1067,7 @@
         if (m) openMovement(m);
       } else if (cancel) {
         const m=data.movimientos.find(x=>x.id===cancel.dataset.v2Cancel);
-        if (m && confirm('¿Anular «'+m.descripcion+'»? '+movementEffect(m)+' Se conservará en el historial y dejará de afectar los saldos.')) {
+        if (m && confirm('¿Anular «'+m.descripcion+'»? '+movementCancellationEffect(m)+' Se conservará en el historial y dejará de afectar los saldos.')) {
           const reason=prompt('Motivo de anulación (opcional):','')||'';
           try { data=window.FinanzasEngineV2.cancelMovement(data,m.id,reason); persist(); }
           catch(error) { alert(error.message); }
@@ -1111,6 +1111,10 @@
     if(m.tipo==='reversion')return 'Contrarresta el efecto del movimiento original vinculado.';
     return 'Este registro conserva su efecto histórico en los saldos y movimientos.';
   }
+  function movementCancellationEffect(m){
+    const recurrent=m.recurrente_id?data.recurrentes.find(r=>r.id===m.recurrente_id):null;
+    return movementEffect(m)+(recurrent?' También se restaurará la próxima fecha del recurrente «'+recurrent.nombre+'».':'');
+  }
   function duplicateMovement(m){
     const today=new Date(),date=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
     openMovement(null,{tipo:m.tipo,fecha:date,descripcion:'Copia de '+(m.descripcion||typeNames[m.tipo]||'movimiento'),moneda:m.moneda,importe_minor:m.importe_minor,cuenta_id:m.cuenta_id,categoria_id:m.categoria_id,naturaleza:m.naturaleza,asignacion_id:m.asignacion_id,adelanto_id:m.adelanto_id,deuda_id:m.deuda_id,cuenta_origen_id:m.cuenta_origen_id,cuenta_destino_id:m.cuenta_destino_id,importe_entregado_minor:m.importe_entregado_minor,importe_recibido_minor:m.importe_recibido_minor,comision_minor:m.comision_minor,importe_por_cobrar_minor:m.importe_por_cobrar_minor,persona:m.persona,subtipo:m.subtipo,mes_cobro:m.mes_cobro});
@@ -1129,7 +1133,7 @@
         if(event.target.closest('[data-detail-edit]')){dlg.close();openMovement(selected);return;}
         if(event.target.closest('[data-detail-duplicate]')){dlg.close();duplicateMovement(selected);return;}
         if(event.target.closest('[data-detail-cancel]')){
-          if(confirm('¿Anular «'+selected.descripcion+'»? '+movementEffect(selected)+' Se conservará en el historial y dejará de afectar los saldos.')){
+          if(confirm('¿Anular «'+selected.descripcion+'»? '+movementCancellationEffect(selected)+' Se conservará en el historial y dejará de afectar los saldos.')){
             const reason=prompt('Motivo de anulación (opcional):','')||'';
             try{data=window.FinanzasEngineV2.cancelMovement(data,selected.id,reason);dlg.close();persist();}catch(error){alert(error.message);}
           }
