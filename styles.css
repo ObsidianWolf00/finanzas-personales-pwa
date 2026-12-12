@@ -326,3 +326,5 @@ button:focus-visible {
 .alert-group-heading{margin:18px 2px 8px;font-size:13px;font-weight:800}.alert-group-heading:first-child{margin-top:8px}
 
 .movement-day .movement[data-v2-detail]{touch-action:pan-y}
+
+.movement-detail-header{display:flex;flex-direction:column;gap:5px;padding:12px;margin:0 0 14px;border-radius:12px;background:var(--soft,#f3f5f8)}.movement-detail-header strong{font-size:22px;overflow-wrap:anywhere}.movement-detail-header span{font-size:11px;color:var(--muted)}
