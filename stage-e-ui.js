@@ -81,7 +81,8 @@ function renderHome(){
  const bar=moneyProgress(plan.gastos_hoy_minor,plan.limite_diario_minor);
  const items=[...plan.recurrentes.items.map(x=>({...x,tipo:'Recurrente'})),...plan.deudas.items.map(x=>({...x,fecha:x.fecha_limite||plan.fecha_hoy,nombre:x.acreedor,tipo:'Deuda'}))].sort((a,b)=>a.fecha.localeCompare(b.fecha)).slice(0,3);
  const next=items.length?items.map(x=>'<div class="e-due-row"><span>'+esc(x.fecha)+'</span><strong>'+esc(x.nombre)+'</strong><small>'+x.tipo+'</small><b>'+money(x.importe_minor)+'</b></div>').join(''):'<p class="muted">No hay compromisos CUP pendientes dentro del horizonte.</p>';
- const alerts=plan.alertas.filter(a=>!['reservas_descubiertas','periodo_no_configurado'].includes(a.codigo)).slice(0,3).map(a=>'<div class="e-alert '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'"><strong>'+esc(a.nivel==='critica'?'Crítica':a.nivel==='advertencia'?'Aviso':'Información')+'</strong><span>'+esc(a.mensaje)+'</span></div>').join('');
+ const homeAlerts=plan.alertas.filter(a=>!['reservas_descubiertas','periodo_no_configurado'].includes(a.codigo)).sort((a,b)=>({critica:0,advertencia:1,informativa:2}[a.nivel]??9)-({critica:0,advertencia:1,informativa:2}[b.nivel]??9)).slice(0,3);
+ const alerts=homeAlerts.map((a,i)=>'<div class="e-alert '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'"><strong>'+esc(a.nivel==='critica'?'Crítica':a.nivel==='advertencia'?'Aviso':'Información')+'</strong><span>'+esc(a.mensaje)+'</span><button type="button" class="text-button" data-e-alert-index="'+i+'">Resolver</button></div>').join('');
  const latestIncome=(data.movimientos||[]).filter(m=>m.tipo==='ingreso'&&m.es_cobro_principal&&m.estado!=='anulado').sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
  const hasPlan=data.planes.some(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id);
  const newPay=latestIncome&&latestIncome.fecha===plan.periodo_inicio&&!hasPlan?'<div class="e-banner info"><strong>Nuevo período</strong><span>Ya registraste el cobro principal. Puedes revisar una propuesta de reparto sin mover dinero automáticamente.</span><button class="text-button" data-e-plan-tab="reparto">Ver plan de reparto</button></div>':'';
@@ -93,11 +94,13 @@ function renderHome(){
  '<div class="button-row e-quick"><button class="button button-outline" id="eQuickExpense">− Gasto</button><button class="button button-outline" id="eQuickIncome">+ Ingreso</button></div><button class="text-button" data-e-plan-tab="presupuesto">¿Cómo se calculó?</button></article>'+
  newPay+
  '<article class="e-card"><div class="section-head"><h3>Comprometido hasta el cobro</h3><button class="text-button" data-e-plan-tab="presupuesto">Ver todo</button></div><div class="e-commit-total">'+money(plan.comprometido_minor)+' <small>+ margen '+money(plan.margen_minor)+'</small></div>'+next+'</article>'+
- payHomeMarkup()+(alerts?'<article class="e-card"><h3>Alertas</h3>'+alerts+'</article>':'');
+ payHomeMarkup()+(alerts?'<article class="e-card"><div class="section-head"><h3>Alertas</h3><button type="button" class="text-button" data-e-all-alerts>Ver todas</button></div>'+alerts+'</article>':'');
  $('eQuickExpense').onclick=()=>root.openMovementV2?.(null,{tipo:'gasto',moneda:'CUP',cuenta_id:defaultOperationalAccount('CUP')});
  $('eQuickIncome').onclick=()=>root.openMovementV2?.(null,{tipo:'ingreso',moneda:'CUP',cuenta_id:defaultOperationalAccount('CUP')});
  bindHomeLinks(el);
  el.querySelectorAll('[data-e-goto-pay]').forEach(b=>b.onclick=()=>root.goto?.('calendario'));
+ el.querySelectorAll('[data-e-alert-index]').forEach(b=>b.onclick=()=>root.openAlertDestination?.(homeAlerts[Number(b.dataset.eAlertIndex)]));
+ el.querySelector('[data-e-all-alerts]')?.addEventListener('click',()=>root.goto?.('alertas'));
  el.querySelectorAll('[data-e-goto-plan]').forEach(b=>b.onclick=()=>{root.goto?.('plan');showPlanTab('presupuesto')});
  el.querySelectorAll('[data-e-plan-tab]').forEach(b=>b.onclick=()=>{root.goto?.('plan');showPlanTab(b.dataset.ePlanTab)});
 }
