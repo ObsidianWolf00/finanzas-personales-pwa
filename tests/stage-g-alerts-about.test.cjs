@@ -74,3 +74,12 @@ test('la insignia de alertas solo cuenta críticas y advertencias',()=>{
  assert.match(alerts,/const badgeCount=alerts\.filter\(a=>a\.nivel==='critica'\|\|a\.nivel==='advertencia'\)\.length/);
  assert.match(alerts,/updateAlertBadge\?\.\(badgeCount\)/);
 });
+
+test('la clave de descarte informativo permanece estable mientras siga la misma alerta',()=>{
+ const vm=require('node:vm');
+ const match=alerts.match(/function alertKey\(alert\)\{[^}]+\}/);
+ assert.ok(match);
+ const key=vm.runInNewContext('('+match[0]+')');
+ assert.equal(key({codigo:'fondo_bajo',mensaje:'Fondo al 20 %'}),key({codigo:'fondo_bajo',mensaje:'Fondo al 18 %'}));
+ assert.notEqual(key({codigo:'fondo_bajo',id:'a'}),key({codigo:'fondo_bajo',id:'b'}));
+});
