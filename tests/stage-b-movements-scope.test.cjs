@@ -116,5 +116,5 @@ test('cada bloque virtualizado conserva su fecha y el neto diario aunque el prim
 
 test('cada bloque virtualizado declara un índice local antes de construir su clave',()=>{
  assert.match(source,/for\(let offset=0;offset<rows\.length;offset\+=8\)\{\s*const index=Math\.floor\(offset\/8\);\s*const heading=/);
- assert.match(source,/chunks\.push\(\{key:date\+': '\+index/);
+ assert.match(source,/chunks\.push\(\{key:date\+':'\+index/);
 });
