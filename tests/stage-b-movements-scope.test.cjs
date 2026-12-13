@@ -116,10 +116,11 @@ test('la creación de bloques virtualizados se ejecuta y conserva encabezados y 
  const build=vm.runInNewContext('('+match[0]+')',{formatDate:value=>'FECHA '+value,money:(value,currency)=>value+' '+currency});
  const rows=Array.from({length:17},(_,index)=>'<article>Fila '+index+'</article>');
  const chunks=build('2026-12-13',rows,1250);
- assert.equal(chunks.length,3);
- assert.deepEqual(chunks.map(chunk=>chunk.key),['2026-12-13:0','2026-12-13:1','2026-12-13:2']);
- assert.deepEqual(chunks.map(chunk=>(chunk.html.match(/<article>/g)||[]).length),[8,8,1]);
- for(const chunk of chunks){
+ const normalized=JSON.parse(JSON.stringify(chunks));
+ assert.equal(normalized.length,3);
+ assert.deepEqual(normalized.map(chunk=>chunk.key),['2026-12-13:0','2026-12-13:1','2026-12-13:2']);
+ assert.deepEqual(normalized.map(chunk=>(chunk.html.match(/<article>/g)||[]).length),[8,8,1]);
+ for(const chunk of normalized){
   assert.match(chunk.html,/FECHA 2026-12-13/);
   assert.match(chunk.html,/Neto CUP: 1250 CUP/);
  }
