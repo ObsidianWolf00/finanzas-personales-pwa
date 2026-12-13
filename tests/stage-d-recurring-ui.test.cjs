@@ -27,3 +27,6 @@ test('la evaluación de sostenibilidad muestra métricas, comprobaciones, simula
  assert.match(ui,/f\.elements\.estado\.value='activo'/);
  assert.match(ui,/f\.elements\.estado\.value='previsto'/);
 });
+
+test('la evaluación rápida ofrece importe y frecuencia sin exigir los datos de un recurrente completo',()=>{assert.match(ui,/id="stageDQuickOpen"/);assert.match(ui,/id="stageDQuickSheet" class="dialog d-quick-sheet"/);assert.match(ui,/id="stageDQuickForm"/);assert.match(ui,/name="importe" type="number"/);assert.match(ui,/name="frecuencia"/);assert.match(ui,/function evaluateQuickForm\(\)/);assert.match(ui,/evaluateRecurringCandidate\(data,c,today\(\)\)/)});
+test('la evaluación rápida no crea automáticamente el recurrente y permite completar sus datos tras decidir',()=>{assert.match(ui,/function continueToForm\(status\)/);assert.match(ui,/open\(null\)/);assert.match(ui,/full\.elements\.estado\.value=status/);assert.match(ui,/data-evaluation-action="activate"/);assert.match(ui,/data-evaluation-action="planned"/);assert.match(ui,/data-evaluation-action="discard"/)});

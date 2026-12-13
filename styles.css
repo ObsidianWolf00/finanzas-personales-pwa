@@ -362,3 +362,11 @@ button:focus-visible {
 .e-delay-table th:first-child{text-align:left;white-space:normal}
 .e-delay-table thead th{color:var(--muted);font-size:10px}
 :root[data-theme="oscuro"] .e-delay-sheet{background:#1b2738;color:#e6edf7}
+
+/* Evaluación rápida de un gasto recurrente */
+.d-quick-sheet{position:fixed;top:auto;bottom:0;left:0;right:0;margin:0 auto;width:min(100%,760px);max-width:760px;max-height:88vh;overflow:auto;padding:20px 16px calc(18px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
+.d-quick-sheet .dialog-head{margin-bottom:10px}
+.d-quick-sheet form{display:grid;gap:12px}
+.d-quick-sheet input,.d-quick-sheet select{width:100%}
+.d-quick-sheet #stageDQuickResult{margin-top:14px}
+@media(max-width:360px){.d-quick-sheet{padding-left:12px;padding-right:12px}}
