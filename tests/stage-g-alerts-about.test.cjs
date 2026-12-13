@@ -38,7 +38,7 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
   for(const version of ['alpha.85','alpha.84','alpha.83','alpha.82','alpha.81'])assert.ok(index.includes(version));
 });
 
-test('alpha90 incrementa versionCode Android respecto a alpha89', () => {
+test('alpha91 incrementa versionCode Android respecto a alpha90', () => {
   assert.ok(workflow.includes('previous_version_code = 99'));
   assert.ok(workflow.includes('version_code = 99'));
   assert.match(alerts, /case 'capacidad_mensual_negativa':[\s\S]*root\.showPlanTab\?\.\('recurrentes'\)/);
