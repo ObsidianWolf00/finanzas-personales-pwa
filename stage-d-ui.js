@@ -41,6 +41,7 @@ function evaluateForm(){
 function evaluateQuickForm(){
  const f=$('stageDQuickForm'),c={importe_minor:Math.round(Number(f.elements.importe.value)*100),moneda:'CUP',naturaleza:'discrecional',frecuencia:f.elements.frecuencia.value,n_dias:Number(f.elements.n_dias.value)||7,variabilidad_pct:0},box=$('stageDQuickResult');
  if(!Number.isSafeInteger(c.importe_minor)||c.importe_minor<=0){$('stageDQuickError').textContent='Introduce un importe mayor que cero.';return}
+ if(c.frecuencia==='cada_n_dias'&&(!Number.isSafeInteger(c.n_dias)||c.n_dias<1||c.n_dias>365)){$('stageDQuickError').textContent='Indica entre 1 y 365 días para esta frecuencia.';return}
  $('stageDQuickError').textContent='';
  const continueToForm=status=>{$('stageDQuickSheet').close();open(null);const full=$('stageDForm');full.elements.importe.value=(c.importe_minor/100).toFixed(2);full.elements.moneda.value='CUP';full.elements.naturaleza.value='discrecional';full.elements.frecuencia.value=c.frecuencia;full.elements.n_dias.value=String(c.n_dias);full.elements.variabilidad_pct.value='0';full.elements.proxima_fecha.value=today();full.elements.estado.value=status;updateFrequencyFields();$('stageDFormTitle').scrollIntoView({behavior:'smooth'})};
  showEvaluation(c,box,{activate:()=>continueToForm('activo'),planned:()=>continueToForm('previsto'),discard:()=>{$('stageDQuickSheet').close();f.reset();box.classList.add('hidden');box.innerHTML=''}});
