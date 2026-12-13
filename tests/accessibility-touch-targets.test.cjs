@@ -19,3 +19,8 @@ test('Los campos de texto no reducen el área táctil y las casillas conservan s
   assert.match(css,/input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\)/);
   assert.match(css,/\.movement-type-option input,.movement-cancelled-toggle input\s*\{[^}]*width:\s*18px/s);
 });
+
+test('Los controles del calendario y el desplegable del historial tienen objetivos táctiles de 48 dp',()=>{
+  assert.match(css,/\.calendar-toolbar \.button\s*\{[^}]*min-width:\s*48px[^}]*min-height:\s*48px/s);
+  assert.match(css,/\.goal-history>summary\s*\{[^}]*min-height:\s*48px[^}]*display:\s*flex/s);
+});
