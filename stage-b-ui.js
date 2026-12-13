@@ -5,7 +5,7 @@
   let goalStatusFilter = 'activos';
   const movementFilters = { search:'', type:[], currency:'all', account:'all', category:'all', nature:'all', showCancelled:false };
   let movementScope='actual', movementRangeStart='', movementRangeEnd='';
-  let movementVirtualItems=[], movementVirtualOffsets=[0], movementVirtualHeights=new Map(), movementVirtualBound=false, movementVirtualFrame=0;
+  let movementVirtualItems=[], movementVirtualOffsets=[0], movementVirtualHeights=new Map(), movementVirtualBound=false, movementVirtualFrame=0, movementVirtualEmptyHtml='';
   let dialog = null;
   const currencyNames = { CUP: 'CUP', EUR: 'EUR', USD: 'USD' };
   const typeNames = {
@@ -36,6 +36,7 @@
   function movementVirtualRender(){
     const host=$('v2MovementList');if(!host)return;
     const content=host.querySelector('.movement-virtual-content');if(!content)return;
+    if(!movementVirtualItems.length){content.innerHTML=movementVirtualEmptyHtml;return;}
     if(!movementVirtualBound){
       movementVirtualBound=true;
       const schedule=()=>{if(movementVirtualFrame)return;movementVirtualFrame=requestAnimationFrame(()=>{movementVirtualFrame=0;movementVirtualRender();});};
@@ -268,7 +269,7 @@
     const scopeNote=movementScope==='actual'&&!scopeStart?'<p class="muted">No hay un período financiero abierto; se muestran todos los movimientos registrados hasta hoy.</p>':'';
     const emptyHtml=movements.length?'<div class="empty">No hay movimientos que coincidan con el ámbito y los filtros.</div>':'<div class="empty">Aún no hay movimientos. Registra tu primer gasto o ingreso.<p><button type="button" class="button button-primary" data-empty-register>Registrar</button></p></div>';
     $('v2MovementList').innerHTML='<div class="movement-period-totals"><h3>Totales del ámbito filtrado</h3>'+scopeNote+'<div class="movement-period-total-grid">'+totalHtml+'</div></div><div class="movement-virtual-content"></div>';
-    if(dayHtml.length)setMovementVirtualItems(dayHtml);else $('v2MovementList').querySelector('.movement-virtual-content').innerHTML=emptyHtml;
+    movementVirtualEmptyHtml=emptyHtml;setMovementVirtualItems(dayHtml);
 
 
   }
@@ -324,7 +325,7 @@
     host.innerHTML='<div class="movement-scope-row"><label>Ámbito<select data-movement-scope><option value="actual">Período actual</option><option value="mes">Mes natural</option><option value="rango">Rango de fechas</option></select></label>'+(movementScope==='rango'?'<label>Desde<input type="date" data-movement-range-start value="'+esc(movementRangeStart)+'"></label><label>Hasta<input type="date" data-movement-range-end value="'+esc(movementRangeEnd)+'"></label>':'')+'</div><div class="movement-filter-toolbar"><div class="movement-filter-search"><input type="search" data-movement-filter="search" value="'+esc(movementFilters.search)+'" placeholder="Buscar por descripción, categoría o persona..." aria-label="Buscar movimientos"></div><button type="button" class="button button-outline movement-filter-open" data-open-movement-filters><span aria-hidden="true">☷</span> Filtros'+(active.length||movementFilters.type.length||movementFilters.showCancelled?' ('+(active.length+movementFilters.type.length+(movementFilters.showCancelled?1:0))+')':'')+'</button></div>'+(active.length||movementFilters.type.length||movementFilters.showCancelled?'<div class="movement-filter-active">'+chips+'<button type="button" class="movement-filter-clear" data-clear-all-movement-filters>Limpiar todo</button></div>':'');
     const scopeSelect=host.querySelector('[data-movement-scope]');if(scopeSelect){scopeSelect.value=movementScope;scopeSelect.onchange=()=>{movementScope=scopeSelect.value;if(movementScope==='rango'&&!movementRangeStart){const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');movementRangeStart=today.slice(0,7)+'-01';movementRangeEnd=today;}render();};}
     host.querySelector('[data-movement-range-start]')?.addEventListener('change',event=>{movementRangeStart=event.target.value;render();});
-    host.querySelector('[data-movement-range-end]')?.addEventListener('change',event=>{movementRangeEnd=event.target.value;movementPage=0;render();});
+    host.querySelector('[data-movement-range-end]')?.addEventListener('change',event=>{movementRangeEnd=event.target.value;render();});
     const dialog=$('v2MovementFilterDialog');
     if(dialog){
       const body=$('v2MovementFilterDialogBody');
