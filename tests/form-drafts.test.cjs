@@ -107,3 +107,8 @@ test('el formulario de movimientos usa pantalla completa con acciones fijas y zo
  assert.match(styles,/\.movement-entry-actions\s*\{[^}]*flex:\s*0 0 auto/s);
  assert.match(styles,/@media\(max-width:360px\)/);
 });
+
+test('el asistente de recurrentes no restaura el borrador de alta normal',()=>{
+ assert.ok(recurring.includes("window.openStageDRecurringFromAssistant="));
+ assert.match(recurring,/window\.openStageDRecurringFromAssistant=[\s\S]*?open\(null,\{restoreDraft:false\}\)/);
+});
