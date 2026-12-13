@@ -404,3 +404,22 @@ button, select, textarea, input:not([type="checkbox"]):not([type="radio"]) {
   width: 48px;
   height: 48px;
 }
+
+
+/* El acceso al detalle es un botón independiente de las acciones de cada movimiento. */
+.movement-main-trigger {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+.movement-main-trigger:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
