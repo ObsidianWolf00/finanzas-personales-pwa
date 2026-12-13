@@ -108,3 +108,9 @@ test('al cambiar el resultado filtrado, la virtualización reinicia mediciones y
  assert.match(source,/window\.scrollTo\(\{top,behavior:'auto'\}\)/);
  assert.match(source,/movementVirtualRender\(\)/);
 });
+
+test('cada bloque virtualizado conserva su fecha y el neto diario aunque el primer bloque salga del DOM',()=>{
+ const chunks=source.match(/for\(let offset=0;offset<rows\.length;offset\+=8\)\{[\s\S]*?chunks\.push\(\{key:date\+': '\+index[\s\S]*?\}\);/);
+ assert.match(source,/const heading='<div class="movement-day-heading"><strong>'\+formatDate\(date\)\+'<\/strong><span>Neto CUP: '\+money\(dayNet,'CUP'\)\+'<\/span><\/div>'/);
+ assert.doesNotMatch(source,/index===0\?'<div class="movement-day-heading"/);
+});
