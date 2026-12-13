@@ -26,7 +26,7 @@ test('los totales de movimientos se calculan por moneda y respetan filtros y ám
 
 test('la lista agrupa movimientos por día e informa el neto diario en CUP', () => {
   assert.match(source, /movement-day-heading/);
-  assert.match(source, /Gastos CUP:/);
+  assert.match(source, /Neto CUP:/);
   assert.match(source, /Object\.entries\(grouped\)/);
 });
 
