@@ -29,6 +29,9 @@
     const [y,m,d] = value.split('-').map(Number);
     return new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'}).format(new Date(y,m-1,d));
   };
+  function movementVirtualItemsChanged(previous,next){
+    return previous.length!==next.length||next.some((item,index)=>item.key!==previous[index]?.key||item.html!==previous[index]?.html);
+  }
   function movementVirtualRebuildOffsets(){
     movementVirtualOffsets=[0];
     movementVirtualItems.forEach(item=>movementVirtualOffsets.push(movementVirtualOffsets[movementVirtualOffsets.length-1]+(movementVirtualHeights.get(item.key)||720)));
@@ -73,7 +76,13 @@
     });
   }
   function setMovementVirtualItems(items){
+    const changed=movementVirtualItemsChanged(movementVirtualItems,items);
     movementVirtualItems=items;
+    if(changed){
+      movementVirtualHeights.clear();
+      const content=$('v2MovementList')?.querySelector('.movement-virtual-content');
+      if(content){const top=content.getBoundingClientRect().top+window.scrollY;if(window.scrollY>top)window.scrollTo({top,behavior:'auto'});}
+    }
     const keys=new Set(items.map(item=>item.key));
     for(const key of movementVirtualHeights.keys())if(!keys.has(key))movementVirtualHeights.delete(key);
     movementVirtualRebuildOffsets();
