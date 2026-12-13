@@ -32,3 +32,5 @@ test('la evaluación rápida ofrece importe y frecuencia sin exigir los datos de
 test('la evaluación rápida no crea automáticamente el recurrente y permite completar sus datos tras decidir',()=>{assert.match(ui,/const continueToForm=status=>/);assert.match(ui,/open\(null\)/);assert.match(ui,/full\.elements\.estado\.value=status/);assert.match(ui,/data-evaluation-action="activate"/);assert.match(ui,/data-evaluation-action="planned"/);assert.match(ui,/data-evaluation-action="discard"/)});
 
 test('la frecuencia Cada N días valida un intervalo de 1 a 365 antes de evaluar',()=>{assert.match(ui,/c\.frecuencia==='cada_n_dias'&&\(!Number\.isSafeInteger\(c\.n_dias\)\|\|c\.n_dias<1\|\|c\.n_dias>365\)/);assert.match(ui,/Indica entre 1 y 365 días/)});
+
+test('los recurrentes previstos ofrecen evaluar directamente desde su fila',()=>{assert.match(ui,/r\.estado==='previsto'\?[\s\S]*data-evaluate=/);assert.match(ui,/querySelectorAll\('\[data-evaluate\]'\)/);assert.match(ui,/open\(data\.recurrentes\.find\(r=>r\.id===b\.dataset\.evaluate\)\);evaluateForm\(\)/)});
