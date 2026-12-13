@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '..', 'stage-b-ui.js'), 'utf8');
+const styles = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
 
 test('Movimientos ofrece ámbito temporal y rango de fechas', () => {
   assert.match(source, /data-movement-scope/);
@@ -124,4 +125,13 @@ test('la creación de bloques virtualizados se ejecuta y conserva encabezados y 
   assert.match(chunk.html,/FECHA 2026-12-13/);
   assert.match(chunk.html,/Neto CUP: 1250 CUP/);
  }
+});
+
+
+test('el detalle de cada movimiento tiene un control de botón accesible e independiente de sus acciones',()=>{
+ assert.match(source,/class="movement-main-trigger" aria-label="'\+detailLabel\+'"/);
+ assert.match(source,/const detailLabel=esc\('Ver detalle de '\+title\+'\, '\+formatDate\(m\.fecha\)\+'\, '\+effect/);
+ assert.match(source,/class="movement-main"><button type="button" class="movement-main-trigger"/);
+ assert.match(styles,/\.movement-main-trigger\s*\{[^}]*min-height:\s*48px/s);
+ assert.match(styles,/\.movement-main-trigger:focus-visible\s*\{[^}]*outline:/s);
 });
