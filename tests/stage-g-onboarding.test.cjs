@@ -163,8 +163,8 @@ test('el asistente guarda borradores locales separados por paso y restaura solo 
   assert.match(settings,/function restoreWizardDraft\(form,stepNo\)/);
   assert.match(settings,/draft\.version!==1\|\|draft\.step!==stepNo/);
   assert.match(settings,/restoreWizardDraft\(wizardForm,step\)/);
-  assert.match(settings,/wizardForm\.addEventListener\('input',persistDraft\)/);
-  assert.match(settings,/wizardForm\.addEventListener\('change',persistDraft\)/);
+  assert.match(settings,/wizardForm\.addEventListener\?\.\('input',persistDraft\)/);
+  assert.match(settings,/wizardForm\.addEventListener\?\.\('change',persistDraft\)/);
 });
 
 test('los borradores excluyen campos sensibles y se limpian tras guardar o añadir registros',()=>{
