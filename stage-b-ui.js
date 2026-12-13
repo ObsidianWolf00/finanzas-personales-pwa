@@ -272,6 +272,7 @@
       });
       const chunks=[];
       for(let offset=0;offset<rows.length;offset+=8){
+        const index=Math.floor(offset/8);
         const heading='<div class="movement-day-heading"><strong>'+formatDate(date)+'</strong><span>Neto CUP: '+money(dayNet,'CUP')+'</span></div>';
         chunks.push({key:date+':'+index,html:'<section class="movement-day">'+heading+rows.slice(offset,offset+8).join('')+'</section>'});
       }
