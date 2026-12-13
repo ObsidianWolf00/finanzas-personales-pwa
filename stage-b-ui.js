@@ -1070,11 +1070,11 @@
         if(event.target.closest('[data-reset-movement-filters]')){
           ['currency','account','category','nature'].forEach(key=>movementFilters[key]='all');movementFilters.type=[];movementFilters.showCancelled=false;
           movementFilters.search='';
-          movementPage=0;filterDialog.close();render();
+          filterDialog.close();render();
         }
         if(event.target.closest('[data-apply-movement-filters]')){
           filterDialog.querySelectorAll('[data-movement-filter-draft]').forEach(control=>movementFilters[control.dataset.movementFilterDraft]=control.value);movementFilters.type=Array.from(filterDialog.querySelectorAll('[data-movement-type]:checked')).map(control=>control.dataset.movementType);movementFilters.showCancelled=Boolean(filterDialog.querySelector('[data-movement-show-cancelled]')?.checked);
-          movementPage=0;filterDialog.close();render();
+          filterDialog.close();render();
         }
       });
     }
@@ -1088,10 +1088,10 @@
       filterHost.addEventListener('click',event=>{
         if(event.target.closest('[data-open-movement-filters]')){$('v2MovementFilterDialog').showModal();return;}
         const clear=event.target.closest('[data-clear-movement-filter]');
-        if(clear){const key=clear.dataset.clearMovementFilter;if(key==='type')movementFilters.type=[];else if(key==='showCancelled')movementFilters.showCancelled=false;else movementFilters[key]='all';movementPage=0;render();return;}
+        if(clear){const key=clear.dataset.clearMovementFilter;if(key==='type')movementFilters.type=[];else if(key==='showCancelled')movementFilters.showCancelled=false;else movementFilters[key]='all';render();return;}
         if(event.target.closest('[data-clear-all-movement-filters]')){
           ['currency','account','category','nature'].forEach(key=>movementFilters[key]='all');movementFilters.type=[];movementFilters.showCancelled=false;
-          movementFilters.search='';movementPage=0;render();
+          movementFilters.search='';render();
         }
       });
     }
