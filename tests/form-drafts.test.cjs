@@ -80,16 +80,16 @@ test('los borradores de deudas se restauran y se eliminan al cancelar',()=>{
 });
 
 test('los tres formularios guardan cambios y eliminan el borrador al guardar o cancelar',()=>{
- assert.match(movement,/movementForm\.addEventListener\('input',saveMovementDraft\)/);
- assert.match(movement,/movementForm\.addEventListener\('change',saveMovementDraft\)/);
- assert.match(movement,/if\(!id&&movementDraftActive\)clearMovementDraft\(\)/);
- assert.match(movement,/function cancelMovementDialog\(\)[\s\S]*?clearMovementDraft\(\)/);
- assert.match(recurring,/recurringForm\.addEventListener\('input'/);
- assert.match(recurring,/recurringForm\.addEventListener\('change'/);
- assert.match(recurring,/clearRecurringDraft\(draftId\)/);
- assert.match(debt,/debtForm\.addEventListener\('input'/);
- assert.match(debt,/debtForm\.addEventListener\('change'/);
- assert.match(debt,/clearDebtDraft\(draftId\)/);
+ assert.match(movement,/movementForm\\.addEventListener\\('input',saveMovementDraft\\)/);
+ assert.match(movement,/movementForm\\.addEventListener\\('change',saveMovementDraft\\)/);
+ assert.match(movement,/if\\(movementDraftActive\\)clearMovementDraft\\(id\\|\\|null\\)/);
+ assert.match(movement,/function cancelMovementDialog\\(\\)[\\s\\S]*?clearMovementDraft\\(\\$\\('v2EditId'\\)/);
+ assert.match(recurring,/recurringForm\\.addEventListener\\('input'/);
+ assert.match(recurring,/recurringForm\\.addEventListener\\('change'/);
+ assert.match(recurring,/clearRecurringDraft\\(draftId\\)/);
+ assert.match(debt,/debtForm\\.addEventListener\\('input'/);
+ assert.match(debt,/debtForm\\.addEventListener\\('change'/);
+ assert.match(debt,/clearDebtDraft\\(draftId\\)/);
 });
 
 test('los módulos que incorporan borradores mantienen sintaxis JavaScript válida',()=>{
