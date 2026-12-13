@@ -370,3 +370,19 @@ button:focus-visible {
 .d-quick-sheet input,.d-quick-sheet select{width:100%}
 .d-quick-sheet #stageDQuickResult{margin-top:14px}
 @media(max-width:360px){.d-quick-sheet{padding-left:12px;padding-right:12px}}
+
+
+/* Accesibilidad: foco de teclado visible en todos los controles interactivos. */
+:where(a,button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+:root[data-theme="oscuro"] :where(a,button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])):focus-visible {
+  outline-color: #a9c5ff;
+}
+@media (forced-colors: active) {
+  :where(a,button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+}
