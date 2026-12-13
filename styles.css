@@ -386,3 +386,21 @@ button:focus-visible {
     outline-offset: 3px;
   }
 }
+
+
+/* Objetivos táctiles mínimos de 48 dp para formularios y acciones frecuentes. */
+button, select, textarea, input:not([type="checkbox"]):not([type="radio"]) {
+  min-height: 48px;
+}
+.text-button,
+.movement-filter-open,
+.movement-detail-actions .button,
+.movement-pagination .button,
+.movement-type-option,
+.movement-cancelled-toggle {
+  min-height: 48px;
+}
+.close {
+  width: 48px;
+  height: 48px;
+}
