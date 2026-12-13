@@ -29,7 +29,7 @@ test('la evaluación de sostenibilidad muestra métricas, comprobaciones, simula
 });
 
 test('la evaluación rápida ofrece importe y frecuencia sin exigir los datos de un recurrente completo',()=>{assert.match(ui,/id="stageDQuickOpen"/);assert.match(ui,/id="stageDQuickSheet" class="dialog d-quick-sheet"/);assert.match(ui,/id="stageDQuickForm"/);assert.match(ui,/name="importe" type="number"/);assert.match(ui,/name="frecuencia"/);assert.match(ui,/function evaluateQuickForm\(\)/);assert.match(ui,/evaluateRecurringCandidate\(data,candidate,today\(\)\)/)});
-test('la evaluación rápida no crea automáticamente el recurrente y permite completar sus datos tras decidir',()=>{assert.match(ui,/const continueToForm=status=>/);assert.match(ui,/open\(null\)/);assert.match(ui,/full\.elements\.estado\.value=status/);assert.match(ui,/data-evaluation-action="activate"/);assert.match(ui,/data-evaluation-action="planned"/);assert.match(ui,/data-evaluation-action="discard"/)});
+test('la evaluación rápida no crea automáticamente el recurrente y permite completar sus datos tras decidir',()=>{assert.match(ui,/const continueToForm=status=>/);assert.match(ui,/open\(null(?:,\{restoreDraft:false\})?\)/);assert.match(ui,/full\.elements\.estado\.value=status/);assert.match(ui,/data-evaluation-action="activate"/);assert.match(ui,/data-evaluation-action="planned"/);assert.match(ui,/data-evaluation-action="discard"/)});
 
 test('la frecuencia Cada N días valida un intervalo de 1 a 365 antes de evaluar',()=>{assert.match(ui,/c\.frecuencia==='cada_n_dias'&&\(!Number\.isSafeInteger\(c\.n_dias\)\|\|c\.n_dias<1\|\|c\.n_dias>365\)/);assert.match(ui,/Indica entre 1 y 365 días/)});
 
