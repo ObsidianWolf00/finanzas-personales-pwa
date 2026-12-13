@@ -39,7 +39,7 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
 });
 
 test('alpha93 incrementa versionCode Android respecto a alpha92', () => {
-  assert.ok(workflow.includes('previous_version_code = 101'));
+  assert.ok(workflow.includes('previous_version_code = 100'));
   assert.ok(workflow.includes('version_code = 101'));
   assert.match(alerts, /case 'capacidad_mensual_negativa':[\s\S]*root\.showPlanTab\?\.\('recurrentes'\)/);
   assert.match(alerts, /case 'plan_reparto_disponible':[\s\S]*root\.showPlanTab\?\.\('reparto'\)/);
