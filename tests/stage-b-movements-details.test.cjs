@@ -35,7 +35,9 @@ test('la fila de movimiento muestra vínculos a recurrentes o deudas y anular ex
 test('deslizar un movimiento a la izquierda permite anularlo con explicación de efectos',()=>{
  assert.match(source,/touchstart/);
  assert.match(source,/touchend/);
- assert.match(source,/dx<-80&&dy<35/);
+ assert.match(source,/start\.x-p\.clientX<80\|\|Math\.abs\(p\.clientY-start\.y\)>=35/);
+ assert.match(source,/host\.addEventListener\('touchstart'/);
+ assert.match(source,/host\.addEventListener\('touchend'/);
  assert.match(source,/movementCancellationEffect\(movement\)/);
 });
 
