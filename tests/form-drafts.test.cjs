@@ -12,7 +12,7 @@ function memoryStorage(){
 }
 
 test('los borradores de movimientos restauran tipo y campos de una alta nueva',()=>{
- const start=movement.indexOf("  const MOVEMENT_DRAFT_KEY=");
+ const start=movement.indexOf("  const MOVEMENT_DRAFT_PREFIX=");
  const end=movement.indexOf("  function persist()",start);
  assert.ok(start>=0&&end>start);
  const source=movement.slice(start,end)+';movementDraftActive=true;globalThis.api={saveMovementDraft,readMovementDraft,restoreMovementDraft,clearMovementDraft};';
