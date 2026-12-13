@@ -32,6 +32,15 @@
   function movementVirtualItemsChanged(previous,next){
     return previous.length!==next.length||next.some((item,index)=>item.key!==previous[index]?.key||item.html!==previous[index]?.html);
   }
+  function movementDayChunks(date,rows,dayNet){
+    const chunks=[];
+    for(let offset=0;offset<rows.length;offset+=8){
+      const index=Math.floor(offset/8);
+      const heading='<div class="movement-day-heading"><strong>'+formatDate(date)+'</strong><span>Neto CUP: '+money(dayNet,'CUP')+'</span></div>';
+      chunks.push({key:date+':'+index,html:'<section class="movement-day">'+heading+rows.slice(offset,offset+8).join('')+'</section>'});
+    }
+    return chunks;
+  }
   function movementVirtualRebuildOffsets(){
     movementVirtualOffsets=[0];
     movementVirtualItems.forEach(item=>movementVirtualOffsets.push(movementVirtualOffsets[movementVirtualOffsets.length-1]+(movementVirtualHeights.get(item.key)||720)));
@@ -270,13 +279,7 @@
         const amountClass=sign>0?'positive':sign<0?'negative':'';
         return '<div class="movement '+(m.estado==='anulado'?'movement-voided':'')+'" data-v2-detail="'+esc(m.id)+'"><div class="movement-type-icon" aria-hidden="true">'+(typeIcons[m.tipo]||'•')+'</div><div class="movement-main"><strong>'+esc(title)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+esc(linkedLabel)+exchangeRate+'</small>'+(chips?'<div class="movement-chips">'+chips+'</div>':'')+actions+'</div><div class="amount '+amountClass+'">'+signedLabel+amountLabel+'</div></div>';
       });
-      const chunks=[];
-      for(let offset=0;offset<rows.length;offset+=8){
-        const index=Math.floor(offset/8);
-        const heading='<div class="movement-day-heading"><strong>'+formatDate(date)+'</strong><span>Neto CUP: '+money(dayNet,'CUP')+'</span></div>';
-        chunks.push({key:date+':'+index,html:'<section class="movement-day">'+heading+rows.slice(offset,offset+8).join('')+'</section>'});
-      }
-      return chunks;
+      return movementDayChunks(date,rows,dayNet);
     }).flat();
     const scopeNote=movementScope==='actual'&&!scopeStart?'<p class="muted">No hay un período financiero abierto; se muestran todos los movimientos registrados hasta hoy.</p>':'';
     const emptyHtml=movements.length?'<div class="empty">No hay movimientos que coincidan con el ámbito y los filtros.</div>':'<div class="empty">Aún no hay movimientos. Registra tu primer gasto o ingreso.<p><button type="button" class="button button-primary" data-empty-register>Registrar</button></p></div>';
