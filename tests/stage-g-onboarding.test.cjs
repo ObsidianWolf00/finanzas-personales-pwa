@@ -174,3 +174,54 @@ test('los borradores excluyen campos sensibles y se limpian tras guardar o añad
   assert.match(settings,/clearWizardDraft\(step\);renderWizard\(\);toast\('Deuda añadida/);
   assert.match(settings,/clearWizardDraft\(step\);renderWizard\(\);toast\('Reserva añadida/);
 });
+
+
+test('los borradores del asistente guardan y restauran campos ordinarios y selecciones',()=>{
+  const start=settings.indexOf("const WIZARD_DRAFT_PREFIX=");
+  const end=settings.indexOf("function validateSettings(",start);
+  assert.ok(start>=0&&end>start,'No se encontraron los helpers de borradores');
+  const helperSource=settings.slice(start,end)+'\\nglobalThis.draftApi={saveWizardDraft,restoreWizardDraft,clearWizardDraft};';
+  const values=new Map();
+  const storage={setItem:(key,value)=>values.set(key,String(value)),getItem:key=>values.has(key)?values.get(key):null,removeItem:key=>values.delete(key)};
+  const context={root:{localStorage:storage}};
+  vm.runInNewContext(helperSource,context);
+  const controls=[
+    {name:'amount',type:'number',value:'125.50'},
+    {name:'currency',type:'radio',value:'CUP',checked:false},
+    {name:'currency',type:'radio',value:'EUR',checked:true},
+    {name:'enabled',type:'checkbox',value:'yes',checked:true},
+    {name:'secret',type:'password',value:'not-save'},
+    {name:'ignored',type:'text',value:'disabled',disabled:true}
+  ];
+  context.draftApi.saveWizardDraft({elements:controls},4);
+  const restored=[
+    {name:'amount',type:'number',value:''},
+    {name:'currency',type:'radio',value:'CUP',checked:true},
+    {name:'currency',type:'radio',value:'EUR',checked:false},
+    {name:'enabled',type:'checkbox',value:'yes',checked:false},
+    {name:'secret',type:'password',value:'keep-empty'},
+    {name:'ignored',type:'text',value:'keep-disabled',disabled:true}
+  ];
+  assert.equal(context.draftApi.restoreWizardDraft({elements:restored},4),true);
+  assert.equal(restored[0].value,'125.50');
+  assert.equal(restored[1].checked,false);
+  assert.equal(restored[2].checked,true);
+  assert.equal(restored[3].checked,true);
+  assert.equal(restored[4].value,'keep-empty');
+  assert.equal(restored[5].value,'keep-disabled');
+});
+
+test('un borrador no se restaura en otro paso y se elimina al confirmar',()=>{
+  const start=settings.indexOf("const WIZARD_DRAFT_PREFIX=");
+  const end=settings.indexOf("function validateSettings(",start);
+  const source=settings.slice(start,end)+'\\nglobalThis.draftApi={saveWizardDraft,restoreWizardDraft,clearWizardDraft};';
+  const values=new Map(),storage={setItem:(k,v)=>values.set(k,String(v)),getItem:k=>values.get(k)||null,removeItem:k=>values.delete(k)};
+  const context={root:{localStorage:storage}};
+  vm.runInNewContext(source,context);
+  const form={elements:[{name:'name',type:'text',value:'Prueba'}]};
+  context.draftApi.saveWizardDraft(form,7);
+  assert.equal(context.draftApi.restoreWizardDraft({elements:[{name:'name',type:'text',value:''}]},6),false);
+  assert.equal(context.draftApi.restoreWizardDraft({elements:[{name:'name',type:'text',value:''}]},7),true);
+  context.draftApi.clearWizardDraft(7);
+  assert.equal(context.draftApi.restoreWizardDraft({elements:[{name:'name',type:'text',value:''}]},7),false);
+});
