@@ -109,12 +109,18 @@ test('al cambiar el resultado filtrado, la virtualización reinicia mediciones y
  assert.match(source,/movementVirtualRender\(\)/);
 });
 
-test('cada bloque virtualizado conserva su fecha y el neto diario aunque el primer bloque salga del DOM',()=>{
- assert.match(source,/const heading='<div class="movement-day-heading"><strong>'\+formatDate\(date\)\+'<\/strong><span>Neto CUP: '\+money\(dayNet,'CUP'\)\+'<\/span><\/div>'/);
- assert.doesNotMatch(source,/index===0\?'<div class="movement-day-heading"/);
-});
-
-test('cada bloque virtualizado declara un índice local antes de construir su clave',()=>{
- assert.match(source,/for\(let offset=0;offset<rows\.length;offset\+=8\)\{\s*const index=Math\.floor\(offset\/8\);\s*const heading=/);
- assert.match(source,/chunks\.push\(\{key:date\+':'\+index/);
+test('la creación de bloques virtualizados se ejecuta y conserva encabezados y claves',()=>{
+ const vm=require('node:vm');
+ const match=source.match(/function movementDayChunks\(date,rows,dayNet\)\{[\\s\\S]*?\\n  \\}/);
+ assert.ok(match,'Debe existir el helper puro de bloques diarios');
+ const build=vm.runInNewContext('('+match[0]+')',{formatDate:value=>'FECHA '+value,money:(value,currency)=>value+' '+currency});
+ const rows=Array.from({length:17},(_,index)=>'<article>Fila '+index+'</article>');
+ const chunks=build('2026-12-13',rows,1250);
+ assert.equal(chunks.length,3);
+ assert.deepEqual(chunks.map(chunk=>chunk.key),['2026-12-13:0','2026-12-13:1','2026-12-13:2']);
+ assert.deepEqual(chunks.map(chunk=>(chunk.html.match(/<article>/g)||[]).length),[8,8,1]);
+ for(const chunk of chunks){
+  assert.match(chunk.html,/FECHA 2026-12-13/);
+  assert.match(chunk.html,/Neto CUP: 1250 CUP/);
+ }
 });
