@@ -180,7 +180,7 @@ test('los borradores del asistente guardan y restauran campos ordinarios y selec
   const start=settings.indexOf("const WIZARD_DRAFT_PREFIX=");
   const end=settings.indexOf("function validateSettings(",start);
   assert.ok(start>=0&&end>start,'No se encontraron los helpers de borradores');
-  const helperSource=settings.slice(start,end)+'\\nglobalThis.draftApi={saveWizardDraft,restoreWizardDraft,clearWizardDraft};';
+  const helperSource=settings.slice(start,end)+';globalThis.draftApi={saveWizardDraft,restoreWizardDraft,clearWizardDraft};';
   const values=new Map();
   const storage={setItem:(key,value)=>values.set(key,String(value)),getItem:key=>values.has(key)?values.get(key):null,removeItem:key=>values.delete(key)};
   const context={root:{localStorage:storage}};
@@ -214,7 +214,7 @@ test('los borradores del asistente guardan y restauran campos ordinarios y selec
 test('un borrador no se restaura en otro paso y se elimina al confirmar',()=>{
   const start=settings.indexOf("const WIZARD_DRAFT_PREFIX=");
   const end=settings.indexOf("function validateSettings(",start);
-  const source=settings.slice(start,end)+'\\nglobalThis.draftApi={saveWizardDraft,restoreWizardDraft,clearWizardDraft};';
+  const source=settings.slice(start,end)+';globalThis.draftApi={saveWizardDraft,restoreWizardDraft,clearWizardDraft};';
   const values=new Map(),storage={setItem:(k,v)=>values.set(k,String(v)),getItem:k=>values.get(k)||null,removeItem:k=>values.delete(k)};
   const context={root:{localStorage:storage}};
   vm.runInNewContext(source,context);
