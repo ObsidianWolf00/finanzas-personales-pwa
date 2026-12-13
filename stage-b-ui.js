@@ -416,8 +416,8 @@
     if (dialog) return;
     dialog = document.createElement('dialog');
     dialog.id = 'v2MovementDialog';
-    dialog.className = 'dialog';
-    dialog.innerHTML = '<form id="v2MovementForm"><div class="dialog-head"><h2 id="v2DialogTitle">Nuevo movimiento</h2><button type="button" class="close" id="v2Close">×</button></div><input id="v2EditId" type="hidden"><label>Tipo<select id="v2Type">'+options(Object.keys(typeNames).filter(x=>x!=='reversion'&&x!=='ajuste_legacy'),x=>x,x=>typeNames[x])+'</select></label><div id="v2DynamicFields"></div><label>Fecha<input id="v2Date" type="date" required></label><label>Descripción<input id="v2Description" maxlength="160" required></label><p id="v2Error" class="error"></p><div class="dialog-actions"><button type="button" class="button button-outline" id="v2Cancel">Cancelar</button><button type="submit" class="button button-primary">Guardar movimiento</button></div></form>';
+    dialog.className = 'dialog movement-entry-dialog';
+    dialog.innerHTML = '<form id="v2MovementForm"><div class="dialog-head movement-entry-header"><h2 id="v2DialogTitle">Nuevo movimiento</h2><button type="button" class="close" id="v2Close" aria-label="Cerrar formulario">×</button></div><div class="movement-entry-scroll"><input id="v2EditId" type="hidden"><label>Tipo<select id="v2Type">'+options(Object.keys(typeNames).filter(x=>x!=='reversion'&&x!=='ajuste_legacy'),x=>x,x=>typeNames[x])+'</select></label><div id="v2DynamicFields"></div><label>Fecha<input id="v2Date" type="date" required></label><label>Descripción<input id="v2Description" maxlength="160" required></label><p id="v2Error" class="error"></p></div><div class="dialog-actions movement-entry-actions"><button type="button" class="button button-outline" id="v2Cancel">Cancelar</button><button type="submit" class="button button-primary">Guardar movimiento</button></div></form>';
     document.body.appendChild(dialog);
     $('v2Close').onclick = $('v2Cancel').onclick = cancelMovementDialog;
     const movementForm=$('v2MovementForm');movementForm.addEventListener('input',saveMovementDraft);movementForm.addEventListener('change',saveMovementDraft);
