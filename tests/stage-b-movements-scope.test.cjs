@@ -111,7 +111,7 @@ test('al cambiar el resultado filtrado, la virtualización reinicia mediciones y
 
 test('la creación de bloques virtualizados se ejecuta y conserva encabezados y claves',()=>{
  const vm=require('node:vm');
- const match=source.match(/function movementDayChunks\(date,rows,dayNet\)\{[\\s\\S]*?\\n  \\}/);
+ const match=source.match(/function movementDayChunks\(date,rows,dayNet\)\{[\s\S]*?\n  \}/);
  assert.ok(match,'Debe existir el helper puro de bloques diarios');
  const build=vm.runInNewContext('('+match[0]+')',{formatDate:value=>'FECHA '+value,money:(value,currency)=>value+' '+currency});
  const rows=Array.from({length:17},(_,index)=>'<article>Fila '+index+'</article>');
