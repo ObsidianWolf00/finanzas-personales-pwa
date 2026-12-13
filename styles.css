@@ -352,3 +352,13 @@ button:focus-visible {
 .evaluation-simulation p{margin:6px 0;font-size:12px}
 .evaluation-actions{flex-wrap:wrap}
 @media(max-width:360px){.evaluation-metrics>div{font-size:11px}.evaluation-actions .button{flex:1 1 100%}}
+
+/* Simulación de retraso en hoja inferior */
+.e-delay-sheet{position:fixed;top:auto;bottom:0;left:0;right:0;margin:0 auto;width:min(100%,760px);max-width:760px;max-height:84vh;overflow:auto;padding:20px 16px calc(18px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
+.e-delay-sheet .dialog-head{margin-bottom:10px}
+.e-delay-table-wrap{width:100%;overflow-x:auto;margin:12px 0}
+.e-delay-table{width:100%;border-collapse:collapse;font-size:11px;min-width:470px}
+.e-delay-table th,.e-delay-table td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.e-delay-table th:first-child{text-align:left;white-space:normal}
+.e-delay-table thead th{color:var(--muted);font-size:10px}
+:root[data-theme="oscuro"] .e-delay-sheet{background:#1b2738;color:#e6edf7}

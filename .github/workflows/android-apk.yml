@@ -1,5 +1,5 @@
 name: Build Android APK
-# Alpha.85: completa el resultado visual de la evaluación de gastos recurrentes; Android versionCode 93.
+# Alpha.86: presenta la simulación de retraso en hoja inferior; Android versionCode 94.
 
 on:
   workflow_dispatch:
@@ -233,8 +233,8 @@ jobs:
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
           # Android exige un versionCode superior al de cualquier APK instalada.
-          # La APK alpha.84 utiliza versionCode 92; esta compilación pasa a 93.
-          previous_version_code = 92
+          # La APK alpha.85 utiliza versionCode 93; esta compilación pasa a 94.
+          previous_version_code = 94
           version_code = 93
           if version_code <= previous_version_code:
               raise SystemExit(

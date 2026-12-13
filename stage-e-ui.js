@@ -136,14 +136,31 @@ function renderBudget(el,tabs){
  const mode=prudent?'<div class="e-banner warning"><strong>Modo prudente</strong><span>Tu cobro se retrasó. Calculamos solo hasta '+esc(plan.horizonte)+' con un margen mayor y sin comprometer gastos discrecionales ni cuotas bajas no vencidas.</span></div>':'<div class="e-banner info"><strong>Modo normal</strong><span>Horizonte hasta '+esc(plan.horizonte)+' · '+plan.dias_restantes+' días.</span></div>';
  const stackedTotal=Math.max(1,plan.dinero_operativo_minor);
  const bar='<div class="e-stack"><span class="committed" style="width:'+Math.min(100,100*plan.comprometido_minor/stackedTotal)+'%"></span><span class="margin" style="width:'+Math.min(100,100*plan.margen_minor/stackedTotal)+'%"></span><span class="flexible" style="width:'+Math.max(0,Math.min(100,100*Math.max(0,plan.dinero_flexible_minor)/stackedTotal))+'%"></span></div><div class="e-legend"><span>Comprometido '+money(plan.comprometido_minor)+'</span><span>Margen '+money(plan.margen_minor)+'</span><span>Flexible '+money(Math.max(0,plan.dinero_flexible_minor))+'</span></div>';
+ const delayTable=sim=>{
+  if(!sim?.plan)return '<p class="muted">No hay resultados de simulación.</p>';
+  const delayed=sim.plan;
+  const rows=[
+   {label:'Comprometido',before:plan.comprometido_minor,after:delayed.comprometido_minor,format:money},
+   {label:'Margen de seguridad',before:plan.margen_minor,after:delayed.margen_minor,format:money},
+   {label:'Dinero flexible',before:plan.dinero_flexible_minor,after:delayed.dinero_flexible_minor,format:money},
+   {label:'Límite diario',before:plan.limite_diario_minor,after:delayed.limite_diario_minor,format:whole}
+  ];
+  const delta=(value,format)=>value===0?format(0):(value>0?'+':'−')+format(Math.abs(value));
+  return '<p><strong>Horizonte simulado: '+esc(sim.horizonte)+'</strong></p><div class="e-delay-table-wrap"><table class="e-delay-table"><thead><tr><th>Concepto</th><th>Plan actual</th><th>Con retraso</th><th>Diferencia</th></tr></thead><tbody>'+
+   rows.map(row=>'<tr><th>'+row.label+'</th><td>'+row.format(row.before)+'</td><td>'+row.format(row.after)+'</td><td>'+delta(row.after-row.before,row.format)+'</td></tr>').join('')+
+   '</tbody></table></div>'+(delayed.dinero_flexible_minor<0?'<p class="error">El retraso produciría un déficit de '+money(Math.abs(delayed.dinero_flexible_minor))+'.</p>':'<p class="muted">La simulación no muestra déficit.</p>');
+ };
  el.innerHTML=tabs+mode+capacityHtml+foreignHtml+
  '<div class="stat-grid"><article class="stat"><span>Hoy puedes gastar</span><strong>'+whole(plan.disponible_hoy_minor)+'</strong><small>Límite diario '+whole(plan.limite_diario_minor)+'</small></article><article class="stat"><span>Próximos 7 días</span><strong>'+whole(plan.presupuesto_7_dias_minor)+'</strong><small>'+plan.dias_restantes+' días en el horizonte</small></article></div>'+
  '<article class="e-card"><h3>Dinero operativo</h3><div class="e-main-value small">'+money(plan.dinero_operativo_minor)+'</div>'+bar+'<p class="muted">F = D − compromisos − margen. Las reservas no forman parte del dinero flexible.</p></article>'+
  '<article class="e-card"><h3>Comprometido hasta el cobro</h3><div class="e-commit-total">'+money(plan.comprometido_minor)+' <small>Margen '+money(plan.margen_minor)+'</small></div>'+(items||'<p class="muted">No hay compromisos CUP en este horizonte.</p>')+'</article>'+
  excludedHtml+deficitHtml+
  '<article class="e-card"><h3>¿Cómo se calculó?</h3>'+explain+'<p class="muted">El dinero flexible es un límite de planificación, no una obligación de gastar. Los ingresos previstos no aumentan el saldo.</p></article>'+
- '<article class="e-card"><h3>Simular retraso del cobro</h3><p class="muted">Simulación informativa: no modifica movimientos, cuentas ni períodos.</p><div class="form-grid"><label>Días de retraso<input id="eDelayDays" type="number" min="0" max="60" value="7"></label><div class="e-form-action"><button class="button button-outline" id="eSimulate">Simular</button></div></div>'+(simulation?'<div class="e-simulation"><strong>Con retraso hasta '+esc(simulation.horizonte)+'</strong><p>Comprometido '+money(simulation.plan.comprometido_minor)+' · Margen '+money(simulation.plan.margen_minor)+' · Flexible '+money(simulation.plan.dinero_flexible_minor)+' · Límite diario '+whole(simulation.plan.limite_diario_minor)+'</p></div>':'')+'</article>';
- $('eSimulate').onclick=()=>{try{simulation=E().simulateDelay(data,today(),Number($('eDelayDays').value));renderBudget(el,tabs)}catch(e){root.alert(e.message)}};
+ '<article class="e-card"><h3>Simular retraso del cobro</h3><p class="muted">Compara el plan actual con un posible retraso. La simulación no modifica movimientos, cuentas ni períodos.</p><button class="button button-outline" id="eOpenDelay" type="button">Simular retraso</button></article>'+
+ '<dialog id="eDelaySheet" class="dialog e-delay-sheet" aria-labelledby="eDelayTitle"><div class="dialog-head"><h2 id="eDelayTitle">Simular retraso del cobro</h2><button type="button" class="close" id="eDelayClose" aria-label="Cerrar">×</button></div><p class="muted">Indica cuántos días se retrasaría el cobro. Se recalculan los compromisos, el margen, el dinero flexible y el límite diario sin guardar cambios.</p><label>Días de retraso<input id="eDelayDays" type="number" min="0" max="60" value="'+Number(data.config?.dias_prorroga??7)+'"></label><div class="button-row"><button class="button button-primary" id="eSimulate" type="button">Calcular simulación</button></div><div id="eDelayResult">'+(simulation?delayTable(simulation):'<p class="muted">Aún no has ejecutado una simulación.</p>')+'</div></dialog>';
+ $('eOpenDelay').onclick=()=>$('eDelaySheet').showModal();
+ $('eDelayClose').onclick=()=>$('eDelaySheet').close();
+ $('eSimulate').onclick=()=>{try{simulation=E().simulateDelay(data,today(),Number($('eDelayDays').value));$('eDelayResult').innerHTML=delayTable(simulation)}catch(e){$('eDelayResult').innerHTML='<p class="error">'+esc(e.message)+'</p>'}};
 }
 function renderDistribution(el,tabs){
  const historyButton='<button type="button" class="text-button" data-e-plan-history>Ver historial de planes</button>';

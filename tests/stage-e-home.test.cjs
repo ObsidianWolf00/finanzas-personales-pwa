@@ -154,3 +154,14 @@ test('Inicio ofrece registrar el cobro principal cuando se activa el modo pruden
  assert.match(fs.readFileSync(path.join(root,'stage-e-ui.js'),'utf8'),/window\.modo==='prudente'\?'Registrar cobro'/);
  assert.match(fs.readFileSync(path.join(root,'stage-e-ui.js'),'utf8'),/Registrar cobro principal/);
 });
+
+test('la simulación de retraso se presenta en una hoja inferior y compara el plan actual con el retrasado',()=>{
+ assert.match(home,/id="eDelaySheet" class="dialog e-delay-sheet"/);
+ assert.match(home,/id="eOpenDelay"/);
+ assert.match(home,/id="eDelayClose"/);
+ assert.match(home,/Plan actual/);
+ assert.match(home,/Con retraso/);
+ assert.match(home,/Diferencia/);
+ assert.match(home,/rows\.map\(row=>/);
+ assert.match(home,/E\(\)\.simulateDelay\(data,today\(\),Number\(\$\('eDelayDays'\)\.value\)\)/);
+});
