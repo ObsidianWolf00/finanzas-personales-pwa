@@ -59,6 +59,35 @@ function setQuickTheme(theme){
  try{validateSettings(config);save({...data,config});toast('Tema actualizado.')}
  catch(error){toast(error.message);applyTheme()}
 }
+const WIZARD_DRAFT_PREFIX='finanzas.wizard.draft.v1.step.';
+function wizardDraftStorage(){try{return root.localStorage||null}catch(_){return null}}
+function saveWizardDraft(form,stepNo){
+ const storage=wizardDraftStorage();if(!storage||!form)return;
+ const draft={version:1,step:stepNo,fields:{}};
+ for(const control of Array.from(form.elements||[])){
+  const name=control.name,type=String(control.type||'').toLowerCase();
+  if(!name||control.disabled||['password','file','submit','button','reset'].includes(type))continue;
+  if((type==='checkbox'||type==='radio')&&!control.checked)continue;
+  if(!Object.prototype.hasOwnProperty.call(draft.fields,name))draft.fields[name]=[];
+  draft.fields[name].push(String(control.value??''));
+ }
+ try{storage.setItem(WIZARD_DRAFT_PREFIX+stepNo,JSON.stringify(draft))}catch(_){}
+}
+function restoreWizardDraft(form,stepNo){
+ const storage=wizardDraftStorage();if(!storage||!form)return false;
+ let draft;try{draft=JSON.parse(storage.getItem(WIZARD_DRAFT_PREFIX+stepNo)||'null')}catch(_){return false}
+ if(!draft||draft.version!==1||draft.step!==stepNo||!draft.fields||typeof draft.fields!=='object')return false;
+ for(const control of Array.from(form.elements||[])){
+  const values=draft.fields[control.name];if(!control.name||!Array.isArray(values))continue;
+  const type=String(control.type||'').toLowerCase();
+  if(type==='checkbox'||type==='radio')control.checked=values.includes(String(control.value??''));
+  else if(values.length)control.value=values[0];
+ }
+ return true;
+}
+function clearWizardDraft(stepNo){
+ const storage=wizardDraftStorage();try{storage?.removeItem(WIZARD_DRAFT_PREFIX+stepNo)}catch(_){}
+}
 function validateSettings(config){
  root.FinanzasStageCEngine.validateConfig(config);
  const weights=config.pesos_reparto||{};
@@ -191,30 +220,35 @@ function renderWizard(){
  const fmt=(n,c)=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' '+c;
  const welcome=migrated?'<article class="note-card"><strong>Bienvenida: migración conservada</strong><p>Se conservaron '+(data.cuentas||[]).length+' cuentas, '+(data.movimientos||[]).length+' movimientos y '+(data.asignaciones||[]).filter(a=>a.tipo==='objetivo').length+' objetivos. Patrimonio por moneda: '+fmt(balances.patrimonio_neto.CUP,'CUP')+' · '+fmt(balances.patrimonio_neto.EUR,'EUR')+' · '+fmt(balances.patrimonio_neto.USD,'USD')+'. Revisa y concilia los saldos antes de continuar.</p></article>':reset?'<article class="note-card"><strong>Comienzas desde cero</strong><p>Los datos financieros anteriores fueron restablecidos. Añade tus cuentas y saldos actuales; no se registrarán como ingresos.</p></article>':'<article class="note-card"><strong>Bienvenido a Finanzas personales</strong><p>Los datos se guardan localmente en este dispositivo. Si tienes una copia de seguridad anterior, puedes importarla desde Más → Copias de seguridad antes de continuar. No se envía información financiera a servicios externos.</p><button type="button" class="button button-outline" id="gWizardImportBackup">Importar copia de seguridad</button></article>';
  host.innerHTML=welcome+'<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 8</div><h2>'+['','Cuentas operativas',isFreshInstallation()?'Saldos iniciales':'Saldos conservados','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual','Deudas actuales','Reservas actuales'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div><form id="gWizardForm">'+body+'</form><p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===8?'Finalizar':'Continuar')+'</button></div></div>';
- $('gWizardImportBackup')?.addEventListener('click',()=>{setWizard(step);root.goto?.('ajustes')});
- $('gWizardExit').onclick=()=>{setWizard(step);root.goto?.('configuracion')};
+ const wizardForm=$('gWizardForm');
+  restoreWizardDraft(wizardForm,step);
+  const persistDraft=()=>saveWizardDraft(wizardForm,step);
+  wizardForm.addEventListener('input',persistDraft);
+  wizardForm.addEventListener('change',persistDraft);
+  $('gWizardImportBackup')?.addEventListener('click',()=>{persistDraft();setWizard(step);root.goto?.('ajustes')});
+ $('gWizardExit').onclick=()=>{persistDraft();setWizard(step);root.goto?.('configuracion')};
  $('gWizardAccounts')?.addEventListener('click',()=>{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')});
  $('gWizardCreateAccount')?.addEventListener('click',()=>openWizardAccountEditor(null));
  host.querySelectorAll('[data-wizard-account-template]').forEach(button=>button.addEventListener('click',()=>{
   const template=ACCOUNT_TEMPLATES.find(t=>t.key===button.dataset.wizardAccountTemplate);
   if(template)openWizardAccountEditor(template);
  }));
- $('gWizardAddRecurring')?.addEventListener('click',()=>root.openStageDRecurringFromAssistant?.(host,()=>{read();renderWizard()}));
+ $('gWizardAddRecurring')?.addEventListener('click',()=>{persistDraft();root.openStageDRecurringFromAssistant?.(host,()=>{read();renderWizard()})});
  $('gWizardAddDebt')?.addEventListener('click',()=>{
   const form=$('gWizardForm'),name=String(form.elements.debt_name.value||'').trim();
   let amount;try{amount=wizardMinorAmount(form.elements.debt_amount.value,'El saldo pendiente de la deuda')}catch(e){$('gWizardError').textContent=e.message;return}
   if(!name||amount<=0){$('gWizardError').textContent='Completa el acreedor y un saldo pendiente actual válido.';return}
-  try{read();data=root.FinanzasStageDDebtEngine.saveDebt(data,{id:uuid(),acreedor:name,tipo:form.elements.debt_type.value,moneda:form.elements.debt_currency.value,importe_original_minor:amount,fecha_registro:today(),fecha_limite:null,prioridad:form.elements.debt_priority.value,cuota_minor:null,cuota_frecuencia:null,cuota_proxima_fecha:null,cuota_n_dias:null,cuota_dia_mes:null,notas:'Saldo pendiente declarado durante el asistente; sin pagos históricos.'});save(data);renderWizard();toast('Deuda añadida. Puedes registrar otra.')}catch(e){$('gWizardError').textContent=e.message}
+  try{read();data=root.FinanzasStageDDebtEngine.saveDebt(data,{id:uuid(),acreedor:name,tipo:form.elements.debt_type.value,moneda:form.elements.debt_currency.value,importe_original_minor:amount,fecha_registro:today(),fecha_limite:null,prioridad:form.elements.debt_priority.value,cuota_minor:null,cuota_frecuencia:null,cuota_proxima_fecha:null,cuota_n_dias:null,cuota_dia_mes:null,notas:'Saldo pendiente declarado durante el asistente; sin pagos históricos.'});save(data);clearWizardDraft(step);renderWizard();toast('Deuda añadida. Puedes registrar otra.')}catch(e){$('gWizardError').textContent=e.message}
  });
  $('gWizardAddReserve')?.addEventListener('click',()=>{
   const form=$('gWizardForm'),name=String(form.elements.reserve_name.value||'').trim(),amountText=String(form.elements.reserve_amount.value||'').trim(),type=form.elements.reserve_type.value,currency=form.elements.reserve_currency.value,targetText=String(form.elements.reserve_target.value||'').trim();
   let amount,target=0;try{amount=amountText===''?0:wizardMinorAmount(amountText,'El saldo reservado',{allowZero:true});if(type==='objetivo'&&targetText!=='')target=wizardMinorAmount(targetText,'La meta del objetivo',{allowZero:true})}catch(e){$('gWizardError').textContent=e.message;return}
   if(!name){$('gWizardError').textContent='Completa el nombre y un saldo reservado válido.';return}
   if(currency!=='CUP'&&amount>0){$('gWizardError').textContent='Las reservas EUR/USD deben permanecer en sus cuentas; no registres una aportación duplicada.';return}
-  try{read();const balances=root.FinanzasEngineV2.calculateBalances(data);if(amount>balances.dinero_operativo_CUP)throw new Error('La aportación supera el dinero operativo CUP disponible ('+(balances.dinero_operativo_CUP/100).toFixed(2)+').');const now=new Date().toISOString(),id=uuid(),allocation={id,nombre:name,moneda:currency,tipo:type,estado:'activa',meta_minor:type==='objetivo'?target:0,fecha_objetivo:null,prioridad:'media',notas:'Saldo reservado declarado durante el asistente.',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:today()}]};data={...data,asignaciones:[...data.asignaciones,allocation]};if(amount>0)data=root.FinanzasEngineV2.appendMovement(data,{id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:amount,moneda:currency,descripcion:'Aportación inicial declarada durante el asistente',estado:'vigente',asignacion_id:id});save(data);renderWizard();toast('Reserva añadida. Puedes registrar otra.')}catch(e){$('gWizardError').textContent=e.message}
+  try{read();const balances=root.FinanzasEngineV2.calculateBalances(data);if(amount>balances.dinero_operativo_CUP)throw new Error('La aportación supera el dinero operativo CUP disponible ('+(balances.dinero_operativo_CUP/100).toFixed(2)+').');const now=new Date().toISOString(),id=uuid(),allocation={id,nombre:name,moneda:currency,tipo:type,estado:'activa',meta_minor:type==='objetivo'?target:0,fecha_objetivo:null,prioridad:'media',notas:'Saldo reservado declarado durante el asistente.',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:today()}]};data={...data,asignaciones:[...data.asignaciones,allocation]};if(amount>0)data=root.FinanzasEngineV2.appendMovement(data,{id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:amount,moneda:currency,descripcion:'Aportación inicial declarada durante el asistente',estado:'vigente',asignacion_id:id});save(data);clearWizardDraft(step);renderWizard();toast('Reserva añadida. Puedes registrar otra.')}catch(e){$('gWizardError').textContent=e.message}
  });
 
- $('gWizardNext').onclick=()=>advanceWizard(host);
+ $('gWizardNext').onclick=()=>{persistDraft();advanceWizard(host)};
 }
 function openWizardAccountEditor(template){
   let dlg=$('gWizardAccountDialog');
@@ -312,6 +346,7 @@ function advanceWizard(host){
     if(amount>0)data=root.FinanzasEngineV2.appendMovement(data,{id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:amount,moneda:currency,descripcion:'Aportación inicial declarada durante el asistente',estado:'vigente',asignacion_id:id});
    }
   }
+  clearWizardDraft(step);
   if(step<8){step++;data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:step,completado:false,actualizado_en:new Date().toISOString()}}};save(data);renderWizard()}else{
    data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:8,completado:true,iniciado:true,actualizado_en:new Date().toISOString()},asistente_completado:true,fecha_inicio_real:isFreshInstallation()?today():(data.metadatos?.fecha_inicio_real||today())}};
    save(data);root.goto?.('inicio');toast('Configuración inicial completada.');
