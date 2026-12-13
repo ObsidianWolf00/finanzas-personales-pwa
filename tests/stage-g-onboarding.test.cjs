@@ -108,17 +108,17 @@ test('la versión visible coincide con la versión del paquete y la caché se in
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.ok(index.includes('v' + pkg.version));
-  assert.match(sw, /finanzas-pwa-v83/);
+  assert.match(sw, /finanzas-pwa-v84/);
 });
 
 test('alpha90 sincroniza nombre, caché y versionCode Android', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'android-apk.yml'), 'utf8');
-  assert.equal(pkg.version, '0.2.0-alpha.91');
+  assert.equal(pkg.version, '0.2.0-alpha.92');
   assert.match(sw, /finanzas-pwa-v83/);
-  assert.match(workflow, /previous_version_code = 98/);
-  assert.match(workflow, /version_code = 99/);
+  assert.match(workflow, /previous_version_code = 99/);
+  assert.match(workflow, /version_code = 100/);
 });
 
 test('la barra de progreso alcanza el 100 % en el octavo paso', () => {
@@ -155,4 +155,22 @@ test('las altas del asistente usan el generador UUID compatible con WebView',()=
   assert.doesNotMatch(settings,/crypto\.randomUUID\(\)/);
   assert.match(settings,/historial_estado:\[\{id:uuid\(\),tipo:'creado'/);
   assert.match(settings,/id:uuid\(\),tipo:'aportacion'/);
+});
+
+test('el asistente guarda borradores locales separados por paso y restaura solo el paso correspondiente',()=>{
+  assert.match(settings,/const WIZARD_DRAFT_PREFIX='finanzas\.wizard\.draft\.v1\.step\.'/);
+  assert.match(settings,/function saveWizardDraft\(form,stepNo\)/);
+  assert.match(settings,/function restoreWizardDraft\(form,stepNo\)/);
+  assert.match(settings,/draft\.version!==1\|\|draft\.step!==stepNo/);
+  assert.match(settings,/restoreWizardDraft\(wizardForm,step\)/);
+  assert.match(settings,/wizardForm\.addEventListener\('input',persistDraft\)/);
+  assert.match(settings,/wizardForm\.addEventListener\('change',persistDraft\)/);
+});
+
+test('los borradores excluyen campos sensibles y se limpian tras guardar o añadir registros',()=>{
+  assert.match(settings,/\['password','file','submit','button','reset'\]\.includes\(type\)/);
+  assert.match(settings,/clearWizardDraft\(step\)/);
+  assert.match(settings,/function clearWizardDraft\(stepNo\)/);
+  assert.match(settings,/clearWizardDraft\(step\);renderWizard\(\);toast\('Deuda añadida/);
+  assert.match(settings,/clearWizardDraft\(step\);renderWizard\(\);toast\('Reserva añadida/);
 });
