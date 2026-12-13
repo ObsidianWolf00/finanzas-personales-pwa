@@ -19,3 +19,11 @@ test('las operaciones recurrentes usan identificadores compatibles con Android W
  assert.match(ui,/const uuid=\(\)=>window\.crypto\?\.randomUUID\?\.\(\)\|\|/);
  assert.doesNotMatch(ui,/crypto\.randomUUID\(\)/);
 });
+
+test('la evaluación de sostenibilidad muestra métricas, comprobaciones, simulación y decisiones explícitas',()=>{
+ for(const phrase of ['Ingreso conservador estimado','Compromisos mensuales actuales','Margen de seguridad','Capacidad mensual','Coste mensual estimado del candidato','Holgura después del candidato','Puedes pagar el primer período','Fondo de emergencia de al menos un mes','Simulación de retraso del cobro','data-evaluation-action="activate"','data-evaluation-action="planned"','data-evaluation-action="discard"'])assert.ok(ui.includes(phrase),phrase);
+ assert.match(ui,/result\.holgura_minor/);
+ assert.match(ui,/result\.simulacion_retraso\?\.plan/);
+ assert.match(ui,/f\.elements\.estado\.value='activo'/);
+ assert.match(ui,/f\.elements\.estado\.value='previsto'/);
+});

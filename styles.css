@@ -335,3 +335,20 @@ button:focus-visible {
 
 /* Ventana virtual del historial de movimientos */
 .movement-virtual-content{position:relative;min-width:0}.movement-virtual-item{display:flow-root;contain:layout style}.movement-virtual-spacer{display:block;width:100%;pointer-events:none}
+
+/* Evaluación de sostenibilidad de gastos recurrentes */
+.evaluation-metrics{display:grid;grid-template-columns:1fr;gap:0;margin:10px 0 16px}
+.evaluation-metrics>div{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}
+.evaluation-metrics>div span{color:var(--muted);min-width:0}
+.evaluation-metrics>div b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.evaluation-check{display:flex;align-items:flex-start;gap:10px;padding:10px;margin:8px 0;border:1px solid var(--line);border-radius:11px}
+.evaluation-check>strong{display:grid;place-items:center;flex:0 0 24px;height:24px;border-radius:50%;background:var(--soft,#f3f5f8);font-size:14px}
+.evaluation-check-ok>strong{color:var(--green)}
+.evaluation-check-warning>strong{color:#b26a00}
+.evaluation-check span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.evaluation-check b{font-size:12px}
+.evaluation-check small{font-size:11px;color:var(--muted);line-height:1.4}
+.evaluation-simulation{padding:11px;border:1px solid var(--line);border-radius:11px;background:var(--soft,#f3f5f8)}
+.evaluation-simulation p{margin:6px 0;font-size:12px}
+.evaluation-actions{flex-wrap:wrap}
+@media(max-width:360px){.evaluation-metrics>div{font-size:11px}.evaluation-actions .button{flex:1 1 100%}}
