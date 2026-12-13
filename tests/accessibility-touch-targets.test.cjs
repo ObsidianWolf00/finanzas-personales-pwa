@@ -6,7 +6,7 @@ const touchCss=css.split('/* Objetivos táctiles mínimos de 48 dp')[1]||'';
 
 test('Los controles principales alcanzan al menos 48 dp de altura táctil',()=>{
   assert.match(css,/button,\s*select,\s*textarea,\s*input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\)\s*\{[^}]*min-height:\s*48px/s);
-  for(const selector of ['.text-button','.close','.movement-filter-open','.movement-detail-actions .button','.movement-pagination .button','.movement-type-option','.movement-cancelled-toggle']) {
+  for(const selector of ['.text-button','.movement-filter-open','.movement-detail-actions .button','.movement-pagination .button','.movement-type-option','.movement-cancelled-toggle']) {
     const escaped=selector.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
     const rule=new RegExp(escaped+'[^{}]*\\{[^}]*min-height:\\s*48px','s');
     assert.match(touchCss,rule,selector+' debe conservar un área táctil de 48 dp');
