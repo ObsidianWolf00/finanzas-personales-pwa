@@ -121,7 +121,7 @@ function render(){
  app.querySelectorAll('[data-history-movement]').forEach(b=>b.onclick=()=>window.showStageBMovementDetail?.(b.dataset.historyMovement));
  app.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>{if(confirm('¿Omitir esta ocurrencia sin registrar un gasto?'))try{data=E().skipOccurrence(data,b.dataset.skip,today(),b.dataset.date);save()}catch(e){alert(e.message)}});
 }
-window.openStageDRecurringFromAssistant=(host,onDone)=>{data=window.FinanzasStorageV2.readCurrent();render();const f=$('stageDForm');if(!f||!host)return;assistantReturn=onDone;f.dataset.assistant='true';host.appendChild(f);open(null);};
+window.openStageDRecurringFromAssistant=(host,onDone)=>{data=window.FinanzasStorageV2.readCurrent();render();const f=$('stageDForm');if(!f||!host)return;assistantReturn=onDone;f.dataset.assistant='true';host.appendChild(f);open(null,{restoreDraft:false});};
 window.initStageD=()=>{data=window.FinanzasStorageV2.readCurrent();render()};
 window.refreshStageD=()=>{data=window.FinanzasStorageV2.readCurrent();render()};
 })();
