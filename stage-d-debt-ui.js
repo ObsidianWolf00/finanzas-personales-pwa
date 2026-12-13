@@ -6,6 +6,41 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const money=(n,c)=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' '+c;
 const uuid=()=>window.crypto?.randomUUID?.()||'v2-'+Date.now()+'-'+Math.random().toString(36).slice(2);
 let data=null,editing=null,filter='pendientes',expanded=null,action=null,notice='';
+
+const DEBT_DRAFT_PREFIX='finanzas.debt.draft.v1.';
+function debtDraftStorage(){try{return window.localStorage||null}catch(_){return null}}
+function debtDraftKey(id=editing){return DEBT_DRAFT_PREFIX+(id||'new')}
+function saveDebtDraft(form,record=null){
+ const storage=debtDraftStorage();if(!storage||!form)return;
+ const draft={version:1,recordId:record?.id||null,recordSnapshot:record?JSON.stringify(record):null,fields:{}};
+ for(const control of Array.from(form.elements||[])){
+  const name=control.name,type=String(control.type||'').toLowerCase();
+  if(!name||control.disabled||['password','file','submit','button','reset'].includes(type))continue;
+  if((type==='checkbox'||type==='radio')&&!control.checked)continue;
+  if(!Object.prototype.hasOwnProperty.call(draft.fields,name))draft.fields[name]=[];
+  draft.fields[name].push(String(control.value??''));
+ }
+ try{storage.setItem(debtDraftKey(record?.id||null),JSON.stringify(draft))}catch(_){}
+}
+function restoreDebtDraft(form,record=null){
+ const storage=debtDraftStorage();if(!storage||!form)return false;
+ const key=debtDraftKey(record?.id||null);let draft;
+ try{draft=JSON.parse(storage.getItem(key)||'null')}catch(_){return false}
+ if(!draft||draft.version!==1||draft.recordId!==(record?.id||null)||draft.recordSnapshot!==(record?JSON.stringify(record):null)||!draft.fields||typeof draft.fields!=='object'){
+  try{storage.removeItem(key)}catch(_){}
+  return false;
+ }
+ for(const control of Array.from(form.elements||[])){
+  const values=draft.fields[control.name];if(!control.name||!Array.isArray(values))continue;
+  const type=String(control.type||'').toLowerCase();
+  if(type==='checkbox'||type==='radio')control.checked=values.includes(String(control.value??''));
+  else if(values.length)control.value=values[0];
+ }
+ return true;
+}
+function clearDebtDraft(id=editing){
+ const storage=debtDraftStorage();try{storage?.removeItem(debtDraftKey(id||null))}catch(_){}
+}
 function save(){try{window.FinanzasStorageV2.saveState(data)}catch(e){data=window.FinanzasStorageV2.readCurrent();render();throw e}action=null;render();window.refreshStageB?.();window.refreshStageGAlerts?.()}
 function horizon(){const p=window.FinanzasStageCEngine?.currentPeriod(data);if(!p)return today();const w=window.FinanzasStageCEngine.calculatePayWindow(p,today(),data.config);return w.horizonte||today()}
 function derived(){return (data.deudas||[]).map(d=>E().deriveDebt(data,d,today(),horizon()))}
@@ -13,14 +48,15 @@ function open(d){
  editing=d?.id||null;const f=$('stageDDebtForm');f.classList.remove('hidden');
  for(const k of ['acreedor','tipo','moneda','fecha_registro','fecha_limite','prioridad','cuota_frecuencia','cuota_proxima_fecha','cuota_n_dias','notas'])if(f.elements[k])f.elements[k].value=d?.[k]??({tipo:'deuda_real',moneda:'CUP',fecha_registro:today(),prioridad:'media',cuota_frecuencia:'mensual',cuota_n_dias:15}[k]??'');
  f.elements.importe.value=d?(d.importe_original_minor/100):'';f.elements.cuota.value=d?.cuota_minor?(d.cuota_minor/100):'';
+ restoreDebtDraft(f,d||null);
  $('stageDDebtError').textContent='';$('stageDDebtFormTitle').textContent=d?'Editar deuda u obligación':'Nueva deuda u obligación';$('stageDDebtFormTitle').scrollIntoView({behavior:'smooth'});
 }
 function saveForm(ev){
- ev.preventDefault();const f=ev.currentTarget;
+ ev.preventDefault();const f=ev.currentTarget,draftId=editing;
  try{
   const quota=f.elements.cuota.value.trim();
   const d={id:editing||uuid(),acreedor:f.elements.acreedor.value.trim(),tipo:f.elements.tipo.value,moneda:f.elements.moneda.value,importe_original_minor:Math.round(Number(f.elements.importe.value)*100),fecha_registro:f.elements.fecha_registro.value,fecha_limite:f.elements.fecha_limite.value||null,prioridad:f.elements.prioridad.value,cuota_minor:quota?Math.round(Number(quota)*100):null,cuota_frecuencia:quota?f.elements.cuota_frecuencia.value:null,cuota_proxima_fecha:quota?f.elements.cuota_proxima_fecha.value:null,cuota_n_dias:quota&&f.elements.cuota_frecuencia.value==='cada_n_dias'?Number(f.elements.cuota_n_dias.value):null,cuota_dia_mes:quota&&f.elements.cuota_frecuencia.value==='mensual'?(Number(f.elements.cuota_proxima_fecha.value.slice(8,10))):null,notas:f.elements.notas.value.trim()};
-  data=E().saveDebt(data,d);editing=null;filter='todas';save();
+  data=E().saveDebt(data,d);editing=null;filter='todas';save();clearDebtDraft(draftId);
  }catch(e){$('stageDDebtError').textContent=e.message}
 }
 function beginPay(id){notice='';action={type:'pay',id};render()}
@@ -77,7 +113,7 @@ function render(){
   return '<article class="goal-card debt-card"><div class="goal-line"><strong>'+esc(d.acreedor)+'</strong><span>'+badge+'</span></div><p class="muted"><span class="debt-type-chip">'+({deuda_real:'Deuda real',obligacion_confirmada:'Obligación confirmada',compromiso_condicionado:'Compromiso condicionado'}[d.tipo])+'</span> · '+d.moneda+' · Prioridad '+esc(d.prioridad)+'</p><p class="muted">'+(d.fecha_limite?'Fecha límite: '+esc(d.fecha_limite):'Sin fecha límite')+(d.cuota_minor?' · Cuota: '+money(d.cuota_minor,d.moneda)+(d.cuota_proxima_fecha?' · Próxima: '+esc(d.cuota_proxima_fecha):''):' · Sin cuota programada')+'</p><div class="debt-balance"><div><span>Saldo pendiente</span><strong>'+money(d.saldo_pendiente_minor,d.moneda)+'</strong></div><div><span>Importe original</span><strong>'+money(d.importe_original_minor,d.moneda)+'</strong></div><div><span>Pagado</span><strong>'+money(d.total_pagado_minor,d.moneda)+'</strong></div></div><div class="progress debt-progress"><span style="width:'+progressPct.toFixed(2)+'%"></span></div><p class="muted">'+progressPct.toFixed(0)+' % pagado</p>'+(d.informativo?'<p class="muted">Informativo: no cuenta en tu presupuesto ni en tu patrimonio.</p>':'')+(d.moneda!=='CUP'?'<p class="muted">No se descuenta del presupuesto en CUP. Saldo total en '+d.moneda+': '+money(balances.por_cuenta_y_moneda[d.moneda]||0,d.moneda)+'.</p>':'')+fxFundingHtml+'<div class="v2-actions"><button class="text-button" data-expand="'+d.id+'">'+(expanded===d.id?'Ocultar detalle':'Detalle e historial')+'</button>'+(d.estado_derivado!=='cancelada'&&d.estado_derivado!=='saldada'&&!d.informativo?'<button class="text-button" data-pay-debt="'+d.id+'">Registrar pago</button><button class="text-button" data-edit-debt="'+d.id+'">Editar</button><button class="text-button" data-cancel-debt="'+d.id+'">Cancelar deuda</button>':'')+'</div>'+details+actionMarkup(d)+'</article>';
  }).join('')||'<div class="empty">No hay deudas en este filtro.</div>')+
  '<form id="stageDDebtForm" class="panel hidden"><h3 id="stageDDebtFormTitle">Nueva deuda u obligación</h3><label>Acreedor<input name="acreedor" maxlength="100" required></label><div class="form-grid"><label>Tipo<select name="tipo"><option value="deuda_real">Deuda real</option><option value="obligacion_confirmada">Obligación confirmada</option><option value="compromiso_condicionado">Compromiso condicionado</option></select></label><label>Moneda<select name="moneda"><option>CUP</option><option>EUR</option><option>USD</option></select></label></div><div class="form-grid"><label>Importe original<input name="importe" type="number" min=".01" step=".01" required></label><label>Prioridad<select name="prioridad"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></label></div><div class="form-grid"><label>Fecha de registro<input name="fecha_registro" type="date" required></label><label>Fecha límite (opcional)<input name="fecha_limite" type="date"></label></div><h4>Cuota (opcional)</h4><div class="form-grid"><label>Importe de cuota<input name="cuota" type="number" min=".01" step=".01"></label><label>Frecuencia<select name="cuota_frecuencia"><option value="mensual">Mensual</option><option value="cada_n_dias">Cada N días</option></select></label></div><div class="form-grid"><label>Próxima cuota<input name="cuota_proxima_fecha" type="date"></label><label>Cada N días<input name="cuota_n_dias" type="number" min="1" max="365" value="15"></label></div><label>Notas<textarea name="notas" rows="2" maxlength="300"></textarea></label><p id="stageDDebtError" class="error"></p><div class="button-row"><button class="button button-primary" type="submit">Guardar</button><button class="button button-outline" id="stageDDebtCancel" type="button">Cancelar</button></div></form>';
- $('stageDDebtNew').onclick=()=>open();$('stageDDebtForm').onsubmit=saveForm;$('stageDDebtCancel').onclick=()=>{$('stageDDebtForm').classList.add('hidden');editing=null};
+ $('stageDDebtNew').onclick=()=>open();const debtForm=$('stageDDebtForm');debtForm.addEventListener('input',()=>saveDebtDraft(debtForm,editing?data.deudas.find(d=>d.id===editing)||null:null));debtForm.addEventListener('change',()=>saveDebtDraft(debtForm,editing?data.deudas.find(d=>d.id===editing)||null:null));debtForm.onsubmit=saveForm;$('stageDDebtCancel').onclick=()=>{const draftId=editing;clearDebtDraft(draftId);debtForm.classList.add('hidden');editing=null};
  host.querySelectorAll('[data-debt-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.debtFilter;action=null;render()});
  host.querySelectorAll('[data-expand]').forEach(b=>b.onclick=()=>{expanded=expanded===b.dataset.expand?null:b.dataset.expand;render()});
  host.querySelectorAll('[data-edit-debt]').forEach(b=>b.onclick=()=>open(data.deudas.find(d=>d.id===b.dataset.editDebt)));
