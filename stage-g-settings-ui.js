@@ -223,8 +223,8 @@ function renderWizard(){
  const wizardForm=$('gWizardForm');
   restoreWizardDraft(wizardForm,step);
   const persistDraft=()=>saveWizardDraft(wizardForm,step);
-  wizardForm.addEventListener('input',persistDraft);
-  wizardForm.addEventListener('change',persistDraft);
+  wizardForm.addEventListener?.('input',persistDraft);
+  wizardForm.addEventListener?.('change',persistDraft);
   $('gWizardImportBackup')?.addEventListener('click',()=>{persistDraft();setWizard(step);root.goto?.('ajustes')});
  $('gWizardExit').onclick=()=>{persistDraft();setWizard(step);root.goto?.('configuracion')};
  $('gWizardAccounts')?.addEventListener('click',()=>{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')});
