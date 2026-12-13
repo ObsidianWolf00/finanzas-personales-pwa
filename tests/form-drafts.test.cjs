@@ -24,7 +24,7 @@ test('los borradores de movimientos restauran tipo y campos de una alta nueva',(
   v2Description:{id:'v2Description',type:'text',value:'Compra pendiente'},
   v2Amount:{id:'v2Amount',type:'number',value:'125.50'}
  };
- const storage=memoryStorage(),context={window:{localStorage:storage},dialog:{close(){}},$:id=>controls[id]||null};
+ const storage=memoryStorage(),context={window:{localStorage:storage},dialog:{close(){}},data:{movimientos:[]},$:id=>controls[id]||null};
  vm.runInNewContext(source,context);
  context.api.saveMovementDraft();
  const draft=context.api.readMovementDraft();
@@ -36,6 +36,13 @@ test('los borradores de movimientos restauran tipo y campos de una alta nueva',(
  assert.equal(controls.v2Amount.value,'125.50');
  context.api.clearMovementDraft();
  assert.equal(context.api.readMovementDraft(),null);
+ const existing={id:'movement-1',tipo:'gasto',fecha:'2026-12-13',descripcion:'Original'};
+ context.data.movimientos.push(existing);
+ controls.v2EditId.value=existing.id;
+ controls.v2Description.value='Descripción modificada';
+ context.api.saveMovementDraft();
+ assert.equal(context.api.readMovementDraft(existing).fields.v2Description.value,'Descripción modificada');
+ assert.equal(context.api.readMovementDraft({...existing,descripcion:'Actualizada en otro lugar'}),null);
 });
 
 test('los borradores recurrentes se restauran solo si el registro base sigue intacto',()=>{
