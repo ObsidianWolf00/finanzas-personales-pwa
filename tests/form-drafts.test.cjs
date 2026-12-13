@@ -96,3 +96,14 @@ test('los tres formularios guardan cambios y eliminan el borrador al guardar o c
 test('los módulos que incorporan borradores mantienen sintaxis JavaScript válida',()=>{
  for(const source of [movement,recurring,debt])assert.doesNotThrow(()=>new vm.Script(source));
 });
+
+test('el formulario de movimientos usa pantalla completa con acciones fijas y zona desplazable',()=>{
+ assert.ok(movement.includes("dialog.className = 'dialog movement-entry-dialog'"));
+ assert.ok(movement.includes('class="movement-entry-scroll"'));
+ assert.ok(movement.includes('class="dialog-actions movement-entry-actions"'));
+ const styles=fs.readFileSync('styles.css','utf8');
+ assert.match(styles,/\.movement-entry-dialog\s*\{[^}]*position:\s*fixed/s);
+ assert.match(styles,/\.movement-entry-scroll\s*\{[^}]*overflow-y:\s*auto/s);
+ assert.match(styles,/\.movement-entry-actions\s*\{[^}]*flex:\s*0 0 auto/s);
+ assert.match(styles,/@media\(max-width:360px\)/);
+});
