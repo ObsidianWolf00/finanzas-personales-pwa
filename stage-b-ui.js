@@ -4,8 +4,8 @@
   let data = null;
   let goalStatusFilter = 'activos';
   const movementFilters = { search:'', type:[], currency:'all', account:'all', category:'all', nature:'all', showCancelled:false };
-  let movementScope='actual', movementRangeStart='', movementRangeEnd='', movementPage=0;
-  const movementPageSize=50;
+  let movementScope='actual', movementRangeStart='', movementRangeEnd='';
+  let movementVirtualItems=[], movementVirtualOffsets=[0], movementVirtualHeights=new Map(), movementVirtualBound=false, movementVirtualFrame=0;
   let dialog = null;
   const currencyNames = { CUP: 'CUP', EUR: 'EUR', USD: 'USD' };
   const typeNames = {
@@ -29,6 +29,55 @@
     const [y,m,d] = value.split('-').map(Number);
     return new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'}).format(new Date(y,m-1,d));
   };
+  function movementVirtualRebuildOffsets(){
+    movementVirtualOffsets=[0];
+    movementVirtualItems.forEach(item=>movementVirtualOffsets.push(movementVirtualOffsets[movementVirtualOffsets.length-1]+(movementVirtualHeights.get(item.key)||720)));
+  }
+  function movementVirtualRender(){
+    const host=$('v2MovementList');if(!host)return;
+    const content=host.querySelector('.movement-virtual-content');if(!content)return;
+    if(!movementVirtualBound){
+      movementVirtualBound=true;
+      const schedule=()=>{if(movementVirtualFrame)return;movementVirtualFrame=requestAnimationFrame(()=>{movementVirtualFrame=0;movementVirtualRender();});};
+      window.addEventListener('scroll',schedule,{passive:true});
+      window.addEventListener('resize',schedule,{passive:true});
+      host.addEventListener('touchstart',event=>{const row=event.target.closest('[data-v2-detail]');if(!row||event.target.closest('button')){host._movementTouch=null;return;}const p=event.changedTouches?.[0];host._movementTouch=p?{id:row.dataset.v2Detail,x:p.clientX,y:p.clientY}:null;},{passive:true});
+      host.addEventListener('touchend',event=>{
+        const start=host._movementTouch,p=event.changedTouches?.[0];host._movementTouch=null;if(!start||!p)return;
+        if(start.x-p.clientX<80||Math.abs(p.clientY-start.y)>=35)return;
+        const movement=data?.movimientos?.find(m=>m.id===start.id);
+        const reversed=movement&&data.movimientos.some(m=>m.tipo==='reversion'&&m.estado!=='anulado'&&m.reversa_de===movement.id);
+        if(!movement||movement.estado==='anulado'||reversed)return;
+        if(confirm('¿Anular «'+movement.descripcion+'»? '+movementCancellationEffect(movement)+' Se conservará en el historial y dejará de afectar los saldos.')){
+          const reason=prompt('Motivo de anulación (opcional):','')||'';
+          try{data=window.FinanzasEngineV2.cancelMovement(data,movement.id,reason);persist();}catch(error){alert(error.message);}
+        }
+      },{passive:true});
+    }
+    const contentTop=content.getBoundingClientRect().top+window.scrollY;
+    const viewStart=Math.max(0,window.scrollY-contentTop-720);
+    const viewEnd=window.scrollY-contentTop+(window.innerHeight||700)+720;
+    let lo=0,hi=movementVirtualItems.length;
+    while(lo<hi){const mid=(lo+hi)>>1;if(movementVirtualOffsets[mid+1]<viewStart)lo=mid+1;else hi=mid;}
+    const start=Math.max(0,lo),first=start;
+    lo=start;hi=movementVirtualItems.length;
+    while(lo<hi){const mid=(lo+hi)>>1;if(movementVirtualOffsets[mid]<viewEnd)lo=mid+1;else hi=mid;}
+    const end=Math.min(movementVirtualItems.length,Math.max(first+1,lo));
+    const top=movementVirtualOffsets[first]||0,bottom=Math.max(0,movementVirtualOffsets[movementVirtualItems.length]-(movementVirtualOffsets[end]||0));
+    content.innerHTML='<div class="movement-virtual-spacer" aria-hidden="true" style="height:'+top+'px"></div>'+movementVirtualItems.slice(first,end).map(item=>'<div class="movement-virtual-item" data-v2-virtual-item="'+esc(item.key)+'">'+item.html+'</div>').join('')+'<div class="movement-virtual-spacer" aria-hidden="true" style="height:'+bottom+'px"></div>';
+    requestAnimationFrame(()=>{
+      let changed=false;
+      content.querySelectorAll('[data-v2-virtual-item]').forEach(node=>{const h=node.getBoundingClientRect().height,key=node.dataset.v2VirtualItem,old=movementVirtualHeights.get(key)||720;if(h>0&&Math.abs(h-old)>1){movementVirtualHeights.set(key,h);changed=true;}});
+      if(changed){movementVirtualRebuildOffsets();movementVirtualRender();}
+    });
+  }
+  function setMovementVirtualItems(items){
+    movementVirtualItems=items;
+    const keys=new Set(items.map(item=>item.key));
+    for(const key of movementVirtualHeights.keys())if(!keys.has(key))movementVirtualHeights.delete(key);
+    movementVirtualRebuildOffsets();
+    movementVirtualRender();
+  }
   function persist() {
     try {
       window.FinanzasStorageV2.saveState(data);
@@ -178,7 +227,7 @@
       if(m.tipo==='pago_deuda')totals[c].debt+=m.importe_minor||0;
     });
     const totalHtml=['CUP','EUR','USD'].map(c=>{const t=totals[c]||{income:0,expense:0,debt:0};return '<div class="movement-total-currency"><strong>'+c+'</strong><span>Ingresos '+money(t.income,c)+'</span><span>Gasto '+money(t.expense,c)+'</span><span>Deuda '+money(t.debt,c)+'</span></div>';}).join('');
-    const pageCount=Math.max(1,Math.ceil(visibleMovements.length/movementPageSize));movementPage=Math.min(movementPage,pageCount-1);const pageMovements=visibleMovements.slice(movementPage*movementPageSize,(movementPage+1)*movementPageSize);
+    const pageMovements=visibleMovements;
     const grouped={};pageMovements.forEach(m=>(grouped[m.fecha]??=[]).push(m));
     const dayHtml=Object.entries(grouped).map(([date,items])=>{
       const dayNet=items.filter(m=>m.estado!=='anulado').reduce((total,m)=>{
@@ -208,30 +257,19 @@
         const signedLabel=sign===0||m.tipo==='cambio_divisa'||m.tipo==='transferencia'?'':(sign>0?'+':'−');
         const amountClass=sign>0?'positive':sign<0?'negative':'';
         return '<div class="movement '+(m.estado==='anulado'?'movement-voided':'')+'" data-v2-detail="'+esc(m.id)+'"><div class="movement-type-icon" aria-hidden="true">'+(typeIcons[m.tipo]||'•')+'</div><div class="movement-main"><strong>'+esc(title)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+esc(linkedLabel)+exchangeRate+'</small>'+(chips?'<div class="movement-chips">'+chips+'</div>':'')+actions+'</div><div class="amount '+amountClass+'">'+signedLabel+amountLabel+'</div></div>';
-      }).join('');
-      return '<section class="movement-day"><div class="movement-day-heading"><strong>'+formatDate(date)+'</strong><span>Gastos CUP: '+money(dayExpense,'CUP')+'</span></div>'+rows+'</section>';
-    }).join('');
-    const pageStart=visibleMovements.length?movementPage*movementPageSize+1:0,pageEnd=Math.min((movementPage+1)*movementPageSize,visibleMovements.length);
-    const pager=visibleMovements.length>movementPageSize?'<div class="movement-pagination"><span>Mostrando '+pageStart+'–'+pageEnd+' de '+visibleMovements.length+'</span><div><button type="button" class="button button-outline" data-movement-page="-1" '+(movementPage===0?'disabled':'')+'>Anterior</button><button type="button" class="button button-outline" data-movement-page="1" '+(movementPage>=pageCount-1?'disabled':'')+'>Siguiente</button></div></div>':'';
+      });
+      const chunks=[];
+      for(let offset=0;offset<rows.length;offset+=8){
+        const index=Math.floor(offset/8),heading=index===0?'<div class="movement-day-heading"><strong>'+formatDate(date)+'</strong><span>Neto CUP: '+money(dayNet,'CUP')+'</span></div>':'';
+        chunks.push({key:date+':'+index,html:'<section class="movement-day">'+heading+rows.slice(offset,offset+8).join('')+'</section>'});
+      }
+      return chunks;
+    }).flat();
     const scopeNote=movementScope==='actual'&&!scopeStart?'<p class="muted">No hay un período financiero abierto; se muestran todos los movimientos registrados hasta hoy.</p>':'';
-    $('v2MovementList').innerHTML='<div class="movement-period-totals"><h3>Totales del ámbito filtrado</h3>'+scopeNote+'<div class="movement-period-total-grid">'+totalHtml+'</div></div>'+(dayHtml|| (movements.length?'<div class="empty">No hay movimientos que coincidan con el ámbito y los filtros.</div>':'<div class="empty">Aún no hay movimientos. Registra tu primer gasto o ingreso.<p><button type="button" class="button button-primary" data-empty-register>Registrar</button></p></div>'))+pager;
-    $('v2MovementList').querySelectorAll('[data-v2-detail]').forEach(row=>{
-      let start=null;
-      row.addEventListener('touchstart',event=>{if(event.target.closest('button')){start=null;return;}const point=event.changedTouches?.[0];start=point?{x:point.clientX,y:point.clientY}:null;},{passive:true});
-      row.addEventListener('touchend',event=>{
-        const point=event.changedTouches?.[0];if(!start||!point)return;
-        const dx=point.clientX-start.x,dy=Math.abs(point.clientY-start.y);start=null;
-        if(dx<-80&&dy<35){
-          const movement=data.movimientos.find(m=>m.id===row.dataset.v2Detail);
-          const reversed=movement&&data.movimientos.some(m=>m.tipo==='reversion'&&m.estado!=='anulado'&&m.reversa_de===movement.id);
-          if(!movement||movement.estado==='anulado'||reversed)return;
-          if(confirm('¿Anular «'+movement.descripcion+'»? '+movementCancellationEffect(movement)+' Se conservará en el historial y dejará de afectar los saldos.')){
-            const reason=prompt('Motivo de anulación (opcional):','')||'';
-            try{data=window.FinanzasEngineV2.cancelMovement(data,movement.id,reason);persist();}catch(error){alert(error.message);}
-          }
-        }
-      },{passive:true});
-    });
+    const emptyHtml=movements.length?'<div class="empty">No hay movimientos que coincidan con el ámbito y los filtros.</div>':'<div class="empty">Aún no hay movimientos. Registra tu primer gasto o ingreso.<p><button type="button" class="button button-primary" data-empty-register>Registrar</button></p></div>';
+    $('v2MovementList').innerHTML='<div class="movement-period-totals"><h3>Totales del ámbito filtrado</h3>'+scopeNote+'<div class="movement-period-total-grid">'+totalHtml+'</div></div><div class="movement-virtual-content"></div>';
+    if(dayHtml.length)setMovementVirtualItems(dayHtml);else $('v2MovementList').querySelector('.movement-virtual-content').innerHTML=emptyHtml;
+
 
   }
   let receivableFilter = 'pendientes';
@@ -284,8 +322,8 @@
       (movementFilters.type.length?'<button type="button" class="movement-filter-chip" data-clear-movement-filter="type">Tipo: '+movementFilters.type.length+' <span aria-hidden="true">×</span></button>':'')+
       (movementFilters.showCancelled?'<button type="button" class="movement-filter-chip" data-clear-movement-filter="showCancelled">Incluye anulados <span aria-hidden="true">×</span></button>':'');
     host.innerHTML='<div class="movement-scope-row"><label>Ámbito<select data-movement-scope><option value="actual">Período actual</option><option value="mes">Mes natural</option><option value="rango">Rango de fechas</option></select></label>'+(movementScope==='rango'?'<label>Desde<input type="date" data-movement-range-start value="'+esc(movementRangeStart)+'"></label><label>Hasta<input type="date" data-movement-range-end value="'+esc(movementRangeEnd)+'"></label>':'')+'</div><div class="movement-filter-toolbar"><div class="movement-filter-search"><input type="search" data-movement-filter="search" value="'+esc(movementFilters.search)+'" placeholder="Buscar por descripción, categoría o persona..." aria-label="Buscar movimientos"></div><button type="button" class="button button-outline movement-filter-open" data-open-movement-filters><span aria-hidden="true">☷</span> Filtros'+(active.length||movementFilters.type.length||movementFilters.showCancelled?' ('+(active.length+movementFilters.type.length+(movementFilters.showCancelled?1:0))+')':'')+'</button></div>'+(active.length||movementFilters.type.length||movementFilters.showCancelled?'<div class="movement-filter-active">'+chips+'<button type="button" class="movement-filter-clear" data-clear-all-movement-filters>Limpiar todo</button></div>':'');
-    const scopeSelect=host.querySelector('[data-movement-scope]');if(scopeSelect){scopeSelect.value=movementScope;scopeSelect.onchange=()=>{movementScope=scopeSelect.value;if(movementScope==='rango'&&!movementRangeStart){const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');movementRangeStart=today.slice(0,7)+'-01';movementRangeEnd=today;}movementPage=0;render();};}
-    host.querySelector('[data-movement-range-start]')?.addEventListener('change',event=>{movementRangeStart=event.target.value;movementPage=0;render();});
+    const scopeSelect=host.querySelector('[data-movement-scope]');if(scopeSelect){scopeSelect.value=movementScope;scopeSelect.onchange=()=>{movementScope=scopeSelect.value;if(movementScope==='rango'&&!movementRangeStart){const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');movementRangeStart=today.slice(0,7)+'-01';movementRangeEnd=today;}render();};}
+    host.querySelector('[data-movement-range-start]')?.addEventListener('change',event=>{movementRangeStart=event.target.value;render();});
     host.querySelector('[data-movement-range-end]')?.addEventListener('change',event=>{movementRangeEnd=event.target.value;movementPage=0;render();});
     const dialog=$('v2MovementFilterDialog');
     if(dialog){
@@ -1044,8 +1082,7 @@
       filterHost.addEventListener('change',event=>{
         const control=event.target.closest('[data-movement-filter="search"]');
         if(!control)return;
-        movementFilters.search=control.value.trim();movementPage=0;
-        render();
+        movementFilters.search=control.value.trim();render();
       });
       filterHost.addEventListener('click',event=>{
         if(event.target.closest('[data-open-movement-filters]')){$('v2MovementFilterDialog').showModal();return;}
@@ -1058,7 +1095,6 @@
       });
     }
     $('v2MovementList').addEventListener('click',event=>{
-      const page=event.target.closest('[data-movement-page]');if(page){movementPage=Math.max(0,Math.min(movementPage+Number(page.dataset.movementPage),Math.ceil(data.movimientos.length/movementPageSize)-1));render();return;}
       if(event.target.closest('[data-empty-register]')){if(window.openRegisterSheet)window.openRegisterSheet();else openMovement();return;}
       const edit=event.target.closest('[data-v2-edit]');
       const cancel=event.target.closest('[data-v2-cancel]');
