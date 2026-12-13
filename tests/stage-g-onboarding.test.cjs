@@ -111,7 +111,7 @@ test('la versión visible coincide con la versión del paquete y la caché se in
   assert.match(sw, /finanzas-pwa-v82/);
 });
 
-test('alpha89 sincroniza nombre, caché y versionCode Android', () => {
+test('alpha90 sincroniza nombre, caché y versionCode Android', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'android-apk.yml'), 'utf8');
