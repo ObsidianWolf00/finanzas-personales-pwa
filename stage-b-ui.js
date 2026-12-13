@@ -54,7 +54,7 @@
       const schedule=()=>{if(movementVirtualFrame)return;movementVirtualFrame=requestAnimationFrame(()=>{movementVirtualFrame=0;movementVirtualRender();});};
       window.addEventListener('scroll',schedule,{passive:true});
       window.addEventListener('resize',schedule,{passive:true});
-      host.addEventListener('touchstart',event=>{const row=event.target.closest('[data-v2-detail]');if(!row||event.target.closest('button')){host._movementTouch=null;return;}const p=event.changedTouches?.[0];host._movementTouch=p?{id:row.dataset.v2Detail,x:p.clientX,y:p.clientY}:null;},{passive:true});
+      host.addEventListener('touchstart',event=>{const row=event.target.closest('[data-v2-detail]');if(!row||(event.target.closest('button')&&!event.target.closest('.movement-main-trigger'))){host._movementTouch=null;return;}const p=event.changedTouches?.[0];host._movementTouch=p?{id:row.dataset.v2Detail,x:p.clientX,y:p.clientY}:null;},{passive:true});
       host.addEventListener('touchend',event=>{
         const start=host._movementTouch,p=event.changedTouches?.[0];host._movementTouch=null;if(!start||!p)return;
         if(start.x-p.clientX<80||Math.abs(p.clientY-start.y)>=35)return;
