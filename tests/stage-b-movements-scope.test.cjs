@@ -95,7 +95,7 @@ test('el cálculo del neto diario respeta signos, monedas y tipos no operativos'
 
 test('la virtualización detecta cambios en las filas aunque se conserve la clave del bloque',()=>{
  const vm=require('node:vm');
- const match=source.match(/function movementVirtualItemsChanged\\(previous,next\\)\\{[\\s\\S]*?\\n  \\}/);
+ const match=source.match(/function movementVirtualItemsChanged\(previous,next\)\{[\s\S]*?\n  \}/);
  assert.ok(match,'Debe existir el comparador de contenido virtualizado');
  const changed=vm.runInNewContext('('+match[0]+')');
  assert.equal(changed([{key:'2026-12-01:0',html:'fila A'}],[{key:'2026-12-01:0',html:'fila A'}]),false);
@@ -103,8 +103,8 @@ test('la virtualización detecta cambios en las filas aunque se conserve la clav
  assert.equal(changed([{key:'2026-12-01:0',html:'fila A'}],[]),true);
 });
 test('al cambiar el resultado filtrado, la virtualización reinicia mediciones y vuelve al inicio de la lista',()=>{
- assert.match(source,/const changed=movementVirtualItemsChanged\\(movementVirtualItems,items\\)/);
- assert.match(source,/if\\(changed\\)\\{\\s*movementVirtualHeights\\.clear\\(\\)/);
- assert.match(source,/window\\.scrollTo\\(\\{top,behavior:'auto'\\}\\)/);
- assert.match(source,/movementVirtualRender\\(\\)/);
+ assert.match(source,/const changed=movementVirtualItemsChanged\(movementVirtualItems,items\)/);
+ assert.match(source,/if\(changed\)\{\s*movementVirtualHeights\.clear\(\)/);
+ assert.match(source,/window\.scrollTo\(\{top,behavior:'auto'\}\)/);
+ assert.match(source,/movementVirtualRender\(\)/);
 });
