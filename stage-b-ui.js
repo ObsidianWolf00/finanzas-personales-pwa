@@ -97,6 +97,42 @@
     movementVirtualRebuildOffsets();
     movementVirtualRender();
   }
+
+  const MOVEMENT_DRAFT_KEY='finanzas.movement.draft.v1';
+  let movementDraftActive=false;
+  function movementDraftStorage(){try{return window.localStorage||null}catch(_){return null}}
+  function readMovementDraft(){
+    const storage=movementDraftStorage();if(!storage)return null;
+    try{const draft=JSON.parse(storage.getItem(MOVEMENT_DRAFT_KEY)||'null');return draft&&draft.version===1&&typeof draft.type==='string'&&draft.fields&&typeof draft.fields==='object'?draft:null}catch(_){return null}
+  }
+  function clearMovementDraft(){const storage=movementDraftStorage();try{storage?.removeItem(MOVEMENT_DRAFT_KEY)}catch(_){}}
+  function saveMovementDraft(){
+    const form=$('v2MovementForm');if(!movementDraftActive||!form||$('v2EditId').value||$('v2Type').value==='ajuste_conciliacion')return;
+    const draft={version:1,type:$('v2Type').value,fields:{}};
+    for(const control of Array.from(form.querySelectorAll('input,select,textarea'))){
+      const id=control.id,type=String(control.type||'').toLowerCase();
+      if(!id||id==='v2EditId'||control.disabled||['password','file','submit','button','reset'].includes(type))continue;
+      if((type==='checkbox'||type==='radio')&&!control.checked)continue;
+      draft.fields[id]={value:String(control.value??''),checked:Boolean(control.checked)};
+    }
+    const storage=movementDraftStorage();try{storage?.setItem(MOVEMENT_DRAFT_KEY,JSON.stringify(draft))}catch(_){}
+  }
+  function restoreMovementDraft(draft){
+    const form=$('v2MovementForm');if(!form||!draft||draft.version!==1||draft.type!==$('v2Type').value||!draft.fields)return false;
+    const apply=id=>{const control=$(id),saved=draft.fields[id];if(!control||!saved)return;const type=String(control.type||'').toLowerCase();if(type==='checkbox'||type==='radio')control.checked=Boolean(saved.checked);else control.value=saved.value};
+    Object.keys(draft.fields).forEach(apply);
+    if($('v2Currency')?.onchange)$('v2Currency').onchange();
+    if($('v2From')?.onchange)$('v2From').onchange();
+    if($('v2Debt')?.onchange)$('v2Debt').onchange();
+    if($('v2Advance')?.onchange)$('v2Advance').onchange();
+    Object.keys(draft.fields).forEach(apply);
+    return true;
+  }
+  function cancelMovementDialog(){
+    if(movementDraftActive)clearMovementDraft();
+    movementDraftActive=false;
+    dialog?.close();
+  }
   function persist() {
     try {
       window.FinanzasStorageV2.saveState(data);
@@ -375,8 +411,10 @@
     dialog.className = 'dialog';
     dialog.innerHTML = '<form id="v2MovementForm"><div class="dialog-head"><h2 id="v2DialogTitle">Nuevo movimiento</h2><button type="button" class="close" id="v2Close">×</button></div><input id="v2EditId" type="hidden"><label>Tipo<select id="v2Type">'+options(Object.keys(typeNames).filter(x=>x!=='reversion'&&x!=='ajuste_legacy'),x=>x,x=>typeNames[x])+'</select></label><div id="v2DynamicFields"></div><label>Fecha<input id="v2Date" type="date" required></label><label>Descripción<input id="v2Description" maxlength="160" required></label><p id="v2Error" class="error"></p><div class="dialog-actions"><button type="button" class="button button-outline" id="v2Cancel">Cancelar</button><button type="submit" class="button button-primary">Guardar movimiento</button></div></form>';
     document.body.appendChild(dialog);
-    $('v2Close').onclick = $('v2Cancel').onclick = () => dialog.close();
-    $('v2Type').onchange = () => { if ($('v2Type').value === 'ajuste_conciliacion') { dialog.close(); openReconciliationDialog(); } else renderFields(); };
+    $('v2Close').onclick = $('v2Cancel').onclick = cancelMovementDialog;
+    const movementForm=$('v2MovementForm');movementForm.addEventListener('input',saveMovementDraft);movementForm.addEventListener('change',saveMovementDraft);
+    dialog.addEventListener('cancel',()=>{if(movementDraftActive)clearMovementDraft();movementDraftActive=false});
+    $('v2Type').onchange = () => { if ($('v2Type').value === 'ajuste_conciliacion') { if(movementDraftActive)clearMovementDraft();movementDraftActive=false;dialog.close(); openReconciliationDialog(); } else renderFields(); };
     $('v2MovementForm').onsubmit = submitMovement;
   }
   function renderFields(existing) {
@@ -486,14 +524,18 @@
   }
   function openMovement(existing, defaults) {
     createDialog();
+    const draft=!existing&&!defaults?readMovementDraft():null;
+    movementDraftActive=Boolean(!existing&&!defaults);
     $('v2EditId').value = existing?.id || '';
     $('v2DialogTitle').textContent = existing ? 'Editar movimiento' : 'Nuevo movimiento';
     $('v2Type').disabled = Boolean(existing);
-    $('v2Type').value = existing?.tipo || defaults?.tipo || 'gasto';
+    const validTypes=Object.keys(typeNames).filter(x=>x!=='reversion'&&x!=='ajuste_legacy'&&x!=='ajuste_conciliacion');
+    $('v2Type').value = existing?.tipo || defaults?.tipo || (draft&&validTypes.includes(draft.type)?draft.type:'gasto');
     $('v2Date').value = existing?.fecha || defaults?.fecha || new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0');
     $('v2Description').value = existing?.descripcion || defaults?.descripcion || '';
     $('v2Error').textContent = '';
     renderFields(existing);
+    if(draft)restoreMovementDraft(draft);
     if(defaults&&!existing){
       if($('v2Currency')&&defaults.moneda){$('v2Currency').value=defaults.moneda;$('v2Currency').onchange?.();}
       if($('v2Amount')&&Number.isSafeInteger(defaults.importe_minor))$('v2Amount').value=defaults.importe_minor/100;
@@ -504,7 +546,6 @@
       if($('v2Advance')&&defaults.adelanto_id)$('v2Advance').value=defaults.adelanto_id;
       const fields={v2From:defaults.cuenta_origen_id,v2To:defaults.cuenta_destino_id,v2Given:defaults.importe_entregado_minor,v2Received:defaults.importe_recibido_minor,v2Fee:defaults.comision_minor,v2Debt:defaults.deuda_id,v2Person:defaults.persona,v2Receivable:defaults.importe_por_cobrar_minor,v2Subtype:defaults.subtipo,v2PayMonth:defaults.mes_cobro};
       Object.entries(fields).forEach(([id,value])=>{if($(id)&&value!==undefined&&value!==null)$(id).value=['v2Given','v2Received','v2Fee','v2Receivable'].includes(id)?value/100:value;});
-      
       if($('v2From')?.onchange)$('v2From').onchange();
       if($('v2To')&&defaults.cuenta_destino_id)$('v2To').value=defaults.cuenta_destino_id;
       if($('v2Debt')?.onchange)$('v2Debt').onchange();
@@ -637,6 +678,8 @@
         }
       }
       persist();
+      if(!id&&movementDraftActive)clearMovementDraft();
+      movementDraftActive=false;
       dialog.close();
       if (window.showToast) window.showToast('Movimiento guardado');
     } catch (error) {
