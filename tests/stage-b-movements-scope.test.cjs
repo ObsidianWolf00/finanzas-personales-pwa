@@ -30,11 +30,14 @@ test('la lista agrupa movimientos por día e informa el neto diario en CUP', () 
   assert.match(source, /Object\.entries\(grouped\)/);
 });
 
-test('Movimientos pagina el historial para evitar renderizar miles de filas a la vez',()=>{
- assert.match(source,/movementPageSize=50/);
- assert.match(source,/visibleMovements\.slice\(movementPage\*movementPageSize/);
- assert.match(source,/Mostrando /);
- assert.match(source,/data-movement-page/);
+test('Movimientos virtualiza el historial sin paginación y limita las filas insertadas en el DOM',()=>{
+ assert.match(source,/function movementVirtualRender\(\)/);
+ assert.match(source,/movementVirtualItems\.slice\(first,end\)/);
+ assert.match(source,/movementVirtualOffsets/);
+ assert.match(source,/movementVirtualHeights/);
+ assert.match(source,/offset\+=8/);
+ assert.match(source,/window\.addEventListener\('scroll'/);
+ assert.doesNotMatch(source,/movementPageSize|data-movement-page|movement-pagination/);
 });
 
 test('los filtros permiten varios tipos y mostrar anulados de forma explícita',()=>{
