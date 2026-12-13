@@ -34,3 +34,5 @@ test('la evaluación rápida no crea automáticamente el recurrente y permite co
 test('la frecuencia Cada N días valida un intervalo de 1 a 365 antes de evaluar',()=>{assert.match(ui,/c\.frecuencia==='cada_n_dias'&&\(!Number\.isSafeInteger\(c\.n_dias\)\|\|c\.n_dias<1\|\|c\.n_dias>365\)/);assert.match(ui,/Indica entre 1 y 365 días/)});
 
 test('los recurrentes previstos ofrecen evaluar directamente desde su fila',()=>{assert.match(ui,/r\.estado==='previsto'\?[\s\S]*data-evaluate=/);assert.match(ui,/querySelectorAll\('\[data-evaluate\]'\)/);assert.match(ui,/open\(data\.recurrentes\.find\(r=>r\.id===b\.dataset\.evaluate\)\);evaluateForm\(\)/)});
+
+test('el módulo de recurrentes mantiene sintaxis JavaScript válida',()=>{const vm=require('node:vm');assert.doesNotThrow(()=>new vm.Script(ui))});
