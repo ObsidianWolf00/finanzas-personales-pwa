@@ -12,6 +12,7 @@ test('Los controles principales alcanzan al menos 48 dp de altura táctil',()=>{
     assert.match(touchCss,rule,selector+' debe conservar un área táctil de 48 dp');
   }
   assert.match(css,/\.close\s*\{[^}]*width:\s*48px[^}]*height:\s*48px/s);
+  assert.match(css,/\.alert-bell\s*\{[^}]*width:\s*48px[^}]*height:\s*48px/s,'la campana debe tener un objetivo táctil de 48 × 48 dp');
 });
 
 test('Los campos de texto no reducen el área táctil y las casillas conservan su tamaño visual',()=>{
