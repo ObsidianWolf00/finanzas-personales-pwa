@@ -277,7 +277,8 @@
         let sign=signedTypes[m.tipo]||0;if(m.tipo==='ajuste_conciliacion')sign=Math.sign(m.diferencia_minor||0);if(m.tipo==='ajuste_legacy')sign=Math.sign(m.efecto_legacy||0);if(m.tipo==='reversion'){const original=movementById.get(m.reversa_de);sign=-(signedTypes[original?.tipo]||0);if(original?.tipo==='ajuste_conciliacion')sign=-Math.sign(original.diferencia_minor||0);if(original?.tipo==='ajuste_legacy')sign=-Math.sign(original.efecto_legacy||0);}
         const signedLabel=sign===0||m.tipo==='cambio_divisa'||m.tipo==='transferencia'?'':(sign>0?'+':'−');
         const amountClass=sign>0?'positive':sign<0?'negative':'';
-        return '<div class="movement '+(m.estado==='anulado'?'movement-voided':'')+'" data-v2-detail="'+esc(m.id)+'"><div class="movement-type-icon" aria-hidden="true">'+(typeIcons[m.tipo]||'•')+'</div><div class="movement-main"><strong>'+esc(title)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+esc(linkedLabel)+exchangeRate+'</small>'+(chips?'<div class="movement-chips">'+chips+'</div>':'')+actions+'</div><div class="amount '+amountClass+'">'+signedLabel+amountLabel+'</div></div>';
+        const detailLabel=esc('Ver detalle de '+title+', '+formatDate(m.fecha)+', '+effect+(target?' · '+target:''));
+        return '<div class="movement '+(m.estado==='anulado'?'movement-voided':'')+'" data-v2-detail="'+esc(m.id)+'"><div class="movement-type-icon" aria-hidden="true">'+(typeIcons[m.tipo]||'•')+'</div><div class="movement-main"><button type="button" class="movement-main-trigger" aria-label="'+detailLabel+'"><strong>'+esc(title)+'</strong><small>'+formatDate(m.fecha)+' · '+effect+' · '+esc(target)+esc(linkedLabel)+exchangeRate+'</small>'+(chips?'<div class="movement-chips">'+chips+'</div>':'')+'</button>'+actions+'</div><div class="amount '+amountClass+'">'+signedLabel+amountLabel+'</div></div>';
       });
       return movementDayChunks(date,rows,dayNet);
     }).flat();
