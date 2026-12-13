@@ -98,24 +98,32 @@
     movementVirtualRender();
   }
 
-  const MOVEMENT_DRAFT_KEY='finanzas.movement.draft.v1';
+  const MOVEMENT_DRAFT_PREFIX='finanzas.movement.draft.v1.';
   let movementDraftActive=false;
   function movementDraftStorage(){try{return window.localStorage||null}catch(_){return null}}
-  function readMovementDraft(){
+  function movementDraftKey(id=null){return MOVEMENT_DRAFT_PREFIX+(id||'new')}
+  function readMovementDraft(existing=null){
     const storage=movementDraftStorage();if(!storage)return null;
-    try{const draft=JSON.parse(storage.getItem(MOVEMENT_DRAFT_KEY)||'null');return draft&&draft.version===1&&typeof draft.type==='string'&&draft.fields&&typeof draft.fields==='object'?draft:null}catch(_){return null}
+    const id=existing?.id||null,key=movementDraftKey(id);let draft;
+    try{draft=JSON.parse(storage.getItem(key)||'null')}catch(_){return null}
+    if(!draft||draft.version!==1||draft.recordId!==id||draft.recordSnapshot!==(existing?JSON.stringify(existing):null)||typeof draft.type!=='string'||!draft.fields||typeof draft.fields!=='object'){
+      try{storage.removeItem(key)}catch(_){}
+      return null;
+    }
+    return draft;
   }
-  function clearMovementDraft(){const storage=movementDraftStorage();try{storage?.removeItem(MOVEMENT_DRAFT_KEY)}catch(_){}}
+  function clearMovementDraft(id=null){const storage=movementDraftStorage();try{storage?.removeItem(movementDraftKey(id))}catch(_){}}
   function saveMovementDraft(){
-    const form=$('v2MovementForm');if(!movementDraftActive||!form||$('v2EditId').value||$('v2Type').value==='ajuste_conciliacion')return;
-    const draft={version:1,type:$('v2Type').value,fields:{}};
+    const form=$('v2MovementForm');if(!movementDraftActive||!form||$('v2Type').value==='ajuste_conciliacion')return;
+    const id=$('v2EditId').value||null,record=id?data.movimientos.find(m=>m.id===id):null;if(id&&!record)return;
+    const draft={version:1,recordId:id,recordSnapshot:record?JSON.stringify(record):null,type:$('v2Type').value,fields:{}};
     for(const control of Array.from(form.querySelectorAll('input,select,textarea'))){
       const id=control.id,type=String(control.type||'').toLowerCase();
       if(!id||id==='v2EditId'||control.disabled||['password','file','submit','button','reset'].includes(type))continue;
       if((type==='checkbox'||type==='radio')&&!control.checked)continue;
       draft.fields[id]={value:String(control.value??''),checked:Boolean(control.checked)};
     }
-    const storage=movementDraftStorage();try{storage?.setItem(MOVEMENT_DRAFT_KEY,JSON.stringify(draft))}catch(_){}
+    const storage=movementDraftStorage();try{storage?.setItem(movementDraftKey(id),JSON.stringify(draft))}catch(_){}
   }
   function restoreMovementDraft(draft){
     const form=$('v2MovementForm');if(!form||!draft||draft.version!==1||draft.type!==$('v2Type').value||!draft.fields)return false;
@@ -129,7 +137,7 @@
     return true;
   }
   function cancelMovementDialog(){
-    if(movementDraftActive)clearMovementDraft();
+    if(movementDraftActive)clearMovementDraft($('v2EditId')?.value||null);
     movementDraftActive=false;
     dialog?.close();
   }
@@ -413,7 +421,7 @@
     document.body.appendChild(dialog);
     $('v2Close').onclick = $('v2Cancel').onclick = cancelMovementDialog;
     const movementForm=$('v2MovementForm');movementForm.addEventListener('input',saveMovementDraft);movementForm.addEventListener('change',saveMovementDraft);
-    dialog.addEventListener('cancel',()=>{if(movementDraftActive)clearMovementDraft();movementDraftActive=false});
+    dialog.addEventListener('cancel',()=>{if(movementDraftActive)clearMovementDraft($('v2EditId')?.value||null);movementDraftActive=false});
     $('v2Type').onchange = () => { if ($('v2Type').value === 'ajuste_conciliacion') { if(movementDraftActive)clearMovementDraft();movementDraftActive=false;dialog.close(); openReconciliationDialog(); } else renderFields(); };
     $('v2MovementForm').onsubmit = submitMovement;
   }
@@ -524,8 +532,8 @@
   }
   function openMovement(existing, defaults) {
     createDialog();
-    const draft=!existing&&!defaults?readMovementDraft():null;
-    movementDraftActive=Boolean(!existing&&!defaults);
+    const draft=!defaults?readMovementDraft(existing||null):null;
+    movementDraftActive=!defaults;
     $('v2EditId').value = existing?.id || '';
     $('v2DialogTitle').textContent = existing ? 'Editar movimiento' : 'Nuevo movimiento';
     $('v2Type').disabled = Boolean(existing);
@@ -678,7 +686,7 @@
         }
       }
       persist();
-      if(!id&&movementDraftActive)clearMovementDraft();
+      if(movementDraftActive)clearMovementDraft(id||null);
       movementDraftActive=false;
       dialog.close();
       if (window.showToast) window.showToast('Movimiento guardado');
