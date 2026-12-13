@@ -113,3 +113,8 @@ test('cada bloque virtualizado conserva su fecha y el neto diario aunque el prim
  assert.match(source,/const heading='<div class="movement-day-heading"><strong>'\+formatDate\(date\)\+'<\/strong><span>Neto CUP: '\+money\(dayNet,'CUP'\)\+'<\/span><\/div>'/);
  assert.doesNotMatch(source,/index===0\?'<div class="movement-day-heading"/);
 });
+
+test('cada bloque virtualizado declara un índice local antes de construir su clave',()=>{
+ assert.match(source,/for\(let offset=0;offset<rows\.length;offset\+=8\)\{\s*const index=Math\.floor\(offset\/8\);\s*const heading=/);
+ assert.match(source,/chunks\.push\(\{key:date\+': '\+index/);
+});
