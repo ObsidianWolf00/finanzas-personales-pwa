@@ -132,6 +132,7 @@ test('el detalle de cada movimiento tiene un control de botón accesible e indep
  assert.match(source,/class="movement-main-trigger" aria-label="'\+detailLabel\+'"/);
  assert.match(source,/const detailLabel=esc\('Ver detalle de '\+title\+'\, '\+formatDate\(m\.fecha\)\+'\, '\+effect/);
  assert.match(source,/class="movement-main"><button type="button" class="movement-main-trigger"/);
+ assert.match(source,/event\.target\.closest\('button'\)&&!event\.target\.closest\('\.movement-main-trigger'\)/);
  assert.match(styles,/\.movement-main-trigger\s*\{[^}]*min-height:\s*48px/s);
  assert.match(styles,/\.movement-main-trigger:focus-visible\s*\{[^}]*outline:/s);
 });
