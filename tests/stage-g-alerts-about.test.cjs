@@ -39,8 +39,8 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
 });
 
 test('alpha87 incrementa versionCode Android respecto a alpha86', () => {
-  assert.match(workflow, /^\s*previous_version_code = 95$/m);
-  assert.match(workflow, /^\s*version_code = 94$/m);
+  assert.match(workflow, /^\s*previous_version_code = 94$/m);
+  assert.match(workflow, /^\s*version_code = 95$/m);
   assert.match(alerts, /case 'capacidad_mensual_negativa':[\s\S]*root\.showPlanTab\?\.\('recurrentes'\)/);
   assert.match(alerts, /case 'plan_reparto_disponible':[\s\S]*root\.showPlanTab\?\.\('reparto'\)/);
   assert.match(alerts, /function actionLabel\(alert\)/);
