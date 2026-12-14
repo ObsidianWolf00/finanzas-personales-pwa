@@ -185,7 +185,7 @@ test('Inicio identifica el retraso del cobro con días transcurridos y banner de
 
 test('el aviso de modo prudente enlaza las partidas excluidas cuando existen',()=>{
  assert.match(home,/const excludedCount=\(plan\.recurrentes\?\.excluded\?\.length\|\|0\)\+\(plan\.deudas\?\.excluded\?\.length\|\|0\)/);
- assert.match(home,/excludedCount\?'<button class="text-button" data-e-goto-plan>Ver qué se dejó fuera<\\/button>'/);
+ assert.ok(home.includes("excludedCount?'<button class=\"text-button\" data-e-goto-plan>Ver qué se dejó fuera</button>'"));
  assert.match(home,/el\.querySelectorAll\('\[data-e-goto-plan\]'\)/);
 });
 
