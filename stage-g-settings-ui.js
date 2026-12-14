@@ -142,14 +142,14 @@ function renderSettings(){
 function setWizard(stepNo,completed=false){
  read();
  const previous=data.metadatos?.asistente_primer_uso||{};
- const meta={...(data.metadatos||{}),asistente_primer_uso:{...previous,paso:stepNo,completado:completed,iniciado:true,actualizado_en:new Date().toISOString()}};
+ const meta={...(data.metadatos||{}),asistente_primer_uso:{...previous,paso:stepNo===9?8:stepNo,completado:completed,iniciado:true,resumen_pendiente:stepNo===9,actualizado_en:new Date().toISOString()}};
  save({...data,metadatos:meta});
 }
 function startAssistant(){
  read();if(!data)return;
  const progress=data.metadatos?.asistente_primer_uso;
  if(progress?.completado)return;
- step=Math.max(1,Math.min(8,Number(progress?.paso||1)));
+ step=progress?.resumen_pendiente?9:Math.max(1,Math.min(8,Number(progress?.paso||1)));
  if(!progress?.iniciado){
   data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{...progress,paso:step,completado:false,iniciado:true,actualizado_en:new Date().toISOString()}}};
   save(data);
@@ -165,7 +165,7 @@ function updateAssistantReminder(){
  const progress=data?.metadatos?.asistente_primer_uso;
  card.classList.toggle('hidden',!progress||progress.completado);
  const button=$('assistantPendingButton');
- if(button)button.textContent='Continuar configuración · paso '+Number(progress?.paso||1);
+ if(button)button.textContent=progress?.resumen_pendiente?'Ver resumen de configuración':'Continuar configuración · paso '+Number(progress?.paso||1);
 }
 function categoryId(name){
  const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
@@ -174,6 +174,13 @@ function categoryId(name){
 function renderWizard(){
  const host=$('stageGOnboarding');if(!host||!data)return;
  const current=root.FinanzasStageCEngine.currentPeriod(data);
+ if(step===9){
+  const balances=root.FinanzasEngineV2.calculateBalances(data),accounts=data.cuentas.filter(a=>a.estado==='activa'),currencySummary=['CUP','EUR','USD'].map(currency=>money(balances.por_cuenta_y_moneda?.[currency]||0,currency)).join(' · ');
+  const recurringCount=(data.recurrentes||[]).filter(r=>r.estado==='activo').length,debtCount=(data.deudas||[]).filter(d=>d.estado!=='cancelada'&&d.estado!=='saldada').length,reserveCount=(data.asignaciones||[]).filter(a=>a.estado==='activa').length;
+  host.innerHTML='<article class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · COMPLETADO</div><h2>Tu punto de partida está listo</h2><div class="progress"><span style="width:100%"></span></div><p>Revisa el resumen de la información configurada. Podrás modificar cada dato después desde su propia pantalla.</p><div class="goal-meta"><span>Cuentas activas</span><strong>'+accounts.length+'</strong></div><div class="goal-meta"><span>Dinero registrado</span><strong>'+currencySummary+'</strong></div><div class="goal-meta"><span>Período financiero</span><strong>'+(current?esc(current.inicio)+' · '+esc(current.mes_cobro):'Sin configurar')+'</strong></div><div class="goal-meta"><span>Días laborales</span><strong>'+data.config.dias_laborales.length+' de 7</strong></div><div class="goal-meta"><span>Gastos recurrentes activos</span><strong>'+recurringCount+'</strong></div><div class="goal-meta"><span>Deudas pendientes</span><strong>'+debtCount+'</strong></div><div class="goal-meta"><span>Reservas y objetivos activos</span><strong>'+reserveCount+'</strong></div><button type="button" class="button button-primary" id="gWizardFinish">Ver mi presupuesto de hoy</button></article>';
+  $('gWizardFinish').onclick=()=>{read();const previous=data.metadatos?.asistente_primer_uso||{};data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{...previous,paso:8,completado:true,iniciado:true,resumen_pendiente:false,actualizado_en:new Date().toISOString()},asistente_completado:true,fecha_inicio_real:data.metadatos?.fecha_inicio_real||today()}};save(data);root.goto?.('inicio');toast('Configuración inicial completada.')};
+  return;
+ }
  const migratedWizard=Boolean(data.metadatos?.migrado_desde||data.metadatos?.asistente_primer_uso?.conciliacion_requerida||(step===2&&!isFreshInstallation())),progress=Math.round((migratedWizard?step-1:step<=1?0:step-2)/(migratedWizard?7:6)*100);
  let body='';
  if(step===1){
@@ -222,7 +229,8 @@ function renderWizard(){
  const migrated=Boolean(data.metadatos?.migrado_desde),reset=Boolean(data.metadatos?.restablecido_en),balances=root.FinanzasEngineV2.calculateBalances(data);
  const fmt=(n,c)=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' '+c;
  const welcome=step===1?(migrated?'<article class="note-card"><strong>Bienvenida: migración conservada</strong><p>Se conservaron '+(data.cuentas||[]).length+' cuentas, '+(data.movimientos||[]).length+' movimientos y '+(data.asignaciones||[]).filter(a=>a.tipo==='objetivo').length+' objetivos. Patrimonio por moneda: '+fmt(balances.patrimonio_neto.CUP,'CUP')+' · '+fmt(balances.patrimonio_neto.EUR,'EUR')+' · '+fmt(balances.patrimonio_neto.USD,'USD')+'. Revisa y concilia los saldos antes de continuar.</p></article>':reset?'<article class="note-card"><strong>Comienzas desde cero</strong><p>Los datos financieros anteriores fueron restablecidos. Añade tus cuentas y saldos actuales; no se registrarán como ingresos.</p></article>':'<article class="note-card"><strong>Bienvenido a Finanzas personales</strong><p>Los datos se guardan localmente en este dispositivo. Si tienes una copia de seguridad anterior, puedes importarla desde Más → Copias de seguridad antes de continuar. No se envía información financiera a servicios externos.</p><button type="button" class="button button-outline" id="gWizardImportBackup">Importar copia de seguridad</button></article>') : '';
- host.innerHTML=welcome+'<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 8</div><h2>'+['','Cuentas',isFreshInstallation()?'Saldos iniciales':'Conciliar cuentas migradas','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual','Deudas actuales','Reservas actuales'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div><form id="gWizardForm">'+body+'</form><p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===8?'Finalizar':'Continuar')+'</button></div></div>';
+ const canSkip=(step===2&&!isFreshInstallation())||[5,6,7,8].includes(step);
+ host.innerHTML=welcome+'<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 8</div><h2>'+['','Cuentas',isFreshInstallation()?'Saldos iniciales':'Conciliar cuentas migradas','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual','Deudas actuales','Reservas actuales'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div><form id="gWizardForm">'+body+'</form><p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button>'+(canSkip?'<button type="button" class="button button-outline" id="gWizardSkip">Omitir</button>':'')+'<button type="button" class="button button-primary" id="gWizardNext">'+(step===8?'Ver resumen':'Continuar')+'</button></div></div>';
  const wizardForm=$('gWizardForm');
   restoreWizardDraft(wizardForm,step);
   const persistDraft=()=>saveWizardDraft(wizardForm,step);
@@ -251,7 +259,19 @@ function renderWizard(){
   try{read();const balances=root.FinanzasEngineV2.calculateBalances(data),available=currency==='CUP'?balances.dinero_operativo_CUP:(balances.dinero_operativo_por_moneda?.[currency]||0);if(amount>available)throw new Error('La aportación supera el dinero operativo '+currency+' disponible ('+(available/100).toFixed(2)+').');const now=new Date().toISOString(),id=uuid(),allocation={id,nombre:name,moneda:currency,tipo:type,estado:'activa',meta_minor:type==='objetivo'?target:0,fecha_objetivo:null,prioridad:'media',notas:'Saldo reservado declarado durante el asistente.',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:today()}]};data={...data,asignaciones:[...data.asignaciones,allocation]};if(amount>0)data=root.FinanzasEngineV2.appendMovement(data,{id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:amount,moneda:currency,descripcion:'Aportación inicial declarada durante el asistente',estado:'vigente',asignacion_id:id});save(data);clearWizardDraft(step);renderWizard();toast('Reserva añadida. Puedes registrar otra.')}catch(e){$('gWizardError').textContent=e.message}
  });
 
+ $('gWizardSkip')?.addEventListener('click',()=>{persistDraft();skipWizardStep()});
  $('gWizardNext').onclick=()=>{persistDraft();advanceWizard(host)};
+}
+function skipWizardStep(){
+ read();const skipped=step;clearWizardDraft(skipped);
+ if(skipped===8){
+  const previous=data.metadatos?.asistente_primer_uso||{};
+  data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{...previous,paso:8,completado:false,iniciado:true,resumen_pendiente:true,actualizado_en:new Date().toISOString()}}};
+  save(data);step=9;renderWizard();return;
+ }
+ const next=skipped===2?3:skipped+1,previous=data.metadatos?.asistente_primer_uso||{};
+ data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{...previous,paso:next,completado:false,iniciado:true,resumen_pendiente:false,actualizado_en:new Date().toISOString()}}};
+ save(data);step=next;renderWizard();
 }
 function openWizardAccountEditor(template){
   let dlg=$('gWizardAccountDialog');
@@ -357,9 +377,12 @@ function advanceWizard(host){
    }
   }
   clearWizardDraft(step);
-  if(step<8){step=nextStep;data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:step,completado:false,actualizado_en:new Date().toISOString()}}};save(data);renderWizard()}else{
-   data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:8,completado:true,iniciado:true,actualizado_en:new Date().toISOString()},asistente_completado:true,fecha_inicio_real:isFreshInstallation()?today():(data.metadatos?.fecha_inicio_real||today())}};
-   save(data);root.goto?.('inicio');toast('Configuración inicial completada.');
+  if(step===8){
+   const previous=data.metadatos?.asistente_primer_uso||{};
+   data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{...previous,paso:8,completado:false,iniciado:true,resumen_pendiente:true,actualizado_en:new Date().toISOString()}}};
+   save(data);step=9;renderWizard();
+  }else if(step<8){
+   step=nextStep;data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{...(data.metadatos?.asistente_primer_uso||{}),paso:step,completado:false,resumen_pendiente:false,actualizado_en:new Date().toISOString()}}};save(data);renderWizard();
   }
 
  }catch(error){err.textContent=error.message}
@@ -383,7 +406,7 @@ function refresh(){
  if($('view-asistente')&&!$('view-asistente').classList.contains('hidden')){
   const progress=data.metadatos?.asistente_primer_uso;
   if(progress?.completado){root.goto?.('inicio');return}
-  step=Math.max(1,Math.min(8,Number(progress?.paso||1)));
+  step=progress?.resumen_pendiente?9:Math.max(1,Math.min(8,Number(progress?.paso||1)));
   renderWizard();
  }
 }
