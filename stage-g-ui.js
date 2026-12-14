@@ -34,8 +34,8 @@ function destination(alert){
   case 'modo_prudente':{
    const state=root.FinanzasStorageV2.readCurrent(),period=root.FinanzasStageCEngine?.currentPeriod(state);
    if(!period){root.goto?.('calendario');break;}
-   const account=state?.cuentas?.find(a=>a.estado==='activa'&&a.operativa&&a.moneda==='CUP');
-   root.openMovementV2?.(null,{tipo:'ingreso',moneda:'CUP',cuenta_id:account?.id,subtipo:'habitual',es_cobro_principal:true,descripcion:'Cobro principal',mes_cobro:root.FinanzasStageCEngine?.suggestPayMonth(new Date().toISOString().slice(0,10))});
+   const account=state?.cuentas?.find(a=>a.estado==='activa'&&a.operativa&&a.moneda==='CUP'),now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+   root.openMovementV2?.(null,{tipo:'ingreso',moneda:'CUP',cuenta_id:account?.id,subtipo:'habitual',es_cobro_principal:true,descripcion:'Cobro principal',mes_cobro:root.FinanzasStageCEngine?.suggestPayMonth(today)});
    break;
   }
   case 'copia_desactualizada':
