@@ -76,29 +76,21 @@
   bind();
  }
  function showPeriodTransition(result){
-  const previous=result.closed_period,summary=previous.resumen||{},next=result.period;
+  const summary=result.closed_period.resumen||{};
+  const nextPlan=window.FinanzasStageEEngine?.calculatePlan(result.state,today());
   let dlg=document.getElementById('periodTransitionDialog');
   if(!dlg){
    dlg=document.createElement('dialog');dlg.id='periodTransitionDialog';dlg.className='dialog period-transition-dialog';document.body.appendChild(dlg);
   }
   const rows=[
-   ['Ingresos registrados',summary.ingresos_minor],
-   ['Gastos de consumo',summary.gastos_consumo_minor],
-   ['Pagos de deudas',summary.pagos_deuda_minor],
-   ['Dinero flexible al cierre',summary.sobrante_minor]
-  ].filter(([,value])=>Number.isSafeInteger(value));
-  const details=rows.map(([label,value])=>'<div class="period-summary-row"><span>'+label+'</span><strong>'+money(value)+'</strong></div>').join('');
-  const nextPlan=window.FinanzasStageEEngine?.calculatePlan(result.state,today());
-  const nextRows=[
    ['Ingreso registrado',result.movement?.importe_minor,false],
    ['Sobrante del período anterior',summary.sobrante_minor,false],
    ['Comprometido del nuevo período',nextPlan?.comprometido_minor,true],
    ['Dinero flexible del nuevo período',nextPlan?.dinero_flexible_minor,true]
   ].filter(([,value])=>Number.isSafeInteger(value));
-  const nextDetails=nextRows.map(([label,value,estimated])=>'<div class="period-summary-row"><span>'+label+(estimated?' · estimado':'')+'</span><strong>'+(estimated?'~ ':'')+money(value)+'</strong></div>').join('');
-  const accepted=summary.plan_aceptado?'<p class="muted">Plan de reparto anterior: '+esc(summary.plan_aceptado.decision)+(summary.plan_aceptado.fecha?' · '+esc(summary.plan_aceptado.fecha):'')+'</p>':'<p class="muted">No consta una decisión de reparto para el período anterior.</p>';
-  dlg.innerHTML='<div class="dialog-head"><div><div class="eyebrow">CAMBIO DE PERÍODO</div><h2>Tu nuevo período ha comenzado</h2></div><button type="button" class="close" data-period-close aria-label="Cerrar">×</button></div><p>El cobro quedó registrado y el período anterior se cerró.</p><article class="period-summary-card"><h3>Período anterior</h3><p class="muted">'+esc(previous.inicio)+' — '+esc(previous.cierre)+'</p>'+details+accepted+'</article><article class="period-summary-card"><h3>Nuevo período</h3><p>Inicio: <strong>'+esc(next?.inicio||'—')+'</strong></p><p>Mes de cobro asociado: <strong>'+esc(next?.mes_cobro||'—')+'</strong></p>'+nextDetails+'<p class="muted">El sobrante anterior ya formaba parte de tu dinero operativo: no es un ingreso nuevo. Las cifras estimadas pueden cambiar al registrar nuevos movimientos.</p></article><div class="dialog-actions"><button type="button" class="button button-outline" data-period-close>Ahora no</button><button type="button" class="button button-primary" data-period-plan>Preparar reparto</button></div>';
-  dlg.querySelectorAll('[data-period-close]').forEach(button=>button.onclick=()=>dlg.close());
+  const details=rows.map(([label,value,estimated],index)=>'<div class="period-summary-row"><span>'+label+(index===1?' · No es un ingreso nuevo':'')+(estimated?' · estimado':'')+'</span><strong>'+(estimated?'~ ':'')+money(value)+'</strong></div>').join('');
+  dlg.innerHTML='<div class="period-transition-content"><div class="dialog-head"><div><div class="eyebrow">CAMBIO DE PERÍODO</div><h2>Tu nuevo período ha comenzado</h2></div></div><p>El cobro quedó registrado y el período anterior se cerró.</p><article class="period-summary-card"><h3>Resumen del nuevo período</h3>'+details+'</article><div class="dialog-actions"><button type="button" class="button button-outline" data-period-close>Más tarde</button><button type="button" class="button button-primary" data-period-plan>Ver plan de reparto</button></div></div>';
+  dlg.querySelector('[data-period-close]').onclick=()=>dlg.close();
   dlg.querySelector('[data-period-plan]').onclick=()=>{dlg.close();window.goto?.('plan');window.showPlanTab?.('reparto')};
   dlg.showModal();
  }
