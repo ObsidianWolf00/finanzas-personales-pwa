@@ -146,6 +146,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
     FinanzasEngineV2: {
       calculateBalances: () => ({
         patrimonio_neto: { CUP: 0, EUR: 0, USD: 0 },
+        cuentas: Object.fromEntries((options.accounts || [{ id: 'cash-1', saldo_inicial_minor: 0 }]).map(account => [account.id, account.saldo_inicial_minor || 0])),
         dinero_operativo_CUP: options.operationalBalance ?? 100000,
         dinero_operativo_por_moneda: { CUP: options.operationalBalance ?? 100000, EUR: options.operationalBalanceByCurrency?.EUR ?? 0, USD: options.operationalBalanceByCurrency?.USD ?? 0 },
         asignaciones: {}
