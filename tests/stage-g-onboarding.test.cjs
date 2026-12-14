@@ -78,7 +78,7 @@ test('el paso de reservas registra aportaciones iniciales y limita el dinero ope
   assert.match(settings, /amount>available/);
   assert.match(settings, /tipo:'aportacion'/);
   assert.match(settings, /Aportación inicial declarada durante el asistente/);
-  assert.match(settings, /fecha_inicio_real:isFreshInstallation\(\)\?today\(\)/);
+  assert.match(settings, /fecha_inicio_real:today\(\)/);
 });
 
 test('la bienvenida distingue instalación nueva, migración y restablecimiento', () => {
