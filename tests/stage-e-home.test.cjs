@@ -193,3 +193,10 @@ test('el presupuesto explica cuándo vuelven a contarse las partidas excluidas y
  assert.match(home,/No se reserva mientras el cobro esté retrasado; volverá a contarse cuando registres el cobro/);
  assert.match(home,/x\.tipo==='Recurrente'&&x\.naturaleza==='discrecional'\?' · Se puede recortar'/);
 });
+
+test('la explicación del presupuesto muestra los supuestos de fecha, modo y partidas excluidas',()=>{
+ assert.match(home,/Qué se asumió/);
+ assert.match(home,/Fecha máxima de cobro:/);
+ assert.match(home,/Partidas excluidas:/);
+ assert.match(home,/excluded\.map\(x=>esc\(x\.nombre\|\|x\.acreedor\)\)/);
+});
