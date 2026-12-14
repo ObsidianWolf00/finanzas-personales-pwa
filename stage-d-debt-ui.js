@@ -122,7 +122,7 @@ function render(){
  host.querySelectorAll('[data-debt-action-close]').forEach(b=>b.onclick=()=>{action=null;render()});
  host.querySelectorAll('#stageDDebtActionForm').forEach(f=>f.onsubmit=submitAction);
 }
-window.showStageDDebtFromPlan=(id)=>{data=window.FinanzasStorageV2.readCurrent();if(!data?.deudas?.some(item=>item.id===id))throw new Error('No se encontró la deuda o compromiso. Actualiza el presupuesto e inténtalo de nuevo.');filter='todas';expanded=id;window.goto?.('cuentas');render();return true;};
+window.showStageDDebtFromPlan=(id)=>{data=window.FinanzasStorageV2.readCurrent();if(!data?.deudas?.some(item=>item.id===id))throw new Error('No se encontró la deuda o compromiso. Actualiza el presupuesto e inténtalo de nuevo.');filter='todas';expanded=id;window.goto?.('deudas');render();return true;};
 window.initStageDDebt=()=>{data=window.FinanzasStorageV2.readCurrent();render()};
 window.refreshStageDDebt=()=>{data=window.FinanzasStorageV2.readCurrent();render()};
 })();
