@@ -32,6 +32,13 @@
   function movementVirtualItemsChanged(previous,next){
     return previous.length!==next.length||next.some((item,index)=>item.key!==previous[index]?.key||item.html!==previous[index]?.html);
   }
+  function movementVirtualPruneHeights(previous,next,heights){
+    const nextHtml=new Map(next.map(item=>[item.key,item.html]));
+    for(const item of previous){
+      if(!nextHtml.has(item.key)||nextHtml.get(item.key)!==item.html)heights.delete(item.key);
+    }
+    for(const key of heights.keys())if(!nextHtml.has(key))heights.delete(key);
+  }
   function movementDayChunks(date,rows,dayNet){
     const chunks=[];
     for(let offset=0;offset<rows.length;offset+=8){
@@ -85,15 +92,13 @@
     });
   }
   function setMovementVirtualItems(items){
-    const changed=movementVirtualItemsChanged(movementVirtualItems,items);
-    movementVirtualItems=items;
+    const previous=movementVirtualItems;
+    const changed=movementVirtualItemsChanged(previous,items);
     if(changed){
-      // Mantener la posición de desplazamiento al editar, anular o filtrar movimientos.
-      // El navegador ajusta el scroll si el nuevo contenido reduce la altura del documento.
-      movementVirtualHeights.clear();
+      // Conserva alturas de bloques intactos e invalida solo los modificados o eliminados.
+      movementVirtualPruneHeights(previous,items,movementVirtualHeights);
     }
-    const keys=new Set(items.map(item=>item.key));
-    for(const key of movementVirtualHeights.keys())if(!keys.has(key))movementVirtualHeights.delete(key);
+    movementVirtualItems=items;
     movementVirtualRebuildOffsets();
     movementVirtualRender();
   }
