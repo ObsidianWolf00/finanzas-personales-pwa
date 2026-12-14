@@ -99,7 +99,7 @@ function render(){
  '<div class="section-head"><h3>Mis deudas y obligaciones</h3><button id="stageDDebtNew" class="button button-primary">+ Nueva</button></div>'+
  '<div class="filter-row recurring-filters">'+[['pendientes','Pendientes'],['saldadas','Saldadas'],['canceladas','Canceladas'],['todas','Todas']].map(([v,l])=>'<button type="button" class="button '+(filter===v?'button-primary':'button-outline')+'" data-debt-filter="'+v+'">'+l+'</button>').join('')+'</div>'+
  (visible.map(d=>{
-  const badge=d.estado_derivado==='cancelada'?'Cancelada':d.estado_derivado==='saldada'?'Saldada':d.vencida?'Vencida':d.urgente?'Urgente':d.fecha_limite&&d.fecha_limite<=E().addDays(today(),7)?'Próxima':d.estado_derivado==='parcial'?'Pago parcial':'Pendiente';
+  const badge=d.estado_derivado==='cancelada'?'Cancelada':d.estado_derivado==='saldada'?'Saldada':d.vencida?'Vencida':d.urgente?'Urgente':d.fecha_limite&&d.fecha_limite<=E().addDays(today(),7)?'Próxima':d.estado_derivado==='parcial'?'Pago parcial':d.fecha_limite?'Al día':'Pendiente';
   const payments=(data.movimientos||[]).filter(m=>m.tipo==='pago_deuda'&&m.deuda_id===d.id).sort((a,b)=>b.fecha.localeCompare(a.fecha));
   const fxFunding=data.asignaciones.find(a=>a.tipo==='financiacion_deuda_divisa'&&a.deuda_divisa_id===d.id&&a.moneda==='CUP'&&!['cancelada','archivada'].includes(a.estado));
   const fxFundingBalance=fxFunding?(balances.asignaciones[fxFunding.id]||0):0;
