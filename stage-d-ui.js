@@ -144,6 +144,13 @@ function render(){
  app.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>{if(confirm('¿Omitir esta ocurrencia sin registrar un gasto?'))try{data=E().skipOccurrence(data,b.dataset.skip,today(),b.dataset.date);save()}catch(e){alert(e.message)}});
 }
 window.openStageDRecurringFromAssistant=(host,onDone)=>{data=window.FinanzasStorageV2.readCurrent();render();const f=$('stageDForm');if(!f||!host)return;assistantReturn=onDone;f.dataset.assistant='true';host.appendChild(f);open(null,{restoreDraft:false});};
+window.manageStageDRecurringFromPlan=(id,action)=>{
+ data=window.FinanzasStorageV2.readCurrent();const recurring=data?.recurrentes?.find(item=>item.id===id);
+ if(!recurring)throw new Error('No se encontró el gasto recurrente. Actualiza el presupuesto e inténtalo de nuevo.');
+ if(action==='edit'){window.goto?.('plan');window.showPlanTab?.('recurrentes');render();open(recurring);return true;}
+ if(action==='pause'){if(recurring.estado!=='activo')throw new Error('Solo se pueden pausar gastos recurrentes activos.');data=E().setState(data,id,'pausado');save();window.refreshStageE?.();return true;}
+ throw new Error('Acción de gestión no reconocida.');
+};
 window.initStageD=()=>{data=window.FinanzasStorageV2.readCurrent();render()};
 window.refreshStageD=()=>{data=window.FinanzasStorageV2.readCurrent();render()};
 })();
