@@ -210,3 +210,19 @@ test('la explicación del presupuesto muestra los supuestos de fecha, modo y par
  assert.match(home,/Partidas excluidas:/);
  assert.match(home,/excluded\.map\(x=>esc\(x\.nombre\|\|x\.acreedor\)\)/);
 });
+
+test('el presupuesto permite abrir el detalle de cada compromiso y explicar cada tramo de la barra',()=>{
+ const debtUi=fs.readFileSync(path.join(root,'stage-d-debt-ui.js'),'utf8');
+ const styles=fs.readFileSync(path.join(root,'styles.css'),'utf8');
+ assert.match(home,/data-e-open-recurring=/);
+ assert.match(home,/data-e-open-debt=/);
+ assert.match(home,/manageStageDRecurringFromPlan\?\.\(b\.dataset\.eOpenRecurring,'edit'\)/);
+ assert.match(home,/showStageDDebtFromPlan\?\.\(b\.dataset\.eOpenDebt\)/);
+ assert.match(debtUi,/window\.showStageDDebtFromPlan=\(id\)=>/);
+ assert.match(home,/data-e-segment="committed"/);
+ assert.match(home,/data-e-segment="margin"/);
+ assert.match(home,/data-e-segment="flexible"/);
+ assert.match(home,/segmentDetails=\{committed:/);
+ assert.match(home,/Sin obligaciones previstas en EUR o USD dentro de este horizonte/);
+ assert.match(styles,/\.e-commit-action:focus-visible/);
+});
