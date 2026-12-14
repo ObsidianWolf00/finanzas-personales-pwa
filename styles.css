@@ -60,7 +60,7 @@
 .e-stack .committed{background:#c16b42}.e-stack .margin{background:#e3b24e}.e-stack .flexible{background:#42966d}
 .e-stack button{display:block;min-width:0;height:100%;padding:0;border:0;border-radius:0;cursor:pointer}
 .e-stack button:focus-visible,.e-commit-action:focus-visible{outline:2px solid var(--accent,#315fbd);outline-offset:2px;z-index:1}
-.e-commit-action{width:100%;margin:0;text-align:left;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.e-commit-action{width:100%;margin:0;padding:10px 0;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;background:transparent;color:inherit;font-family:inherit;font-size:11px;line-height:1.4;cursor:pointer}
 .e-commit-action:hover{background:var(--surface-2,#f4f6f9)}
 .e-commit-action b{font-variant-numeric:tabular-nums}
 .e-nature-chip,.e-overdue-chip{display:inline-flex;align-items:center;border-radius:999px;padding:2px 7px;font-size:10px;font-weight:700;line-height:1.35}
