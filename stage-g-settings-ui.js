@@ -174,13 +174,14 @@ function categoryId(name){
 function renderWizard(){
  const host=$('stageGOnboarding');if(!host||!data)return;
  const current=root.FinanzasStageCEngine.currentPeriod(data);
- const progress=Math.round((step-1)/7*100);
+ const migratedWizard=Boolean(data.metadatos?.migrado_desde),progress=Math.round((migratedWizard?step-1:step<=1?0:step-2)/(migratedWizard?7:6)*100);
  let body='';
  if(step===1){
-  const accounts=data.cuentas.filter(a=>a.estado==='activa');
-  body='<p>Las cuentas operativas son las que utilizas habitualmente para tus gastos y movimientos frecuentes. Las cuentas clasificadas como reserva se mantienen separadas y no forman parte del dinero operativo.</p>'+
+  const accounts=data.cuentas.filter(a=>a.estado==='activa'),fresh=isFreshInstallation();
+  body='<p>Registra tus cuentas y decide cuáles utilizarás como operativas. Puedes marcar como operativa una cuenta de cualquier moneda; cada saldo se mantiene en su moneda.</p>'+
    '<h3>Cuentas registradas ('+accounts.length+')</h3>'+
-   (accounts.map(a=>'<label class="checkline"><input type="checkbox" name="operational" value="'+esc(a.id)+'" '+(a.operativa?'checked':'')+'> <strong>'+esc(a.nombre)+'</strong> · '+esc(a.moneda)+' <small>'+(a.operativa?'Operativa':'Reserva')+'</small></label>').join('')||'<p class="empty">Todavía no hay cuentas registradas. Puedes elegir una plantilla o crear una cuenta desde cero.</p>')+
+   (accounts.map(a=>'<div class="goal-card"><label class="checkline"><input type="checkbox" name="operational" value="'+esc(a.id)+'" '+(a.operativa?'checked':'')+'> <strong>'+esc(a.nombre)+'</strong> · '+esc(a.moneda)+' <small>'+(a.operativa?'Operativa':'Reserva')+'</small></label>'+(fresh?'<label>Saldo real de hoy ('+esc(a.moneda)+')<input name="opening_'+esc(a.id)+'" type="number" min="0" step="0.01" value="'+(Number(a.saldo_inicial_minor||0)/100).toFixed(2)+'" required></label>':'')+'</div>').join('')||'<p class="empty">Todavía no hay cuentas registradas. Puedes elegir una plantilla o crear una cuenta desde cero.</p>')+
+   (fresh?'<p class="muted">Escribe lo que tienes ahora mismo. Estos importes serán saldos iniciales, no ingresos.</p>':'')+
    '<h3>Plantillas disponibles</h3><p class="muted">Puedes añadir cualquiera, personalizar sus campos antes de guardarla o no utilizarla.</p>'+
    ACCOUNT_TEMPLATES.filter(t=>!(data.cuentas||[]).some(a=>a.estado!=='archivada'&&a.origen_plantilla_asistente===t.key)).map(t=>'<article class="goal-card"><div class="goal-line"><strong>'+esc(t.name)+'</strong><span>'+esc(t.currency)+' · '+(t.operational?'Operativa':'Reserva')+'</span></div><button type="button" class="button button-outline" data-wizard-account-template="'+esc(t.key)+'">Personalizar y añadir</button></article>').join('')+
    '<button type="button" class="button button-primary" id="gWizardCreateAccount">+ Crear cuenta desde cero</button>';
@@ -219,7 +220,7 @@ function renderWizard(){
  const migrated=Boolean(data.metadatos?.migrado_desde),reset=Boolean(data.metadatos?.restablecido_en),balances=root.FinanzasEngineV2.calculateBalances(data);
  const fmt=(n,c)=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' '+c;
  const welcome=step===1?(migrated?'<article class="note-card"><strong>Bienvenida: migración conservada</strong><p>Se conservaron '+(data.cuentas||[]).length+' cuentas, '+(data.movimientos||[]).length+' movimientos y '+(data.asignaciones||[]).filter(a=>a.tipo==='objetivo').length+' objetivos. Patrimonio por moneda: '+fmt(balances.patrimonio_neto.CUP,'CUP')+' · '+fmt(balances.patrimonio_neto.EUR,'EUR')+' · '+fmt(balances.patrimonio_neto.USD,'USD')+'. Revisa y concilia los saldos antes de continuar.</p></article>':reset?'<article class="note-card"><strong>Comienzas desde cero</strong><p>Los datos financieros anteriores fueron restablecidos. Añade tus cuentas y saldos actuales; no se registrarán como ingresos.</p></article>':'<article class="note-card"><strong>Bienvenido a Finanzas personales</strong><p>Los datos se guardan localmente en este dispositivo. Si tienes una copia de seguridad anterior, puedes importarla desde Más → Copias de seguridad antes de continuar. No se envía información financiera a servicios externos.</p><button type="button" class="button button-outline" id="gWizardImportBackup">Importar copia de seguridad</button></article>') : '';
- host.innerHTML=welcome+'<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 8</div><h2>'+['','Cuentas operativas',isFreshInstallation()?'Saldos iniciales':'Saldos conservados','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual','Deudas actuales','Reservas actuales'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div><form id="gWizardForm">'+body+'</form><p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===8?'Finalizar':'Continuar')+'</button></div></div>';
+ host.innerHTML=welcome+'<div class="panel"><div class="eyebrow">ASISTENTE DE PRIMER USO · PASO '+step+' DE 8</div><h2>'+['','Cuentas',isFreshInstallation()?'Saldos iniciales':'Conciliar cuentas migradas','Último cobro y período','Días laborales','Gastos recurrentes esenciales','Gasto esencial mensual','Deudas actuales','Reservas actuales'][step]+'</h2><div class="progress"><span style="width:'+progress+'%"></span></div><form id="gWizardForm">'+body+'</form><p id="gWizardError" class="error" role="alert"></p><div class="button-row"><button type="button" class="button button-outline" id="gWizardExit">Salir y continuar después</button><button type="button" class="button button-primary" id="gWizardNext">'+(step===8?'Finalizar':'Continuar')+'</button></div></div>';
  const wizardForm=$('gWizardForm');
   restoreWizardDraft(wizardForm,step);
   const persistDraft=()=>saveWizardDraft(wizardForm,step);
@@ -265,7 +266,7 @@ function openWizardAccountEditor(template){
     if(data.cuentas.some(a=>a.estado!=='archivada'&&a.nombre.trim().toLocaleLowerCase('es')===name.toLocaleLowerCase('es'))){error.textContent='Ya existe una cuenta con ese nombre.';return}
     const now=new Date().toISOString();
     const account={id:uuid(),nombre:name,moneda:currency,tipo:type,operativa:operational,origen_plantilla_asistente:dlg.dataset.templateKey||null,saldo_inicial_minor:0,fecha_saldo_inicial:today(),estado:'activa',creado_en:now,actualizado_en:now};
-    try{save({...data,cuentas:[...data.cuentas,account]});dlg.close();renderWizard();toast('Cuenta añadida. Aparece en la lista y podrás indicar su saldo inicial en el siguiente paso.')}
+    try{save({...data,cuentas:[...data.cuentas,account]});dlg.close();renderWizard();toast('Cuenta añadida. Aparece en la lista; indica su saldo real aquí mismo.')}
     catch(e){error.textContent=e.message}
    });
   }
@@ -284,10 +285,17 @@ function advanceWizard(host){
  read();
  const f=host.querySelector('form')||host,err=$('gWizardError');
  try{
+  let nextStep=step+1;
   if(step===1){
    if(!data.cuentas.some(a=>a.estado==='activa'))throw new Error('Añade al menos una cuenta para poder registrar tus ingresos y gastos.');
-   const selected=[...host.querySelectorAll('input[name="operational"]:checked')].map(x=>x.value);
-   data={...data,cuentas:data.cuentas.map(a=>a.estado==='activa'?{...a,operativa:selected.includes(a.id)}:a)};
+   const fresh=isFreshInstallation(),selected=[...host.querySelectorAll('input[name="operational"]:checked')].map(x=>x.value),updates={};
+   if(fresh)for(const account of data.cuentas.filter(a=>a.estado==='activa')){
+    const rawAmount=f.elements['opening_'+account.id]?.value;
+    if(rawAmount==null||String(rawAmount).trim()==='')throw new Error('Introduce el saldo real de «'+account.nombre+'» o escribe 0 si no tienes dinero en esa cuenta.');
+    updates[account.id]=wizardMinorAmount(rawAmount,'El saldo real de «'+account.nombre+'»',{allowZero:true});
+   }
+   data={...data,cuentas:data.cuentas.map(a=>a.estado==='activa'?{...a,operativa:selected.includes(a.id),...(Object.prototype.hasOwnProperty.call(updates,a.id)?{saldo_inicial_minor:updates[a.id],fecha_saldo_inicial:today()}:{})}:a),metadatos:fresh?{...(data.metadatos||{}),fecha_inicio_real:today()}:(data.metadatos||{})};
+   if(fresh)nextStep=3;
   }else if(step===2&&isFreshInstallation()){
    const updates={};
    for(const account of data.cuentas.filter(a=>a.estado==='activa')){
@@ -346,7 +354,7 @@ function advanceWizard(host){
    }
   }
   clearWizardDraft(step);
-  if(step<8){step++;data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:step,completado:false,actualizado_en:new Date().toISOString()}}};save(data);renderWizard()}else{
+  if(step<8){step=nextStep;data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:step,completado:false,actualizado_en:new Date().toISOString()}}};save(data);renderWizard()}else{
    data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{paso:8,completado:true,iniciado:true,actualizado_en:new Date().toISOString()},asistente_completado:true,fecha_inicio_real:isFreshInstallation()?today():(data.metadatos?.fecha_inicio_real||today())}};
    save(data);root.goto?.('inicio');toast('Configuración inicial completada.');
   }
