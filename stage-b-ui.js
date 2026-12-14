@@ -329,10 +329,6 @@
     const grouped={};pageMovements.forEach(m=>(grouped[m.fecha]??=[]).push(m));
     const dayHtml=Object.entries(grouped).map(([date,items])=>{
       const dayNet=items.filter(m=>m.estado!=='anulado').reduce((total,m)=>{
-        if(m.tipo==='cambio_divisa'){
-          const from=data.cuentas.find(a=>a.id===m.cuenta_origen_id),to=data.cuentas.find(a=>a.id===m.cuenta_destino_id);
-          return total+(from?.moneda==='CUP'?-(m.importe_entregado_minor||m.importe_minor||0):0)+(to?.moneda==='CUP'?(m.importe_recibido_minor||0):0);
-        }
         if(m.tipo==='ajuste_conciliacion')return total+(m.moneda==='CUP'?(m.diferencia_minor||0):0);
         if(m.tipo==='reversion'){const original=movementById.get(m.reversa_de);return total-(original?movementNetCUP(original):0);}
         return total+movementNetCUP(m);
@@ -1225,6 +1221,10 @@
   }
   window.showStageBMovementDetail=function(id){const m=data?.movimientos?.find(x=>x.id===id);if(m)openMovementDetail(m)};
   function movementNetCUP(m){
+    if(m.tipo==='cambio_divisa'){
+      const from=data.cuentas.find(a=>a.id===m.cuenta_origen_id),to=data.cuentas.find(a=>a.id===m.cuenta_destino_id);
+      return (from?.moneda==='CUP'?-(m.importe_entregado_minor||m.importe_minor||0):0)+(to?.moneda==='CUP'?(m.importe_recibido_minor||0):0);
+    }
     if((m.moneda||'CUP')!=='CUP')return 0;
     const amount=m.importe_minor||0;
     if(m.tipo==='ingreso'||m.tipo==='recuperacion_adelanto')return amount;
