@@ -182,3 +182,9 @@ test('Inicio identifica el retraso del cobro con días transcurridos y banner de
  assert.match(home,/daysBetweenInclusive\(max,today\(\)\)/);
  assert.match(home,/presupuesto se calcula a 7 días/);
 });
+
+test('el aviso de modo prudente enlaza las partidas excluidas cuando existen',()=>{
+ assert.match(home,/const excludedCount=\(plan\.recurrentes\?\.excluded\?\.length\|\|0\)\+\(plan\.deudas\?\.excluded\?\.length\|\|0\)/);
+ assert.match(home,/excludedCount\?'<button class="text-button" data-e-goto-plan>Ver qué se dejó fuera<\\/button>'/);
+ assert.match(home,/el\.querySelectorAll\('\[data-e-goto-plan\]'\)/);
+});
