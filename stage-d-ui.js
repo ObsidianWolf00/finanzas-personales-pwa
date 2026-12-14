@@ -23,6 +23,7 @@ function renderRecurringPreview(form){
    else{
     const period=window.FinanzasStageCEngine?.currentPeriod(data),windowInfo=period?window.FinanzasStageCEngine.calculatePayWindow(period,today(),data.config||{}):null;
     if(windowInfo){const until=E().calculateOccurrences(previewState,today(),windowInfo.fecha_max).filter(o=>o.recurrente_id===candidate.id).reduce((sum,o)=>sum+o.importe_minor,0);commitment='<p class="muted">Compromete '+money(until,'CUP')+' hasta el cobro.</p>'}
+    else commitment='<p class="muted">Configura tu cobro para estimar cuánto compromete este gasto hasta el próximo ingreso.</p>';
    }
   }
   host.innerHTML='<div class="section-head"><h4>Próximas ocurrencias</h4></div>'+(rows||'<p class="muted">No hay ocurrencias dentro del horizonte de vista previa.</p>')+commitment;
