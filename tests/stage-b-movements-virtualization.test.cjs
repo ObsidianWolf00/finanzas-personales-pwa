@@ -23,7 +23,7 @@ test('la lista calcula el tramo visible mediante offsets y renderiza solo una ve
 test('la virtualización mide alturas reales y recalcula offsets', () => {
   assert.match(source, /movementVirtualHeights=new Map\(\)/);
   assert.match(source, /node\.getBoundingClientRect\(\)\.height/);
-  assert.match(source, /movementVirtualRebuildOffsets\(\);movementVirtualRender\(\)/);
+  assert.match(source, /if\(changed\)movementVirtualRebuildOffsets\(\)/);\n  assert.match(source, /if\(changed\)movementVirtualRender\(\)/);
   assert.match(source, /movementVirtualOffsets\.push\(movementVirtualOffsets\[movementVirtualOffsets\.length-1\]\+\(movementVirtualHeights\.get\(item\.key\)\|\|720\)\)/);
 });
 
