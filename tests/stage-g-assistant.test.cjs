@@ -13,7 +13,7 @@ test('el asistente no ofrece una opción para repetir la configuración', () => 
 });
 
 test('el asistente conserva el paso y puede reanudarse desde Inicio', () => {
-  assert.match(source, /asistente_primer_uso:\{\.\.\.previous,paso:stepNo/);
+  assert.match(source, /asistente_primer_uso:\{\.\.\.previous,paso:stepNo===9\?8:stepNo/);
   assert.match(source, /assistantPendingCard/);
   assert.match(source, /assistantPendingButton/);
   assert.match(source, /addEventListener\('click',startAssistant\)/);
@@ -28,4 +28,11 @@ test('una migración nunca se trata como instalación nueva por carecer de movim
 test('la configuración completada no vuelve a iniciar el asistente', () => {
   assert.match(source, /if\(progress&&!progress\.completado&&!progress\.iniciado\)startAssistant\(\)/);
   assert.ok(index.includes('v' + pkg.version));
+});
+
+test('el resumen pendiente se conserva al salir y se retoma sin repetir el paso 8',()=>{
+  assert.match(source,/resumen_pendiente:stepNo===9/);
+  assert.match(source,/progress\?\.resumen_pendiente\?9/);
+  assert.match(source,/gWizardFinish/);
+  assert.match(source,/Ver mi presupuesto de hoy/);
 });
