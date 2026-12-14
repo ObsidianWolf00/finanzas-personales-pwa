@@ -700,7 +700,7 @@ test('omitir un paso opcional conserva lo guardado y avanza al siguiente',()=>{
 });
 test('omitir Reservas abre el resumen y no marca el asistente como completado hasta confirmar',()=>{
   const h=createAssistantHarness('',8);
-  h.skip().onclick();
+  h.click('gWizardSkip');
   assert.match(h.host.innerHTML,/Tu punto de partida está listo/);
   assert.equal(h.stored().metadatos.asistente_primer_uso.completado,false);
   assert.equal(h.stored().metadatos.asistente_primer_uso.resumen_pendiente,true);
