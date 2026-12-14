@@ -7,7 +7,7 @@ const source = fs.readFileSync('stage-b-ui.js', 'utf8');
 test('los movimientos se agrupan en bloques virtuales de ocho por día', () => {
   assert.match(source, /function movementDayChunks\(date,rows,dayNet\)/);
   assert.match(source, /for\(let offset=0;offset<rows\.length;offset\+=8\)/);
-  assert.match(source, /key:date\\+':'\\+index/);
+  assert.match(source, /key:date\+':'+index/);
   assert.match(source, /rows\.slice\(offset,offset\+8\)/);
 });
 
