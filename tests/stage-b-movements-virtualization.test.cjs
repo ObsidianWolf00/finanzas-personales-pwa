@@ -44,3 +44,24 @@ test('actualizar movimientos no fuerza el desplazamiento al inicio de la lista',
   assert.ok(setter.includes('movementVirtualItems=items'));
   assert.doesNotMatch(setter, /window\.scrollTo\(/);
 });
+
+test('los cambios conservan alturas medidas de bloques intactos e invalidan solo los afectados', () => {
+  const helper = source.match(/function movementVirtualPruneHeights\\(previous,next,heights\\)\\{[\\s\\S]*?\\n  \\}/)?.[0];
+  assert.ok(helper, 'debe existir el helper de conservación selectiva');
+  const prune = new Function('return (' + helper.replace(/^function movementVirtualPruneHeights/, 'function') + ')')();
+  const heights = new Map([['2026-12-01:0', 640], ['2026-12-01:1', 810], ['2026-12-02:0', 500]]);
+  const previous = [
+    { key: '2026-12-01:0', html: 'bloque-a' },
+    { key: '2026-12-01:1', html: 'bloque-b' },
+    { key: '2026-12-02:0', html: 'bloque-c' }
+  ];
+  const next = [
+    { key: '2026-12-01:0', html: 'bloque-a' },
+    { key: '2026-12-01:1', html: 'bloque-b-editado' },
+    { key: '2026-12-03:0', html: 'bloque-d' }
+  ];
+  prune(previous, next, heights);
+  assert.equal(heights.get('2026-12-01:0'), 640, 'el bloque intacto conserva su altura');
+  assert.equal(heights.has('2026-12-01:1'), false, 'el bloque editado pierde su medición');
+  assert.equal(heights.has('2026-12-02:0'), false, 'el bloque eliminado pierde su medición');
+});
