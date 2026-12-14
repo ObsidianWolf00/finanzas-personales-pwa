@@ -44,7 +44,7 @@ test('el formulario recurrente muestra tres próximas ocurrencias y el compromis
  assert.match(ui,/E\(\)\.calculateOccurrences\(previewState,start,horizon\)/);
  assert.match(ui,/\.slice\(0,3\)/);
  assert.match(ui,/Compromete '\+money\(until,'CUP'\)\+' hasta el cobro/);
- assert.match(ui,/no entra en el presupuesto en '\+currency/);
+ assert.match(ui,/Este recurrente está en '\+currency\+' y no entra en el presupuesto en CUP/);
  assert.match(ui,/renderRecurringPreview\(recurringForm\)/);
  assert.match(ui,/elements\.estado\.onchange=\(\)=>renderRecurringPreview/);
 });
