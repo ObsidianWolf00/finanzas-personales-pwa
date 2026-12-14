@@ -88,8 +88,11 @@ test('el registro de cobro muestra el resumen de transición de períodos', () =
   const stageC = fs.readFileSync(path.join(root, 'stage-c-ui.js'), 'utf8');
   assert.match(stageC, /function showPeriodTransition\(result\)/);
   assert.match(stageC, /Tu nuevo período ha comenzado/);
-  assert.match(stageC, /Período anterior/);
-  assert.match(stageC, /Nuevo período/);
+  assert.match(stageC, /Resumen del nuevo período/);
+  assert.match(stageC, /Ingreso registrado/);
+  assert.match(stageC, /Sobrante del período anterior/);
+  assert.match(stageC, /Comprometido del nuevo período/);
+  assert.match(stageC, /Dinero flexible del nuevo período/);
   assert.match(stageC, /data-period-plan/);
 });
 test('la navegación conserva el historial y permite volver con Atrás', () => {
@@ -165,4 +168,10 @@ test('la simulación de retraso se presenta en una hoja inferior y compara el pl
  assert.match(home,/Diferencia/);
  assert.match(home,/rows\.map\(row=>/);
  assert.match(home,/E\(\)\.simulateDelay\(data,today\(\),Number\(\$\('eDelayDays'\)\.value\)\)/);
+});
+
+test('Registrar cobro abre el formulario de ingreso principal cuando ya existe un período',()=>{
+ assert.match(home,/root\.openMovementV2\?\.\(null,\{tipo:'ingreso',moneda:'CUP'/);
+ assert.match(home,/es_cobro_principal:true/);
+ assert.match(home,/if\(!period\)\{root\.goto\?\.\('calendario'\);return;\}/);
 });
