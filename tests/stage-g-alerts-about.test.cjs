@@ -65,9 +65,11 @@ test('la lista general agrupa las alertas por nivel',()=>{
  assert.match(alerts,/filter==='todas'&&previousLevel!==a\.nivel/);
 });
 
-test('la alerta de modo prudente ofrece registrar cobro y abre el calendario',()=>{
+test('la alerta de modo prudente ofrece registrar cobro y abre el formulario de ingreso principal',()=>{
  assert.match(alerts,/modo_prudente:'Registrar cobro'/);
- assert.match(alerts,/case 'modo_prudente':[\s\S]*root\.goto\?\.\('calendario'\)/);
+ assert.match(alerts,/case 'modo_prudente':\{[\s\S]*root\.openMovementV2\?\.\(null,\{tipo:'ingreso',moneda:'CUP'/);
+ assert.match(alerts,/es_cobro_principal:true/);
+ assert.match(alerts,/if\(!period\)\{root\.goto\?\.\('calendario'\);break;\}/);
 });
 
 test('la insignia de alertas solo cuenta críticas y advertencias',()=>{
