@@ -63,6 +63,9 @@
 .e-commit-action{width:100%;margin:0;text-align:left;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .e-commit-action:hover{background:var(--surface-2,#f4f6f9)}
 .e-commit-action b{font-variant-numeric:tabular-nums}
+.e-nature-chip,.e-overdue-chip{display:inline-flex;align-items:center;border-radius:999px;padding:2px 7px;font-size:10px;font-weight:700;line-height:1.35}
+.e-nature-chip{background:var(--surface-2,#eef1f5);color:var(--muted,#546e7a)}
+.e-overdue-chip{margin-left:5px;background:#fde9e9;color:#a51f2b}
 .e-legend{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:10px}
 .e-explain-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;border-top:1px solid var(--line);padding:10px 0;font-size:12px}
 .e-explain-row small{grid-column:1/-1;color:var(--muted);font-size:10px;line-height:1.45}
