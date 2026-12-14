@@ -76,6 +76,35 @@ test('cambio de divisa descuenta y acredita monedas separadas', () => {
   assert.equal(b.por_cuenta_y_moneda.EUR, 12500);
 });
 
+test('reversión de cambio de divisa restaura ambas cuentas en sus monedas originales', () => {
+  let state = fixture();
+  state = add(state, {
+    id: 'fx-reversal-original', tipo: 'cambio_divisa', moneda: 'CUP', importe_minor: 10000,
+    importe_entregado_minor: 10000, importe_recibido_minor: 2500, comision_minor: 500,
+    cuenta_origen_id: 'account-cash', cuenta_destino_id: 'account-eur'
+  });
+  state = engine.reverseMovement(state, 'fx-reversal-original', { id: 'fx-reversal' });
+  const balances = engine.calculateBalances(state);
+  assert.equal(balances.cuentas['account-cash'], 100000);
+  assert.equal(balances.cuentas['account-eur'], 10000);
+  assert.deepEqual(balances.por_cuenta_y_moneda, { CUP: 150000, EUR: 10000, USD: 20000 });
+  assert.throws(() => engine.reverseMovement(state, 'fx-reversal-original'), /ya fue revertido/);
+});
+
+test('cambio de divisa rechaza comisión superior al importe entregado y cuentas de igual moneda', () => {
+  const state = fixture();
+  assert.throws(() => add(state, {
+    tipo: 'cambio_divisa', moneda: 'CUP', importe_minor: 10000,
+    importe_entregado_minor: 10000, importe_recibido_minor: 2500, comision_minor: 10001,
+    cuenta_origen_id: 'account-cash', cuenta_destino_id: 'account-eur'
+  }), /comisión no puede superar/);
+  assert.throws(() => add(state, {
+    tipo: 'cambio_divisa', moneda: 'CUP', importe_minor: 10000,
+    importe_entregado_minor: 10000, importe_recibido_minor: 2500,
+    cuenta_origen_id: 'account-cash', cuenta_destino_id: 'account-card'
+  }), /monedas diferentes/);
+});
+
 test('adelanto y recuperación mantienen el importe pendiente por cobrar', () => {
   let state = fixture();
   state = add(state, {
