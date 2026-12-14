@@ -92,3 +92,8 @@ test('la copia pendiente genera advertencia desde el primer uso y respeta el int
  assert.match(alerts,/elapsed>=reminderDays\)alerts\.push\(\{codigo:'copia_desactualizada',nivel:'advertencia'/);
  assert.doesNotMatch(alerts,/ultima_exportacion\|\|state\.metadatos\?\.creado_en/);
 });
+
+test('el centro de alertas muestra el estado vacío general y distingue filtros sin resultados',()=>{
+ assert.match(alerts,/const emptyMessage=filter==='todas'\?'Todo en orden\. No hay alertas\.'/);
+ assert.match(alerts,/No hay alertas en esta categoría\./);
+});
