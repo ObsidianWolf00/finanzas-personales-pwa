@@ -254,3 +254,12 @@ test('el paso de conciliación muestra cada cuenta migrada y reutiliza el flujo 
   assert.match(settings,/root\.openStageBReconciliation\(button\.dataset\.wizardReconcile\)/);
   assert.match(accounts,/window\.openStageBReconciliation=function\(accountId\)\{openReconciliationDialog\(accountId\)\}/);
 });
+
+test('los pasos opcionales muestran Omitir y el asistente termina con un resumen explícito',()=>{
+  assert.match(settings,/const canSkip=\(step===2&&!isFreshInstallation\(\)\)\|\|\[5,6,7,8\]\.includes\(step\)/);
+  assert.match(settings,/id="gWizardSkip">Omitir/);
+  assert.match(settings,/Tu punto de partida está listo/);
+  assert.match(settings,/Ver mi presupuesto de hoy/);
+  assert.match(settings,/resumen_pendiente:true/);
+  assert.match(settings,/progress\?\.resumen_pendiente\?9/);
+});
