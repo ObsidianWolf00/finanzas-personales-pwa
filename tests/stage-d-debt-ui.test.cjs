@@ -80,3 +80,7 @@ test('las filas de deuda muestran fecha límite, cuota y tipo como chip',()=>{
 test('las deudas con fecha futura fuera de la ventana próxima muestran el estado Al día',()=>{
  assert.match(ui,/d\.fecha_limite\?'Al día':'Pendiente'/);
 });
+
+test('abrir una deuda desde el presupuesto selecciona la pestaña Deudas y expande su detalle',()=>{
+ assert.match(ui,/filter='todas';expanded=id;window\.goto\?\.\('deudas'\);render\(\)/);
+});
