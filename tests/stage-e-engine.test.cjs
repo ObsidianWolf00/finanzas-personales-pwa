@@ -36,6 +36,22 @@ test('C1: calcula dinero flexible, límite diario y presupuesto semanal sin ingr
  assert.equal(p.presupuesto_7_dias_minor,27300);
 });
 
+test('el planificador CUP excluye cuentas de reserva y cuentas operativas de otras monedas',()=>{
+ let s=fixture({cash:50000});
+ s.cuentas.push(
+  {id:'cup-reserve',nombre:'Reserva CUP',moneda:'CUP',tipo:'efectivo',operativa:false,saldo_inicial_minor:900000,fecha_saldo_inicial:'2026-12-01',estado:'activa'},
+  {id:'eur-operational',nombre:'EUR operativo',moneda:'EUR',tipo:'divisas',operativa:true,saldo_inicial_minor:500000,fecha_saldo_inicial:'2026-12-01',estado:'activa'},
+  {id:'usd-reserve',nombre:'Reserva USD',moneda:'USD',tipo:'divisas',operativa:false,saldo_inicial_minor:700000,fecha_saldo_inicial:'2026-12-01',estado:'activa'}
+ );
+ const p=planner.calculatePlan(s,'2026-12-01');
+ assert.equal(p.dinero_operativo_minor,50000);
+ assert.equal(p.balances.dinero_operativo_CUP,50000);
+ const proposal=planner.buildDistributionPlan(s,p);
+ const distributed=proposal.lineas.reduce((total,line)=>total+line.importe_minor,0);
+ assert.equal(proposal.dinero_flexible_minor,50000);
+ assert.equal(distributed,50000);
+});
+
 test('C2: los gastos de hoy reducen lo disponible hoy, no el límite diario',()=>{
  let s=fixture({cash:20000,card:30000});
  s=recurring(s,{amount:10000});
