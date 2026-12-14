@@ -30,8 +30,14 @@ function destination(alert){
   case 'obligacion_otra_moneda':
    root.goto?.('plan');root.showPlanTab?.('presupuesto');break;
   case 'periodo_no_configurado':
-  case 'modo_prudente':
    root.goto?.('calendario');break;
+  case 'modo_prudente':{
+   const state=root.FinanzasStorageV2.readCurrent(),period=root.FinanzasStageCEngine?.currentPeriod(state);
+   if(!period){root.goto?.('calendario');break;}
+   const account=state?.cuentas?.find(a=>a.estado==='activa'&&a.operativa&&a.moneda==='CUP');
+   root.openMovementV2?.(null,{tipo:'ingreso',moneda:'CUP',cuenta_id:account?.id,subtipo:'habitual',es_cobro_principal:true,descripcion:'Cobro principal',mes_cobro:root.FinanzasStageCEngine?.suggestPayMonth(new Date().toISOString().slice(0,10))});
+   break;
+  }
   case 'copia_desactualizada':
    root.goto?.('ajustes');break;
   case 'gasto_esencial_sin_definir':
