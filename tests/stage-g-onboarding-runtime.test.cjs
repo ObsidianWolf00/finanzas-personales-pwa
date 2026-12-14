@@ -693,7 +693,7 @@ test('el paso de cuentas registra saldos iniciales de cada moneda sin crear ingr
 
 test('omitir un paso opcional conserva lo guardado y avanza al siguiente',()=>{
   const h=createAssistantHarness('',5);
-  h.skip().onclick();
+  h.click('gWizardSkip');
   assert.equal(h.error().textContent,'');
   assert.equal(h.stored().metadatos.asistente_primer_uso.paso,6);
   assert.equal(h.stored().recurrentes.length,0);
