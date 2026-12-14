@@ -247,6 +247,7 @@ test('no permite revertir una aportación cuyo saldo reservado ya fue utilizado'
 
 test('no permite revertir una retirada si el dinero liberado ya se gastó', () => {
   let state = fixture();
+  state.cuentas.find(account => account.id === 'account-card').saldo_inicial_minor = 0;
   state = add(state, { id: 'fund-before-release', tipo: 'aportacion', asignacion_id: 'allocation-emergency', importe_minor: 20000, moneda: 'CUP' });
   state = add(state, { id: 'release-before-spend', tipo: 'retirada', asignacion_id: 'allocation-emergency', importe_minor: 10000, moneda: 'CUP' });
   state = add(state, { id: 'spend-released', tipo: 'gasto', cuenta_id: 'account-cash', importe_minor: 90000, moneda: 'CUP' });
