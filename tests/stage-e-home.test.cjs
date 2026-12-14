@@ -159,6 +159,15 @@ test('Inicio ofrece el acceso Registrar cobro durante el modo normal y prudente'
  assert.doesNotMatch(home,/'Calendario'|'Ver cobro y calendario'/);
 });
 
+test('la pantalla de déficit permite pausar o editar directamente cada recurrente recortable',()=>{
+ assert.match(home,/data-e-cut-pause/);
+ assert.match(home,/data-e-cut-edit/);
+ assert.match(home,/manageStageDRecurringFromPlan\?\.\(b\.dataset\.eCutId,'pause'\)/);
+ assert.match(home,/manageStageDRecurringFromPlan\?\.\(b\.dataset\.eCutId,'edit'\)/);
+ assert.match(home,/setState\(data,id,'pausado'\)/);
+ assert.match(home,/open\(recurring\)/);
+});
+
 test('la simulación de retraso se presenta en una hoja inferior y compara el plan actual con el retrasado',()=>{
  assert.match(home,/id="eDelaySheet" class="dialog e-delay-sheet"/);
  assert.match(home,/id="eOpenDelay"/);
