@@ -180,7 +180,7 @@ test('el paso de saldos rechaza un campo vacío sin modificar los datos', () => 
   h.next().onclick();
   assert.match(h.error().textContent, /escribe 0 si no tienes dinero/);
   assert.equal(h.stored().cuentas[0].saldo_inicial_minor, before.cuentas[0].saldo_inicial_minor);
-  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 3);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 2);
 });
 
 test('el paso de saldos acepta cero explícito y avanza sin crear movimientos', () => {
@@ -198,7 +198,7 @@ test('el paso de saldos rechaza importes que exceden los enteros seguros sin gua
   h.next().onclick();
   assert.match(h.error().textContent, /supera el importe máximo admitido/);
   assert.equal(h.stored().cuentas[0].saldo_inicial_minor, 0);
-  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 3);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 2);
 });
 
 test('el paso de plantillas rechaza importes fuera del rango seguro sin guardar recurrentes', () => {
@@ -270,7 +270,7 @@ test('el paso de cuentas conserva EUR y USD como operativas cuando el usuario la
   const h = createAssistantHarness('0', 1, { accounts, selectedOperationalIds: ['cash-1', 'eur-1', 'usd-1'] });
   h.next().onclick();
   assert.deepEqual(h.stored().cuentas.map(account => account.operativa), [true, true, true]);
-  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 2);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 3);
 });
 
 
@@ -292,7 +292,7 @@ test('el asistente permite clasificar todas las cuentas como reserva sin modific
   h.next().onclick();
   assert.equal(h.error().textContent, '');
   assert.equal(h.stored().cuentas[0].operativa, false);
-  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 2);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 3);
 });
 
 test('el asistente reanuda el paso guardado en lugar de reiniciar desde el primero', () => {
