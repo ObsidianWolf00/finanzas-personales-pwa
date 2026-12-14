@@ -36,3 +36,15 @@ test('la frecuencia Cada N días valida un intervalo de 1 a 365 antes de evaluar
 test('los recurrentes previstos ofrecen evaluar directamente desde su fila',()=>{assert.match(ui,/r\.estado==='previsto'\?[\s\S]*data-evaluate=/);assert.match(ui,/querySelectorAll\('\[data-evaluate\]'\)/);assert.match(ui,/open\(data\.recurrentes\.find\(r=>r\.id===b\.dataset\.evaluate\)\);evaluateForm\(\)/)});
 
 test('el módulo de recurrentes mantiene sintaxis JavaScript válida',()=>{const vm=require('node:vm');assert.doesNotThrow(()=>new vm.Script(ui))});
+
+
+test('el formulario recurrente muestra tres próximas ocurrencias y el compromiso hasta el cobro',()=>{
+ assert.match(ui,/id="stageDRecurringPreview"/);
+ assert.match(ui,/function renderRecurringPreview\(form\)/);
+ assert.match(ui,/E\(\)\.calculateOccurrences\(previewState,start,horizon\)/);
+ assert.match(ui,/\.slice\(0,3\)/);
+ assert.match(ui,/Compromete '\+money\(until,'CUP'\)\+' hasta el cobro/);
+ assert.match(ui,/no entra en el presupuesto en '\+currency/);
+ assert.match(ui,/renderRecurringPreview\(recurringForm\)/);
+ assert.match(ui,/elements\.estado\.onchange=\(\)=>renderRecurringPreview/);
+});
