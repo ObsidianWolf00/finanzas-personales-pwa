@@ -29,12 +29,14 @@ function payHomeMarkup(){
  const window=engine.calculatePayWindow(period,today(),cfg),target=window.mes_objetivo;
  const min=engine.monthDate(target,days.min),usual=engine.monthDate(target,days.habitual),max=window.fecha_max;
  let working=0;for(let date=min;date<=max;date=engine.addDays(date,1)){if(engine.isWorkingDay(cfg,date))working++;}
- const label=window.modo==='prudente'?'Fecha máxima superada':'Ventana esperada';
- const detail=window.modo==='prudente'?'El cobro aún no está registrado. Se mantiene el modo prudente hasta que confirmes el ingreso recibido.':'El ingreso se incorpora al saldo únicamente cuando registres el cobro real.';
+ const lateDays=window.modo==='prudente'?Math.max(1,engine.daysBetweenInclusive(max,today())-1):0;
+ const payStatus=window.modo==='prudente'
+  ?'<div class="e-banner warning"><strong>Cobro retrasado: día '+lateDays+'</strong><span>El cobro aún no está registrado. El presupuesto se calcula a 7 días y se mantiene el modo prudente hasta que confirmes el ingreso recibido.</span></div>'
+  :'<div class="e-pay-window"><span>Esperado entre</span><strong>'+min+' – '+max+'</strong><small>Día habitual: '+usual+'</small></div>';
  return '<article class="e-card e-pay"><div class="section-head"><div><div class="eyebrow">COBRO</div><h3>Próximo ingreso principal</h3></div><button class="text-button" data-e-goto-pay>'+'Registrar cobro'+'</button></div>'+
- '<div class="e-pay-window"><span>'+label+'</span><strong>'+min+' – '+max+'</strong><small>Día habitual: '+usual+'</small></div>'+
+ payStatus+
  '<div class="e-pay-calendar"><span>Calendario laboral asociado</span><strong>'+working+' días laborales previstos</strong><small>'+days.min+'–'+days.max+' del mes '+target+'</small></div>'+
- '<p class="muted">'+detail+'</p><button class="text-button" data-e-goto-pay>'+'Registrar cobro'+'</button></article>';
+ '<button class="text-button" data-e-goto-pay>'+'Registrar cobro'+'</button></article>';
 }
 function renderHome(){
  const el=$('stageEHome');if(!el||!plan)return;
