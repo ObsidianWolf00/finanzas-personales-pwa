@@ -5,6 +5,7 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const home = fs.readFileSync(path.join(root, 'stage-e-ui.js'), 'utf8');
+const recurring = fs.readFileSync(path.join(root, 'stage-d-ui.js'), 'utf8');
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 test('Recurrentes tiene un único contenedor dentro de Plan y no conserva la vista antigua', () => {
@@ -164,8 +165,8 @@ test('la pantalla de déficit permite pausar o editar directamente cada recurren
  assert.match(home,/data-e-cut-edit/);
  assert.match(home,/manageStageDRecurringFromPlan\?\.\(b\.dataset\.eCutId,'pause'\)/);
  assert.match(home,/manageStageDRecurringFromPlan\?\.\(b\.dataset\.eCutId,'edit'\)/);
- assert.match(home,/setState\(data,id,'pausado'\)/);
- assert.match(home,/open\(recurring\)/);
+ assert.match(recurring,/data=E\(\)\.setState\(data,id,'pausado'\)/);
+ assert.match(recurring,/open\(recurring\)/);
 });
 
 test('la simulación de retraso se presenta en una hoja inferior y compara el plan actual con el retrasado',()=>{
