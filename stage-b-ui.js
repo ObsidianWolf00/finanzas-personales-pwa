@@ -88,9 +88,9 @@
     const changed=movementVirtualItemsChanged(movementVirtualItems,items);
     movementVirtualItems=items;
     if(changed){
+      // Mantener la posición de desplazamiento al editar, anular o filtrar movimientos.
+      // El navegador ajusta el scroll si el nuevo contenido reduce la altura del documento.
       movementVirtualHeights.clear();
-      const content=$('v2MovementList')?.querySelector('.movement-virtual-content');
-      if(content){const top=content.getBoundingClientRect().top+window.scrollY;if(window.scrollY>top)window.scrollTo({top,behavior:'auto'});}
     }
     const keys=new Set(items.map(item=>item.key));
     for(const key of movementVirtualHeights.keys())if(!keys.has(key))movementVirtualHeights.delete(key);
