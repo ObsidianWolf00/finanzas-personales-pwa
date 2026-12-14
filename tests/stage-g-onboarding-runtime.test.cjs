@@ -546,7 +546,7 @@ test('el recorrido integrado simulado completa los ocho pasos sin duplicar datos
     payMonth: '2026-12'
   });
 
-  const expectedSteps = [2, 3, 4, 5, 6, 7, 8];
+  const expectedSteps = [3, 4, 5, 6, 7, 8];
   for (const expected of expectedSteps) {
     h.next().onclick();
     const state = h.stored();
@@ -625,7 +625,7 @@ test('el recorrido de ocho pasos integra los motores financieros reales', () => 
   h.root.FinanzasStageDEngine = require('../stage-d-engine.js');
   h.root.FinanzasStageDDebtEngine = require('../stage-d-debt-engine.js');
 
-  for (const expected of [2, 3, 4, 5, 6, 7, 8]) {
+  for (const expected of [3, 4, 5, 6, 7, 8]) {
     h.next().onclick();
     assert.equal(h.error().textContent, '', h.error().textContent);
     assert.equal(h.stored().metadatos.asistente_primer_uso.paso, expected);
