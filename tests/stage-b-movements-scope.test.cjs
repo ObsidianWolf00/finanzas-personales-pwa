@@ -103,11 +103,13 @@ test('la virtualización detecta cambios en las filas aunque se conserve la clav
  assert.equal(changed([{key:'2026-12-01:0',html:'fila A'}],[{key:'2026-12-01:0',html:'fila B'}]),true);
  assert.equal(changed([{key:'2026-12-01:0',html:'fila A'}],[]),true);
 });
-test('al cambiar el resultado filtrado, la virtualización reinicia mediciones y vuelve al inicio de la lista',()=>{
- assert.match(source,/const changed=movementVirtualItemsChanged\(movementVirtualItems,items\)/);
- assert.match(source,/if\(changed\)\{\s*movementVirtualHeights\.clear\(\)/);
- assert.match(source,/window\.scrollTo\(\{top,behavior:'auto'\}\)/);
- assert.match(source,/movementVirtualRender\(\)/);
+test('al cambiar el resultado filtrado, conserva mediciones válidas y no fuerza el scroll al inicio',()=>{
+ assert.match(source,/const changed=movementVirtualItemsChanged\(previous,items\)/);
+ assert.match(source,/movementVirtualPruneHeights\(previous,items,movementVirtualHeights\)/);
+ assert.doesNotMatch(source,/movementVirtualHeights\.clear\(\)/);
+ const setter=source.slice(source.indexOf('function setMovementVirtualItems('),source.indexOf("const MOVEMENT_DRAFT_PREFIX"));
+ assert.doesNotMatch(setter,/window\.scrollTo\(/);
+ assert.match(setter,/movementVirtualRender\(\)/);
 });
 
 test('la creación de bloques virtualizados se ejecuta y conserva encabezados y claves',()=>{
