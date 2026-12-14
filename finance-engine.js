@@ -146,6 +146,20 @@
         if ((state.movimientos || []).some(x => x.tipo === 'reversion' && x.estado !== 'anulado' && x.reversa_de === original.id && x.id !== options.excludeId)) {
           throw new Error('Este movimiento ya fue revertido.');
         }
+        // Una reversión de aportación no puede retirar dinero que ya salió de la reserva.
+        // Una reversión de retirada tampoco puede volver a reservar dinero ya gastado.
+        if (original.tipo === 'aportacion') {
+          const reserved = calculateBalances(state).asignaciones[original.asignacion_id] || 0;
+          if (reserved < original.importe_minor) {
+            throw new Error('No se puede revertir la aportación: parte del dinero reservado ya fue utilizada. Revierte primero las retiradas vinculadas.');
+          }
+        }
+        if (original.tipo === 'retirada') {
+          const available = calculateBalances(state).dinero_operativo_por_moneda?.[original.moneda] || 0;
+          if (available < original.importe_minor) {
+            throw new Error('No se puede revertir la retirada: el dinero liberado ya no está disponible en las cuentas operativas. Revisa o revierte primero los gastos correspondientes.');
+          }
+        }
         break;
       }
       case 'ajuste_legacy':
