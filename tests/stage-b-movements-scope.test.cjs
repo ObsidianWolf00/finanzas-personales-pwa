@@ -149,3 +149,13 @@ test('el ingreso permite marcar cobro principal y registra el cierre del períod
  assert.match(source,/window\.showPeriodTransition\?\.\(result\)/);
  assert.match(source,/defaults\.es_cobro_principal/);
 });
+
+test('el formulario de gasto ofrece categorías frecuentes, búsqueda y acceso a crear categoría',()=>{
+ assert.match(source,/v2-category-quick/);
+ assert.match(source,/data-v2-category/);
+ assert.match(source,/id="v2CategorySearch"/);
+ assert.match(source,/id="v2NewCategory"/);
+ assert.match(source,/window\.goto\?\.\('categorias'\)/);
+ assert.match(source,/suggested=Object\.entries\(counts\)/);
+ assert.match(styles,/\.v2-category-chip\.active/);
+});
