@@ -128,7 +128,7 @@ function renderBudget(el,tabs){
  const prudent=plan.modo==='prudente';
  const commitments=[...plan.recurrentes.items.map(x=>({...x,tipo:'Recurrente',fecha:x.fecha})),...plan.deudas.items.map(x=>({...x,tipo:'Deuda',fecha:x.fecha_limite||plan.horizonte,nombre:x.acreedor}))].sort((a,b)=>a.fecha.localeCompare(b.fecha));
  const excluded=[...plan.recurrentes.excluded,...plan.deudas.excluded];
- const cut=plan.partidas_recortables.map(x=>'<div class="e-due-row"><strong>'+esc(x.nombre)+'</strong><span>'+esc(x.naturaleza)+'</span><b>'+money(x.importe_minor)+'</b></div>').join('');
+ const cut=plan.partidas_recortables.map(x=>'<div class="e-due-row e-cut-row"><strong>'+esc(x.nombre)+'</strong><span>'+esc(x.naturaleza)+'</span><b>'+money(x.importe_minor)+'</b><div class="e-cut-actions"><button type="button" class="text-button" data-e-cut-pause data-e-cut-id="'+esc(x.recurrente_id)+'">Pausar</button><button type="button" class="text-button" data-e-cut-edit data-e-cut-id="'+esc(x.recurrente_id)+'">Editar</button></div></div>').join('');
  const items=commitments.map(x=>'<div class="e-due-row"><span>'+esc(x.fecha)+'</span><strong>'+esc(x.nombre)+'</strong><small>'+x.tipo+' · '+esc(x.naturaleza||x.prioridad||'')+(x.tipo==='Recurrente'&&x.naturaleza==='discrecional'?' · Se puede recortar':'')+'</small><b>'+money(x.importe_minor)+'</b></div>').join('');
  const excludedHtml=excluded.length?'<article class="e-card"><h3>No comprometido por modo prudente</h3><p class="muted">No se reserva mientras el cobro esté retrasado; volverá a contarse cuando registres el cobro. No se cancela ni se modifica automáticamente: puedes mantener, pausar o editar cada partida.</p>'+excluded.map(x=>'<div class="e-due-row"><strong>'+esc(x.nombre||x.acreedor)+'</strong><span>'+esc(x.motivo||'')+'</span><b>'+money(x.importe_minor)+'</b></div>').join('')+'</article>':'';
  const deficitHtml=plan.estado==='deficit'?'<article class="e-card e-deficit"><h3>Qué se puede recortar</h3><p>Orden sugerido: primero discrecionales, después importantes. Nunca se recomiendan recortes de partidas esenciales.</p>'+(cut||'<p class="muted">No hay recurrentes discrecionales o importantes identificados para recortar.</p>')+'<p class="muted">1. Recortar el dinero flexible. 2. Pausar aportaciones a objetivos y ahorros. 3. Aplazar deudas no urgentes. 4. Usar el fondo de emergencia solo como último recurso y con autorización.</p></article>':'';
@@ -169,6 +169,8 @@ function renderBudget(el,tabs){
  $('eOpenDelay').onclick=()=>$('eDelaySheet').showModal();
  $('eDelayClose').onclick=()=>$('eDelaySheet').close();
  $('eSimulate').onclick=()=>{try{simulation=E().simulateDelay(data,today(),Number($('eDelayDays').value));$('eDelayResult').innerHTML=delayTable(simulation)}catch(e){$('eDelayResult').innerHTML='<p class="error">'+esc(e.message)+'</p>'}};
+ el.querySelectorAll('[data-e-cut-pause]').forEach(b=>b.onclick=()=>{if(!root.confirm('Se pausará este gasto recurrente. No se borrarán pagos ni movimientos ya registrados. ¿Continuar?'))return;try{root.manageStageDRecurringFromPlan?.(b.dataset.eCutId,'pause')}catch(error){root.alert(error.message)}});
+ el.querySelectorAll('[data-e-cut-edit]').forEach(b=>b.onclick=()=>{try{root.manageStageDRecurringFromPlan?.(b.dataset.eCutId,'edit')}catch(error){root.alert(error.message)}});
 }
 function renderDistribution(el,tabs){
  const historyButton='<button type="button" class="text-button" data-e-plan-history>Ver historial de planes</button>';
