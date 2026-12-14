@@ -233,6 +233,30 @@ test('rechaza transferencias entre monedas y movimientos con importes no enteros
   }), /entero no negativo/);
 });
 
+test('no permite revertir una aportación cuyo saldo reservado ya fue utilizado', () => {
+  let state = fixture();
+  state = add(state, { id: 'fund-reverse-used', tipo: 'aportacion', asignacion_id: 'allocation-emergency', importe_minor: 20000, moneda: 'CUP' });
+  state = add(state, { id: 'release-reverse-used', tipo: 'retirada', asignacion_id: 'allocation-emergency', importe_minor: 5000, moneda: 'CUP' });
+  assert.throws(() => engine.reverseMovement(state, 'fund-reverse-used'), /dinero reservado ya fue utilizada/);
+  state = engine.reverseMovement(state, 'release-reverse-used', { id: 'restore-release-first' });
+  state = engine.reverseMovement(state, 'fund-reverse-used', { id: 'reverse-fund-after-release' });
+  const balances = engine.calculateBalances(state);
+  assert.equal(balances.asignaciones['allocation-emergency'], 0);
+  assert.equal(balances.dinero_operativo_CUP, 150000);
+});
+
+test('no permite revertir una retirada si el dinero liberado ya se gastó', () => {
+  let state = fixture();
+  state = add(state, { id: 'fund-before-release', tipo: 'aportacion', asignacion_id: 'allocation-emergency', importe_minor: 20000, moneda: 'CUP' });
+  state = add(state, { id: 'release-before-spend', tipo: 'retirada', asignacion_id: 'allocation-emergency', importe_minor: 10000, moneda: 'CUP' });
+  state = add(state, { id: 'spend-released', tipo: 'gasto', cuenta_id: 'account-cash', importe_minor: 90000, moneda: 'CUP' });
+  assert.equal(engine.calculateBalances(state).dinero_operativo_CUP, 0);
+  assert.throws(() => engine.reverseMovement(state, 'release-before-spend'), /dinero liberado ya no está disponible/);
+  state = engine.reverseMovement(state, 'spend-released', { id: 'restore-spent-money' });
+  state = engine.reverseMovement(state, 'release-before-spend', { id: 'reverse-release-after-spend' });
+  assert.equal(engine.calculateBalances(state).asignaciones['allocation-emergency'], 20000);
+});
+
 test('una retirada no puede dejar una asignación en saldo negativo', () => {
   let state = fixture();
   state = add(state, { tipo: 'aportacion', asignacion_id: 'allocation-emergency', importe_minor: 5000, moneda: 'CUP' });
