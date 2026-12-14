@@ -463,7 +463,13 @@
       html += '<label>Importe realmente pagado<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
       html += '<label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label>';
       html += '<label>Cuenta<select id="v2Account">'+accountOptions("CUP")+'</select></label>';
-      html += '<label>Categoría<select id="v2Category" required>'+options(data.categorias.filter(c=>c.estado==='activa'),c=>c.id,c=>c.nombre)+'</select></label>';
+      const activeCategories=data.categorias.filter(c=>c.estado==='activa');
+      const categoryUse={};(data.movimientos||[]).filter(m=>m.tipo==='gasto'&&m.estado!=='anulado'&&m.categoria_id).forEach(m=>categoryUse[m.categoria_id]=(categoryUse[m.categoria_id]||0)+1);
+      const frequentCategories=activeCategories.slice().sort((a,b)=>(categoryUse[b.id]||0)-(categoryUse[a.id]||0)||a.nombre.localeCompare(b.nombre,'es')).slice(0,5);
+      html += '<div class="v2-category-quick" aria-label="Categorías frecuentes">'+frequentCategories.map(c=>'<button type="button" class="v2-category-chip" data-v2-category="'+esc(c.id)+'">'+esc(c.nombre)+'</button>').join('')+'</div>';
+      html += '<label>Buscar categoría<input id="v2CategorySearch" type="search" placeholder="Escribe para filtrar"></label>';
+      html += '<label>Categoría<select id="v2Category" required>'+options(activeCategories,c=>c.id,c=>c.nombre)+'</select></label>';
+      html += '<button type="button" class="text-button v2-new-category" id="v2NewCategory">Nueva categoría</button>';
       html += '<div class="form-grid"><label>Precio original (opcional)<input id="v2OriginalPrice" type="number" min="0" step="0.01"></label><label>Descuento (opcional)<input id="v2Discount" type="number" min="0" step="0.01"></label></div>';
       html += '<label>Naturaleza<select id="v2Nature"><option value="esencial">Esencial</option><option value="importante">Importante</option><option value="discrecional" selected>Discrecional</option><option value="extraordinario">Extraordinario</option></select></label>';
     } else if (type === 'ingreso') {
@@ -484,6 +490,31 @@
       html += '<label>Cuenta a conciliar<select id="v2Account">'+accountOptions()+'</select></label><label>Saldo real que tienes<input id="v2Actual" type="number" min="0" step="0.01" required></label><label>Motivo<input id="v2Reason" maxlength="160"></label><p class="muted">Se calculará la diferencia con el saldo registrado y se pedirá confirmación antes de crear el ajuste.</p>';
     }
     $('v2DynamicFields').innerHTML = html;
+    const categorySelect=$('v2Category'),categorySearch=$('v2CategorySearch');
+    if(categorySelect&&categorySearch){
+      let selectedCategory=categorySelect.value;
+      const syncCategoryChips=()=>$('v2DynamicFields').querySelectorAll('[data-v2-category]').forEach(button=>button.classList.toggle('active',button.dataset.v2Category===categorySelect.value));
+      const filterCategories=()=>{
+        const query=categorySearch.value.trim().toLocaleLowerCase('es');
+        const matches=data.categorias.filter(c=>c.estado==='activa'&&c.nombre.toLocaleLowerCase('es').includes(query));
+        categorySelect.innerHTML=options(matches,c=>c.id,c=>c.nombre);
+        if(matches.some(c=>c.id===selectedCategory))categorySelect.value=selectedCategory;
+        syncCategoryChips();
+      };
+      categorySearch.addEventListener('input',filterCategories);
+      categorySelect.addEventListener('change',()=>{
+        selectedCategory=categorySelect.value;
+        const counts={};(data.movimientos||[]).filter(m=>m.tipo==='gasto'&&m.estado!=='anulado'&&m.categoria_id===selectedCategory&&['esencial','importante','discrecional','extraordinario'].includes(m.naturaleza)).forEach(m=>counts[m.naturaleza]=(counts[m.naturaleza]||0)+1);
+        const suggested=Object.entries(counts).sort((a,b)=>b[1]-a[1]||['esencial','importante','discrecional','extraordinario'].indexOf(a[0])-['esencial','importante','discrecional','extraordinario'].indexOf(b[0]))[0];
+        if(suggested&&$('v2Nature'))$('v2Nature').value=suggested[0];
+        syncCategoryChips();
+      });
+      $('v2DynamicFields').querySelectorAll('[data-v2-category]').forEach(button=>button.onclick=()=>{
+        categorySearch.value='';filterCategories();categorySelect.value=button.dataset.v2Category;categorySelect.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+      syncCategoryChips();
+    }
+    $('v2NewCategory')?.addEventListener('click',()=>{dialog?.close();window.goto?.('categorias');$('stageGCategoryName')?.focus();});
     $('v2DynamicFields').querySelector('[data-open-pay-calendar]')?.addEventListener('click',()=>{dialog?.close();window.goto?.('calendario');});
     const updateSelect = (id, currency, excluded) => {
       const select=$(id);
