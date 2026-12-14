@@ -42,5 +42,5 @@ test('la lista usa virtualización y no paginación manual', () => {
 test('actualizar movimientos no fuerza el desplazamiento al inicio de la lista', () => {
   const setter = source.slice(source.indexOf('function setMovementVirtualItems('), source.indexOf("const MOVEMENT_DRAFT_PREFIX"));
   assert.ok(setter.includes('movementVirtualItems=items'));
-  assert.doesNotMatch(setter, /window\\.scrollTo\\(/);
+  assert.doesNotMatch(setter, /window\.scrollTo\(/);
 });
