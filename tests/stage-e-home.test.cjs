@@ -216,6 +216,8 @@ test('el presupuesto permite abrir el detalle de cada compromiso y explicar cada
  const styles=fs.readFileSync(path.join(root,'styles.css'),'utf8');
  assert.match(home,/data-e-open-recurring=/);
  assert.match(home,/data-e-open-debt=/);
+ assert.match(home,/e-nature-chip/);
+ assert.match(home,/e-overdue-chip/);
  assert.match(home,/manageStageDRecurringFromPlan\?\.\(b\.dataset\.eOpenRecurring,'edit'\)/);
  assert.match(home,/showStageDDebtFromPlan\?\.\(b\.dataset\.eOpenDebt\)/);
  assert.match(debtUi,/window\.showStageDDebtFromPlan=\(id\)=>/);
