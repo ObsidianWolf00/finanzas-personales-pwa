@@ -226,3 +226,10 @@ test('un borrador no se restaura en otro paso y se elimina al confirmar',()=>{
   context.draftApi.clearWizardDraft(7);
   assert.equal(context.draftApi.restoreWizardDraft({elements:[{name:'name',type:'text',value:''}]},7),false);
 });
+
+test('la bienvenida contextual y la importación previa solo aparecen al entrar en el paso 1',()=>{
+  assert.match(settings,/const welcome=step===1\?\(migrated\?/);
+  assert.match(settings,/id="gWizardImportBackup"/);
+  assert.match(settings,/gWizardImportBackup\)\?\.addEventListener/);
+  assert.match(settings,/ASISTENTE DE PRIMER USO · PASO '\+step\+' DE 8/);
+});
