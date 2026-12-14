@@ -467,7 +467,7 @@
       html += '<div class="form-grid"><label>Precio original (opcional)<input id="v2OriginalPrice" type="number" min="0" step="0.01"></label><label>Descuento (opcional)<input id="v2Discount" type="number" min="0" step="0.01"></label></div>';
       html += '<label>Naturaleza<select id="v2Nature"><option value="esencial">Esencial</option><option value="importante">Importante</option><option value="discrecional" selected>Discrecional</option><option value="extraordinario">Extraordinario</option></select></label>';
     } else if (type === 'ingreso') {
-      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta<select id="v2Account">'+accountOptions("CUP")+'</select></label><label>Tipo de ingreso<select id="v2Subtype"><option value="habitual">Habitual</option><option value="extraordinario">Extraordinario</option></select></label><label>Mes al que corresponde<input id="v2PayMonth" type="month"></label><p class="muted">El cobro principal se registra desde Calendario laboral para cerrar el período correctamente.</p><button type="button" class="button button-outline" data-open-pay-calendar>Ir a Calendario laboral</button>';
+      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta<select id="v2Account">'+accountOptions("CUP")+'</select></label><label>Tipo de ingreso<select id="v2Subtype"><option value="habitual">Habitual</option><option value="extraordinario">Extraordinario</option></select></label><label>Mes al que corresponde<input id="v2PayMonth" type="month"></label><label class="v2-primary-income-toggle"><input id="v2PrimaryIncome" type="checkbox"> Es mi cobro principal</label><p class="muted">Al registrar el cobro principal se cierra el período anterior y se abre el nuevo.</p>';
     } else if (type === 'transferencia') {
       html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label>';
     } else if (type === 'cambio_divisa') {
@@ -577,6 +577,9 @@
       if($('v2Currency')&&defaults.moneda){$('v2Currency').value=defaults.moneda;$('v2Currency').onchange?.();}
       if($('v2Amount')&&Number.isSafeInteger(defaults.importe_minor))$('v2Amount').value=defaults.importe_minor/100;
       if($('v2Account')&&defaults.cuenta_id)$('v2Account').value=defaults.cuenta_id;
+      if($('v2Subtype')&&defaults.subtipo)$('v2Subtype').value=defaults.subtipo;
+      if($('v2PayMonth'))$('v2PayMonth').value=defaults.mes_cobro||window.FinanzasStageCEngine?.suggestPayMonth($('v2Date').value)||$('v2Date').value.slice(0,7);
+      if($('v2PrimaryIncome'))$('v2PrimaryIncome').checked=Boolean(defaults.es_cobro_principal);
       if($('v2Category')&&defaults.categoria_id)$('v2Category').value=defaults.categoria_id;
       if($('v2Nature')&&defaults.naturaleza)$('v2Nature').value=defaults.naturaleza;
       if($('v2Allocation')&&defaults.asignacion_id)$('v2Allocation').value=defaults.asignacion_id;
@@ -613,6 +616,16 @@
     const currentPeriod=window.FinanzasStageCEngine?.currentPeriod(data),movementDate=$('v2Date').value;
     if(currentPeriod&&movementDate<currentPeriod.inicio&&!confirm('La fecha elegida es anterior al inicio del período actual ('+formatDate(currentPeriod.inicio)+'). Los resúmenes de períodos ya cerrados no cambiarán. ¿Quieres continuar?'))return;
     try {
+      if (!id && type==='ingreso' && $('v2PrimaryIncome')?.checked) {
+        if($('v2Subtype').value!=='habitual')throw new Error('El cobro principal debe ser un ingreso habitual.');
+        const account=requireActiveAccount($('v2Account').value,'CUP','cuenta del cobro principal');
+        const result=window.FinanzasStageCEngine.registerPrimaryIncome(data,{fecha:movementDate,mes_cobro:$('v2PayMonth').value||movementDate.slice(0,7),hoy:today(),importe_minor:minor('v2Amount'),cuenta_id:account.id,descripcion:$('v2Description').value.trim()||'Cobro principal'},window.FinanzasEngineV2);
+        data=result.state;persist();
+        if(movementDraftActive)clearMovementDraft(null);
+        movementDraftActive=false;dialog.close();
+        if(result.closed_period)window.showPeriodTransition?.(result);else if(window.showToast)window.showToast('Cobro principal registrado');
+        return;
+      }
       if (id) {
         const original = data.movimientos.find(m=>m.id===id);
         if(!original)throw new Error('El movimiento que intentas editar ya no existe. Actualiza la lista e inténtalo de nuevo.');
