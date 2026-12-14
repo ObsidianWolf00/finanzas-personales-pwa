@@ -46,7 +46,7 @@ test('actualizar movimientos no fuerza el desplazamiento al inicio de la lista',
 });
 
 test('los cambios conservan alturas medidas de bloques intactos e invalidan solo los afectados', () => {
-  const helper = source.match(/function movementVirtualPruneHeights\\(previous,next,heights\\)\\{[\\s\\S]*?\\n  \\}/)?.[0];
+  const helper = source.match(/function movementVirtualPruneHeights\(previous,next,heights\)\{[\s\S]*?\n  \}/)?.[0];
   assert.ok(helper, 'debe existir el helper de conservación selectiva');
   const prune = new Function('return (' + helper.replace(/^function movementVirtualPruneHeights/, 'function') + ')')();
   const heights = new Map([['2026-12-01:0', 640], ['2026-12-01:1', 810], ['2026-12-02:0', 500]]);
