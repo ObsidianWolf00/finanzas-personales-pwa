@@ -174,7 +174,7 @@ function categoryId(name){
 function renderWizard(){
  const host=$('stageGOnboarding');if(!host||!data)return;
  const current=root.FinanzasStageCEngine.currentPeriod(data);
- const migratedWizard=Boolean(data.metadatos?.migrado_desde),progress=Math.round((migratedWizard?step-1:step<=1?0:step-2)/(migratedWizard?7:6)*100);
+ const migratedWizard=Boolean(data.metadatos?.migrado_desde||data.metadatos?.asistente_primer_uso?.conciliacion_requerida||(step===2&&!isFreshInstallation())),progress=Math.round((migratedWizard?step-1:step<=1?0:step-2)/(migratedWizard?7:6)*100);
  let body='';
  if(step===1){
   const accounts=data.cuentas.filter(a=>a.estado==='activa'),fresh=isFreshInstallation();
@@ -294,7 +294,7 @@ function advanceWizard(host){
     if(rawAmount==null||String(rawAmount).trim()==='')throw new Error('Introduce el saldo real de «'+account.nombre+'» o escribe 0 si no tienes dinero en esa cuenta.');
     updates[account.id]=wizardMinorAmount(rawAmount,'El saldo real de «'+account.nombre+'»',{allowZero:true});
    }
-   data={...data,cuentas:data.cuentas.map(a=>a.estado==='activa'?{...a,operativa:selected.includes(a.id),...(Object.prototype.hasOwnProperty.call(updates,a.id)?{saldo_inicial_minor:updates[a.id],fecha_saldo_inicial:today()}:{})}:a),metadatos:fresh?{...(data.metadatos||{}),fecha_inicio_real:today()}:(data.metadatos||{})};
+   data={...data,cuentas:data.cuentas.map(a=>a.estado==='activa'?{...a,operativa:selected.includes(a.id),...(Object.prototype.hasOwnProperty.call(updates,a.id)?{saldo_inicial_minor:updates[a.id],fecha_saldo_inicial:today()}:{})}:a),metadatos:{...(data.metadatos||{}),asistente_primer_uso:{...(data.metadatos?.asistente_primer_uso||{}),conciliacion_requerida:!fresh},...(fresh?{fecha_inicio_real:today()}:{})}};
    if(fresh)nextStep=3;
   }else if(step===2&&isFreshInstallation()){
    const updates={};
