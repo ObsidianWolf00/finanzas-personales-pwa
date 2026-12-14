@@ -55,10 +55,12 @@ function render(){
   const plan=root.FinanzasStageEEngine.calculatePlan(state,today());
   const alerts=(plan.alertas||[]).slice();
   const reminderDays=Number(state.config?.recordatorio_copia_dias??14);
-  const backupDate=state.metadatos?.ultima_exportacion||state.metadatos?.creado_en||state.metadatos?.migrado_en;
-  if(backupDate&&Number.isInteger(reminderDays)&&reminderDays>0){
+  const backupDate=state.metadatos?.ultima_exportacion;
+  if(!backupDate){
+   alerts.push({codigo:'copia_desactualizada',nivel:'advertencia',mensaje:'Todavía no has exportado una copia de seguridad. Guarda una copia fuera de este teléfono para proteger tus datos.'});
+  }else if(Number.isInteger(reminderDays)&&reminderDays>0){
    const elapsed=Math.floor((Date.now()-new Date(backupDate).getTime())/86400000);
-   if(Number.isFinite(elapsed)&&elapsed>=reminderDays)alerts.push({codigo:'copia_desactualizada',nivel:'informativa',mensaje:'Han pasado '+elapsed+' días desde la última copia registrada. Exporta una copia reciente para proteger tus datos.'});
+   if(Number.isFinite(elapsed)&&elapsed>=reminderDays)alerts.push({codigo:'copia_desactualizada',nivel:'advertencia',mensaje:'Han pasado '+elapsed+' días desde la última copia exportada. Guarda una copia reciente para proteger tus datos.'});
   }
   alerts.sort((a,b)=>(order[a.nivel]??9)-(order[b.nivel]??9));
   const currentInfoKeys=new Set(alerts.filter(a=>a.nivel==='informativa').map(alertKey));
