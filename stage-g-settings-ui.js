@@ -191,8 +191,10 @@ function renderWizard(){
     data.cuentas.filter(a=>a.estado==='activa').map(a=>'<label>'+esc(a.nombre)+' ('+a.moneda+')<input name="opening_'+esc(a.id)+'" type="number" min="0" step="0.01" value="'+(Number(a.saldo_inicial_minor||0)/100).toFixed(2)+'" required></label>').join('')+
     '<p class="muted">Puedes dejar una cuenta en cero. CUP, EUR y USD se mantienen independientes.</p>';
   }else{
-   body='<p>La aplicación ya contiene movimientos. Para mantener la trazabilidad, las diferencias deben registrarse mediante una conciliación, no cambiando los saldos iniciales.</p>'+
-    '<button type="button" class="button button-outline" id="gWizardAccounts">Ir a Dinero → Cuentas</button><p class="muted">Desde Cuentas podrás revisar el saldo y registrar un ajuste de conciliación. Este paso es opcional.</p>';
+   const balances=root.FinanzasEngineV2.calculateBalances(data),accounts=data.cuentas.filter(a=>a.estado==='activa');
+   body='<p>Revisa cada cuenta migrada y registra su saldo real desde el flujo único de conciliación. Se mostrará la diferencia y podrás elegir cómo registrarla; los saldos iniciales y el historial se conservarán.</p>'+
+    (accounts.map(a=>'<article class="goal-card"><div class="goal-line"><strong>'+esc(a.nombre)+'</strong><span>'+esc(a.moneda)+' · '+(a.operativa?'Operativa':'Reserva')+'</span></div><div class="goal-meta"><span>Saldo registrado</span><strong>'+money(balances.cuentas[a.id]||0,a.moneda)+'</strong></div><button type="button" class="button button-outline" data-wizard-reconcile="'+esc(a.id)+'">Conciliar cuenta</button></article>').join('')||'<p class="empty">No hay cuentas activas que conciliar.</p>')+
+    '<p class="muted">Este paso es opcional y puedes continuar después. También podrás conciliar cualquier cuenta desde Dinero.</p>';
   }
  }else if(step===3){
   const latest=[...(data.movimientos||[])].filter(m=>m.tipo==='ingreso'&&m.es_cobro_principal&&m.moneda==='CUP'&&m.estado!=='anulado').sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
@@ -228,6 +230,7 @@ function renderWizard(){
   wizardForm.addEventListener?.('change',persistDraft);
   $('gWizardImportBackup')?.addEventListener('click',()=>{persistDraft();setWizard(step);root.goto?.('ajustes')});
  $('gWizardExit').onclick=()=>{persistDraft();setWizard(step);root.goto?.('configuracion')};
+ host.querySelectorAll('[data-wizard-reconcile]').forEach(button=>button.addEventListener('click',()=>{if(root.openStageBReconciliation)root.openStageBReconciliation(button.dataset.wizardReconcile);else{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')}}));
  $('gWizardAccounts')?.addEventListener('click',()=>{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')});
  $('gWizardCreateAccount')?.addEventListener('click',()=>openWizardAccountEditor(null));
  host.querySelectorAll('[data-wizard-account-template]').forEach(button=>button.addEventListener('click',()=>{
