@@ -35,7 +35,7 @@ test('el formulario comunica si la próxima cuota avanzó o se mantuvo',()=>{
 test('la lista distingue deudas pendientes, parciales y canceladas',()=>{
  assert.match(ui,/\['canceladas','Canceladas'\]/);
  assert.match(ui,/filter==='canceladas'&&d\.estado_derivado==='cancelada'/);
- assert.match(ui,/'Pago parcial':'Pendiente'/);
+ assert.match(ui,/'Pago parcial':d\.fecha_limite\?'Al día':'Pendiente'/);
 });
 
 test('la confirmación de deuda usa toast y no queda fija en la pantalla',()=>{
