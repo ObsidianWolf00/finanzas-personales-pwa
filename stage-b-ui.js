@@ -572,6 +572,7 @@
     $('v2Description').value = existing?.descripcion || defaults?.descripcion || '';
     $('v2Error').textContent = '';
     renderFields(existing);
+    if($('v2PayMonth')&&!$('v2PayMonth').value)$('v2PayMonth').value=window.FinanzasStageCEngine?.suggestPayMonth($('v2Date').value)||$('v2Date').value.slice(0,7);
     if(draft)restoreMovementDraft(draft);
     if(defaults&&!existing){
       if($('v2Currency')&&defaults.moneda){$('v2Currency').value=defaults.moneda;$('v2Currency').onchange?.();}
@@ -619,7 +620,7 @@
       if (!id && type==='ingreso' && $('v2PrimaryIncome')?.checked) {
         if($('v2Subtype').value!=='habitual')throw new Error('El cobro principal debe ser un ingreso habitual.');
         const account=requireActiveAccount($('v2Account').value,'CUP','cuenta del cobro principal');
-        const result=window.FinanzasStageCEngine.registerPrimaryIncome(data,{fecha:movementDate,mes_cobro:$('v2PayMonth').value||movementDate.slice(0,7),hoy:today(),importe_minor:minor('v2Amount'),cuenta_id:account.id,descripcion:$('v2Description').value.trim()||'Cobro principal'},window.FinanzasEngineV2);
+        const result=window.FinanzasStageCEngine.registerPrimaryIncome(data,{fecha:movementDate,mes_cobro:$('v2PayMonth').value||movementDate.slice(0,7),hoy:(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(),importe_minor:minor('v2Amount'),cuenta_id:account.id,descripcion:$('v2Description').value.trim()||'Cobro principal'},window.FinanzasEngineV2);
         data=result.state;persist();
         if(movementDraftActive)clearMovementDraft(null);
         movementDraftActive=false;dialog.close();
