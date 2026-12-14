@@ -168,3 +168,11 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Inicio y Plan consumen el mismo resultado del motor por actualización. Plan incorpora Presupuesto, Recurrentes y Reparto; Deudas pasa a Dinero. La simulación y las evaluaciones son informativas y no modifican datos.
 - Se actualiza la caché offline y la versión prevista a `0.2.0-alpha.10`. La suite de etapa E cubre los casos numéricos C1–C8, modo prudente, simulación, capacidad mensual, evaluación y separación de monedas.
 - La etapa E aún no se considera validada hasta que la ejecución CI de la rama actual termine correctamente, se genere y verifique la APK alpha.10 y el usuario compruebe la actualización en Android.
+
+## 2026-12-14 — Criterio definitivo para cuentas operativas en cualquier moneda
+
+- Decisión expresa del usuario: cualquier cuenta puede marcarse como **operativa**, independientemente de que su moneda sea CUP, EUR o USD. La moneda no debe bloquear ni ocultar el selector «Operativa / Reserva» en el formulario de cuenta.
+- Esta decisión prevalece sobre la restricción de la especificación v2.1, sección 3.2, que limita las cuentas operativas a CUP. Los valores iniciales sugeridos del documento no cambian: las cuentas de divisas pueden seguir naciendo como reservas, pero el usuario puede cambiar su clasificación.
+- Se mantiene la separación estricta de monedas: una cuenta operativa EUR o USD sigue siendo una cuenta en su moneda; nunca se convierte ni se suma al presupuesto CUP.
+- El presupuesto cotidiano y el dinero operativo que alimenta el planificador principal continúan calculándose exclusivamente en CUP. La clasificación operativa de cuentas EUR/USD se utiliza para distinguir fondos de uso habitual de fondos reservados dentro de esa misma moneda, sin mezclarlos con CUP.
+- Al revisar cálculos, reservas en divisas, alertas, formularios y pantallas de cuentas, comprobar que respeten esta distinción y no vuelvan a imponer la restricción por moneda.
