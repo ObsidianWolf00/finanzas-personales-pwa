@@ -247,3 +247,10 @@ test('el paso de conciliación queda reservado para instalaciones migradas',()=>
   assert.match(settings,/else if\(step===2&&isFreshInstallation\(\)\)/);
   assert.match(settings,/Conciliar cuentas migradas/);
 });
+
+test('el paso de conciliación muestra cada cuenta migrada y reutiliza el flujo único de Cuentas',()=>{
+  assert.match(settings,/data-wizard-reconcile=/);
+  assert.match(settings,/Saldo registrado/);
+  assert.match(settings,/root\.openStageBReconciliation\(button\.dataset\.wizardReconcile\)/);
+  assert.match(accounts,/window\.openStageBReconciliation=function\(accountId\)\{openReconciliationDialog\(accountId\)\}/);
+});
