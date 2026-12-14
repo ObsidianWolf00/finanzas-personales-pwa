@@ -110,6 +110,7 @@
   const exception=$('stageCExceptionForm');if(exception)exception.onsubmit=ev=>{ev.preventDefault();const fd=new FormData(exception);try{const next=window.FinanzasStageCEngine.addWorkException(data.config,{fecha_inicio:fd.get('start'),fecha_fin:fd.get('end'),tipo:fd.get('type'),motivo:String(fd.get('reason')||'').trim()});data={...data,config:next};persist();toast('Excepción laboral añadida.')}catch(err){toast(err.message)}};
   $('stageCApp').querySelectorAll('[data-remove-exception]').forEach(button=>button.onclick=()=>{try{data={...data,config:window.FinanzasStageCEngine.removeWorkException(data.config,Number(button.dataset.removeException))};persist();toast('Excepción eliminada.')}catch(err){toast(err.message)}});
  }
+ window.showPeriodTransition=showPeriodTransition;
  window.initStageC=function(){try{data=window.FinanzasStorageV2.readCurrent();if(data)render()}catch(err){console.error(err);toast('No se pudo cargar Calendario laboral: '+err.message)}};
  window.refreshStageC=function(){try{data=window.FinanzasStorageV2.readCurrent();if(data&&$('view-calendario')&&!$('view-calendario').classList.contains('hidden'))render()}catch(err){console.error(err)}};
 })();
