@@ -161,10 +161,14 @@ test('el formulario de gasto ofrece categorías frecuentes, búsqueda y acceso a
 });
 
 
-test('el formulario de gasto permite vincular un recurrente vencido o de hoy y registrar la ocurrencia correcta',()=>{
+test('el formulario de gasto permite vincular la ocurrencia pendiente más reciente de cada recurrente, incluso si está vencida',()=>{
  assert.match(source,/id="v2Recurring"/);
- assert.match(source,/calculateOccurrences\(data,todayValue,todayValue\)/);
- assert.match(source,/o\.vencida\|\|o\.fecha===todayValue/);
+ assert.match(source,/const activeRecurring=\(data\.recurrentes\|\|\[\]\)\.filter/);
+ assert.match(source,/const recurringStart=activeRecurring\.reduce/);
+ assert.match(source,/calculateOccurrences\(data,recurringStart,todayValue\)/);
+ assert.match(source,/const latestDueByRecurring=new Map\(\)/);
+ assert.match(source,/occurrence\.vencida&&\(!previous\.vencida\|\|occurrence\.fecha>previous\.fecha\)/);
+ assert.match(source,/Array\.from\(latestDueByRecurring\.values\(\)\)/);
  assert.match(source,/recurrent\.cuenta_habitual_id/);
  assert.match(source,/recurrent\.categoria_id/);
  assert.match(source,/recurrent\.naturaleza/);
@@ -173,5 +177,5 @@ test('el formulario de gasto permite vincular un recurrente vencido o de hoy y r
  assert.match(source,/ocurrencia_fecha:selectedOccurrence/);
  assert.match(source,/categoria_id:category\.id,naturaleza:\$\('v2Nature'\)\.value/);
  assert.match(source,/precio_original_minor:original,descuento_minor:discount/);
- assert.match(source,/<details class="v2-optional-pricing"><summary>Precio original y descuento \(opcional\)<\/summary>/);
+ assert.match(source,/<details class="v2-optional-pricing"><summary>Precio original y descuento \\(opcional\\)<\\/summary>/);
 });
