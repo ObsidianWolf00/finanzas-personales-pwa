@@ -83,3 +83,10 @@ test('la clave de descarte informativo permanece estable mientras siga la misma 
  assert.equal(key({codigo:'fondo_bajo',mensaje:'Fondo al 20 %'}),key({codigo:'fondo_bajo',mensaje:'Fondo al 18 %'}));
  assert.notEqual(key({codigo:'fondo_bajo',id:'a'}),key({codigo:'fondo_bajo',id:'b'}));
 });
+
+test('la copia pendiente genera advertencia desde el primer uso y respeta el intervalo configurado',()=>{
+ assert.match(alerts,/const backupDate=state\.metadatos\?\.ultima_exportacion/);
+ assert.match(alerts,/if\(!backupDate\)\{[\s\S]*codigo:'copia_desactualizada',nivel:'advertencia'/);
+ assert.match(alerts,/elapsed>=reminderDays\)alerts\.push\(\{codigo:'copia_desactualizada',nivel:'advertencia'/);
+ assert.doesNotMatch(alerts,/ultima_exportacion\|\|state\.metadatos\?\.creado_en/);
+});
