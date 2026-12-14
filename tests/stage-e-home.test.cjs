@@ -150,9 +150,10 @@ test('Más respeta el orden de secciones definido en diseño v1.1',()=>{
   assert.deepEqual(positions,[...positions].sort((a,b)=>a-b));
 });
 
-test('Inicio ofrece registrar el cobro principal cuando se activa el modo prudente',()=>{
- assert.match(fs.readFileSync(path.join(root,'stage-e-ui.js'),'utf8'),/window\.modo==='prudente'\?'Registrar cobro'/);
- assert.match(fs.readFileSync(path.join(root,'stage-e-ui.js'),'utf8'),/Registrar cobro principal/);
+test('Inicio ofrece el acceso Registrar cobro durante el modo normal y prudente',()=>{
+ assert.ok((home.match(/data-e-goto-pay/g)||[]).length>=2);
+ assert.equal((home.match(/'Registrar cobro'/g)||[]).length,2);
+ assert.doesNotMatch(home,/'Calendario'|'Ver cobro y calendario'/);
 });
 
 test('la simulación de retraso se presenta en una hoja inferior y compara el plan actual con el retrasado',()=>{
