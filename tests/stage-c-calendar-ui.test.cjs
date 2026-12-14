@@ -29,11 +29,15 @@ test('las excepciones admiten rangos, tipo, motivo y eliminación individual',()
  assert.match(ui,/FinanzasStageCEngine\.addWorkException/);
  assert.match(ui,/FinanzasStageCEngine\.removeWorkException/);
 });
-test('la transición de cobro muestra las cuatro cifras previstas para el nuevo período',()=>{
+test('la transición de cobro es pantalla completa y muestra las cuatro cifras y acciones del diseño',()=>{
  assert.match(ui,/\['Ingreso registrado',result\.movement\?\.importe_minor,false\]/);
  assert.match(ui,/\['Sobrante del período anterior',summary\.sobrante_minor,false\]/);
  assert.match(ui,/\['Comprometido del nuevo período',nextPlan\?\.comprometido_minor,true\]/);
  assert.match(ui,/\['Dinero flexible del nuevo período',nextPlan\?\.dinero_flexible_minor,true\]/);
  assert.match(ui,/calculatePlan\(result\.state,today\(\)\)/);
- assert.match(ui,/El sobrante anterior ya formaba parte de tu dinero operativo: no es un ingreso nuevo/);
+ assert.match(ui,/No es un ingreso nuevo/);
+ assert.match(ui,/data-period-close>Más tarde/);
+ assert.match(ui,/data-period-plan>Ver plan de reparto/);
+ assert.doesNotMatch(ui,/Ahora no|Preparar reparto|Período anterior<\\/h3>/);
+ assert.match(fs.readFileSync('styles.css','utf8'),/\.period-transition-dialog\\{width:100vw;height:100dvh/);
 });
