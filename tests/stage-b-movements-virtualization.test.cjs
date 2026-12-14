@@ -38,3 +38,9 @@ test('la lista usa virtualización y no paginación manual', () => {
   assert.match(source, /setMovementVirtualItems\(dayHtml\)/);
   assert.doesNotMatch(source, /movementPage|movementPagination|data-movement-page/);
 });
+
+test('actualizar movimientos no fuerza el desplazamiento al inicio de la lista', () => {
+  const setter = source.slice(source.indexOf('function setMovementVirtualItems('), source.indexOf("const MOVEMENT_DRAFT_PREFIX"));
+  assert.ok(setter.includes('movementVirtualItems=items'));
+  assert.doesNotMatch(setter, /window\\.scrollTo\\(/);
+});
