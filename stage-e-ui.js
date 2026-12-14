@@ -46,7 +46,11 @@ function renderHome(){
  const reserveBanner=reserveAlert?'<div class="e-banner critical"><strong>Reservas descubiertas</strong><span>'+esc(reserveAlert.mensaje)+'</span><button class="text-button" data-e-goto-reserves>Retirar de una reserva</button></div>':'';
  if(!plan.configurado){
   el.innerHTML=moneySummary+reserveBanner+payHomeMarkup()+'<article class="e-card e-neutral"><div class="eyebrow">PRESUPUESTO PERSONAL</div><h2>Completa tu configuración</h2><p>Confirma la fecha y el mes de tu último cobro en «Calendario laboral». Hasta entonces no calcularemos un límite diario ni asumiremos ingresos.</p><button class="button button-primary" id="eConfigurePeriod">Configurar período</button></article>';
-  $('eConfigurePeriod').onclick=()=>root.goto?.('calendario');bindHomeLinks(el);el.querySelectorAll('[data-e-goto-pay]').forEach(b=>b.onclick=()=>root.goto?.('calendario'));return;
+  $('eConfigurePeriod').onclick=()=>root.goto?.('calendario');bindHomeLinks(el);el.querySelectorAll('[data-e-goto-pay]').forEach(b=>b.onclick=()=>{
+  const period=window.FinanzasStageCEngine?.currentPeriod(data);
+  if(!period){root.goto?.('calendario');return;}
+  root.openMovementV2?.(null,{tipo:'ingreso',moneda:'CUP',cuenta_id:defaultOperationalAccount('CUP'),subtipo:'habitual',es_cobro_principal:true,descripcion:'Cobro principal',mes_cobro:window.FinanzasStageCEngine?.suggestPayMonth(today())});
+ });return;
  }
  const mode=plan.estado==='deficit'?'critical':plan.modo==='prudente'?'warning':'ok';
  const headline=plan.estado==='deficit'?'Faltan '+money(plan.deficit_minor):whole(plan.disponible_hoy_minor);
