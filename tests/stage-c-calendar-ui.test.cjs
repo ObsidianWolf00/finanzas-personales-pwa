@@ -29,3 +29,11 @@ test('las excepciones admiten rangos, tipo, motivo y eliminación individual',()
  assert.match(ui,/FinanzasStageCEngine\.addWorkException/);
  assert.match(ui,/FinanzasStageCEngine\.removeWorkException/);
 });
+test('la transición de cobro muestra las cuatro cifras previstas para el nuevo período',()=>{
+ assert.match(ui,/\['Ingreso registrado',result\.movement\?\.importe_minor,false\]/);
+ assert.match(ui,/\['Sobrante del período anterior',summary\.sobrante_minor,false\]/);
+ assert.match(ui,/\['Comprometido del nuevo período',nextPlan\?\.comprometido_minor,true\]/);
+ assert.match(ui,/\['Dinero flexible del nuevo período',nextPlan\?\.dinero_flexible_minor,true\]/);
+ assert.match(ui,/calculatePlan\(result\.state,today\(\)\)/);
+ assert.match(ui,/El sobrante anterior ya formaba parte de tu dinero operativo: no es un ingreso nuevo/);
+});
