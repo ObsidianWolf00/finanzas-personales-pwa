@@ -690,3 +690,30 @@ test('el paso de cuentas registra saldos iniciales de cada moneda sin crear ingr
   assert.equal(state.metadatos.fecha_inicio_real,new Date().toISOString().slice(0,10));
   assert.equal(state.metadatos.asistente_primer_uso.paso,3);
 });
+
+test('omitir un paso opcional conserva lo guardado y avanza al siguiente',()=>{
+  const h=createAssistantHarness('',5);
+  h.skip().onclick();
+  assert.equal(h.error().textContent,'');
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso,6);
+  assert.equal(h.stored().recurrentes.length,0);
+});
+test('omitir Reservas abre el resumen y no marca el asistente como completado hasta confirmar',()=>{
+  const h=createAssistantHarness('',8);
+  h.skip().onclick();
+  assert.match(h.host.innerHTML,/Tu punto de partida está listo/);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.completado,false);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.resumen_pendiente,true);
+  h.finish().onclick();
+  assert.equal(h.stored().metadatos.asistente_primer_uso.completado,true);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.resumen_pendiente,false);
+});
+test('el asistente reanuda directamente el resumen final pendiente',()=>{
+  const h=createAssistantHarness('',8);
+  const state=h.stored();
+  state.metadatos.asistente_primer_uso.resumen_pendiente=true;
+  h.root.FinanzasStorageV2.saveState(state);
+  h.root.refreshStageGSettings();
+  assert.match(h.host.innerHTML,/Tu punto de partida está listo/);
+  assert.match(h.host.innerHTML,/Ver mi presupuesto de hoy/);
+});
