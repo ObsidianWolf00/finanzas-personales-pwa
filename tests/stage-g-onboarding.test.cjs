@@ -41,7 +41,7 @@ test('Dinero permite crear, editar y archivar cuentas desde la lista de cuentas'
   assert.match(accounts, /No puedes cambiar la moneda de una cuenta que ya tiene saldo inicial o historial/);
 });
 
-test('el asistente exige al menos una cuenta antes de avanzar al paso de saldos', () => {
+test('el asistente exige al menos una cuenta antes de continuar', () => {
   assert.match(settings, /if\(!data\.cuentas\.some\(a=>a\.estado==='activa'\)\)throw new Error\('Añade al menos una cuenta/);
 });
 
@@ -123,7 +123,7 @@ test('alpha94 sincroniza nombre, caché y versionCode Android', () => {
 });
 
 test('la barra de progreso alcanza el 100 % en el octavo paso', () => {
-  assert.match(settings, /Math\.round\(\(step-1\)\/7\*100\)/);
+  assert.match(settings, /Math\.round\(\(migratedWizard\?step-1:step<=1\?0:step-2\)\/\(migratedWizard\?7:6\)\*100\)/);
 });
 
 test('el saldo inicial vacío no se interpreta silenciosamente como cero', () => {
@@ -232,4 +232,18 @@ test('la bienvenida contextual y la importación previa solo aparecen al entrar 
   assert.match(settings,/id="gWizardImportBackup"/);
   assert.match(settings,/\$\('gWizardImportBackup'\)\?\.addEventListener/);
   assert.match(settings,/ASISTENTE DE PRIMER USO · PASO '\+step\+' DE 8/);
+});
+
+test('en instalación nueva los saldos reales se introducen junto a las cuentas y no como un paso de conciliación',()=>{
+  assert.match(settings,/const accounts=data\.cuentas\.filter\(a=>a\.estado==='activa'\),fresh=isFreshInstallation\(\)/);
+  assert.match(settings,/Saldo real de hoy \('/);
+  assert.match(settings,/name="opening_'\+esc\(a\.id\)/);
+  assert.match(settings,/if\(fresh\)nextStep=3/);
+  assert.match(settings,/fecha_inicio_real:today\(\)/);
+  assert.match(settings,/step=nextStep/);
+});
+test('el paso de conciliación queda reservado para instalaciones migradas',()=>{
+  assert.match(settings,/const migratedWizard=Boolean\(data\.metadatos\?\.migrado_desde\)/);
+  assert.match(settings,/else if\(step===2&&isFreshInstallation\(\)\)/);
+  assert.match(settings,/Conciliar cuentas migradas/);
 });
