@@ -470,6 +470,10 @@
       html += '<label>Buscar categoría<input id="v2CategorySearch" type="search" placeholder="Escribe para filtrar"></label>';
       html += '<label>Categoría<select id="v2Category" required>'+options(activeCategories,c=>c.id,c=>c.nombre)+'</select></label>';
       html += '<button type="button" class="text-button v2-new-category" id="v2NewCategory">Nueva categoría</button>';
+      const todayValue=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
+      const dueOccurrences=window.FinanzasStageDEngine?.calculateOccurrences(data,todayValue,todayValue)||[];
+      const recurringOptions=dueOccurrences.filter(o=>o.vencida||o.fecha===todayValue).filter(o=>data.recurrentes.some(r=>r.id===o.recurrente_id&&r.estado==='activo')).map(o=>'<option value="'+esc(o.recurrente_id+'|'+o.fecha)+'">'+esc(o.nombre)+' · '+(o.vencida?'Vencido':'Hoy')+' · '+esc(o.fecha)+' · '+money(o.importe_minor,o.moneda)+'</option>').join('');
+      html += '<label>¿Pago de un recurrente?<select id="v2Recurring"><option value="">No es un pago recurrente</option>'+recurringOptions+'</select></label>';
       html += '<div class="form-grid"><label>Precio original (opcional)<input id="v2OriginalPrice" type="number" min="0" step="0.01"></label><label>Descuento (opcional)<input id="v2Discount" type="number" min="0" step="0.01"></label></div>';
       html += '<label>Naturaleza<select id="v2Nature"><option value="esencial">Esencial</option><option value="importante">Importante</option><option value="discrecional" selected>Discrecional</option><option value="extraordinario">Extraordinario</option></select></label>';
     } else if (type === 'ingreso') {
@@ -490,6 +494,23 @@
       html += '<label>Cuenta a conciliar<select id="v2Account">'+accountOptions()+'</select></label><label>Saldo real que tienes<input id="v2Actual" type="number" min="0" step="0.01" required></label><label>Motivo<input id="v2Reason" maxlength="160"></label><p class="muted">Se calculará la diferencia con el saldo registrado y se pedirá confirmación antes de crear el ajuste.</p>';
     }
     $('v2DynamicFields').innerHTML = html;
+    const recurringSelect=$('v2Recurring');
+    if(recurringSelect)recurringSelect.addEventListener('change',()=>{
+      const [recurringId,occurrenceDate]=recurringSelect.value.split('|');
+      const recurrent=data.recurrentes.find(r=>r.id===recurringId&&r.estado==='activo');
+      if(!recurrent)return;
+      $('v2Currency').value=recurrent.moneda;
+      $('v2Currency').onchange?.();
+      const account=activeAccounts().find(a=>a.id===recurrent.cuenta_habitual_id&&a.moneda===recurrent.moneda)
+        ||activeAccounts().find(a=>a.moneda===recurrent.moneda&&a.operativa)
+        ||activeAccounts().find(a=>a.moneda===recurrent.moneda);
+      if(account)$('v2Account').value=account.id;
+      if($('v2Category')&&data.categorias.some(c=>c.id===recurrent.categoria_id&&c.estado==='activa'))$('v2Category').value=recurrent.categoria_id;
+      if($('v2Nature'))$('v2Nature').value=recurrent.naturaleza;
+      if($('v2Amount'))$('v2Amount').value=(recurrent.importe_minor/100).toFixed(2);
+      if(!$('v2Description').value.trim())$('v2Description').value=recurrent.nombre;
+      recurringSelect.dataset.occurrence=occurrenceDate;
+    });
     const categorySelect=$('v2Category'),categorySearch=$('v2CategorySearch');
     if(categorySelect&&categorySearch){
       let selectedCategory=categorySelect.value;
@@ -677,6 +698,10 @@
       } else {
         const m = { id:uuid(), tipo:type, fecha:$('v2Date').value, descripcion:$('v2Description').value.trim(), estado:'vigente' };
         if (type === 'gasto') {
+          const recurringValue=$('v2Recurring')?.value||'';
+          const [recurringId,selectedOccurrence]=recurringValue.split('|');
+          const recurrent=recurringId?data.recurrentes.find(r=>r.id===recurringId&&r.estado==='activo'):null;
+          if(recurringId&&!recurrent)throw new Error('El recurrente seleccionado ya no está activo. Actualiza el formulario.');
           const account=requireActiveAccount($('v2Account').value,$('v2Currency').value);
           const category=data.categorias.find(c=>c.id===$('v2Category').value&&c.estado==='activa');
           if(!category)throw new Error('Selecciona una categoría activa.');
@@ -684,7 +709,13 @@
           const amount=minor('v2Amount');
           const original=$('v2OriginalPrice').value===''?null:minor('v2OriginalPrice');
           const discount=$('v2Discount').value===''?null:minor('v2Discount');
-          Object.assign(m,{moneda:$('v2Currency').value,importe_minor:amount,cuenta_id:account.id,categoria_id:$('v2Category').value,naturaleza:$('v2Nature').value,precio_original_minor:original,descuento_minor:discount});
+          if(recurrent){
+            if(recurrent.moneda!==account.moneda)throw new Error('La cuenta debe usar la moneda del recurrente.');
+            data=window.FinanzasStageDEngine.applyPayment(data,recurrent.id,{id:m.id,fecha:m.fecha,hoy:(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(),ocurrencia_fecha:selectedOccurrence,importe_minor:amount,cuenta_id:account.id,descripcion:m.descripcion||recurrent.nombre});
+            data={...data,movimientos:data.movimientos.map(x=>x.id===m.id?{...x,categoria_id:category.id,naturaleza:$('v2Nature').value,precio_original_minor:original,descuento_minor:discount}:x)};
+          }else{
+            Object.assign(m,{moneda:$('v2Currency').value,importe_minor:amount,cuenta_id:account.id,categoria_id:category.id,naturaleza:$('v2Nature').value,precio_original_minor:original,descuento_minor:discount});
+          }
         }
         if (type === 'ingreso') { const account=data.cuentas.find(a=>a.id===$('v2Account').value); if(!account||account.estado!=='activa'||account.moneda!==$('v2Currency').value) throw new Error('Selecciona una cuenta activa de la misma moneda.'); const subtype=$('v2Subtype').value; Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_id:account.id,subtipo:subtype,es_cobro_principal:false,mes_cobro:$('v2PayMonth').value || $('v2Date').value.slice(0,7)}); }
         if (type === 'transferencia') {
