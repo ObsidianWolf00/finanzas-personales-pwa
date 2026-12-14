@@ -23,3 +23,8 @@ test('Configuración permite restablecer valores iniciales sin modificar datos f
  assert.match(settings,/tema:f\.theme\.value/);
  assert.match(settings,/No se modificarán cuentas, movimientos, deudas ni reservas/);
 });
+
+test('cada ajuste de Configuración explica su efecto junto al campo correspondiente',()=>{
+ for(const hint of ['Primer día en que puede llegar el cobro.','Fecha más frecuente de recepción.','Límite usado para calcular el presupuesto con prudencia.','Porcentaje reservado sobre los compromisos.','Margen ampliado cuando el cobro se retrasa.','Días adicionales del horizonte prudente.','Vacío: se calcula desde los recurrentes esenciales activos.','Referencia manual para evaluar la capacidad mensual.','Porcentaje mínimo del remanente para gastos flexibles.'])assert.ok(settings.includes(hint),hint);
+ for(const key of ['flexible','fondo','deudas','objetivos','largo_plazo','libre'])assert.match(settings,new RegExp(key+":'"));
+});
