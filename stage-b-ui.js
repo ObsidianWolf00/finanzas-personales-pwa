@@ -254,7 +254,7 @@
     renderReceivables();
     const objectives=data.asignaciones.filter(a=>a.tipo==='objetivo');
     const renderGoalCard=a=>{
-      const balance=b.asignaciones[a.id]||0,pending=(a.legacy_saved_pending_minor||0)>0&&!a.legacy_saved_confirmed,reached=a.meta_minor>0&&balance>=a.meta_minor;
+      const balance=b.asignaciones[a.id]||0,pending=(a.legacy_saved_pending_minor||0)>0&&!a.legacy_saved_confirmed,reached=a.meta_minor>0&&balance>=a.meta_minor,remaining=a.meta_minor>0?Math.max(0,a.meta_minor-balance):0,targetDays=a.fecha_objetivo?daysUntil(a.fecha_objetivo):null;
       const fxFunding=data.asignaciones.find(x=>x.tipo==='financiacion_objetivo_divisa'&&x.objetivo_divisa_id===a.id&&x.moneda==='CUP'&&!['cancelada','archivada'].includes(x.estado));
       const fxFundingBalance=fxFunding?(b.asignaciones[fxFunding.id]||0):0;
       const archiveReason=a.archive_reason||(a.cancelacion?'cancelled':a.ultimo_uso?'completed_used':null);
