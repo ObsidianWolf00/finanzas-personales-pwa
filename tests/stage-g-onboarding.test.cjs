@@ -243,7 +243,7 @@ test('en instalación nueva los saldos reales se introducen junto a las cuentas 
   assert.match(settings,/step=nextStep/);
 });
 test('el paso de conciliación queda reservado para instalaciones migradas',()=>{
-  assert.match(settings,/const migratedWizard=Boolean\(data\.metadatos\?\.migrado_desde\)/);
+  assert.match(settings,/const migratedWizard=Boolean\(data\.metadatos\?\.migrado_desde\|\|data\.metadatos\?\.asistente_primer_uso\?\.conciliacion_requerida/);
   assert.match(settings,/else if\(step===2&&isFreshInstallation\(\)\)/);
   assert.match(settings,/Conciliar cuentas migradas/);
 });
