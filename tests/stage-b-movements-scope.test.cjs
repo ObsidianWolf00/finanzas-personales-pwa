@@ -173,4 +173,5 @@ test('el formulario de gasto permite vincular un recurrente vencido o de hoy y r
  assert.match(source,/ocurrencia_fecha:selectedOccurrence/);
  assert.match(source,/categoria_id:category\.id,naturaleza:\$\('v2Nature'\)\.value/);
  assert.match(source,/precio_original_minor:original,descuento_minor:discount/);
+ assert.match(source,/<details class="v2-optional-pricing"><summary>Precio original y descuento \(opcional\)<\/summary>/);
 });
