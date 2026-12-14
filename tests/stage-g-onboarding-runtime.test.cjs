@@ -172,7 +172,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
   const context = { window: root, document, console, structuredClone, FormData: TestFormData, crypto: { randomUUID: () => 'test-uuid-' + (++uuidCounter) } };
   vm.runInNewContext(source, context, { filename: 'stage-g-settings-ui.js' });
   root.startStageGAssistant();
-  return { root, stored: () => stored, next: () => node('gWizardNext'), exit: () => node('gWizardExit'), error: () => node('gWizardError'), essential: () => essentialInput, click: id => node(id).listeners.click?.(), host };
+  return { root, stored: () => stored, next: () => node('gWizardNext'), skip: () => node('gWizardSkip'), finish: () => node('gWizardFinish'), exit: () => node('gWizardExit'), error: () => node('gWizardError'), essential: () => essentialInput, click: id => node(id).listeners.click?.(), host };
 }
 
 test('el paso de saldos rechaza un campo vacío sin modificar los datos', () => {
@@ -358,6 +358,8 @@ test('el paso de reservas crea asignación y aportación CUP sin convertirla en 
   });
   h.next().onclick();
   assert.equal(h.error().textContent, '', h.error().textContent);
+  assert.match(h.host.innerHTML,/Tu punto de partida está listo/);
+  h.finish().onclick();
   const state = h.stored();
   assert.equal(state.asignaciones.length, 1);
   assert.equal(state.asignaciones[0].nombre, 'Fondo de emergencia');
@@ -557,6 +559,8 @@ test('el recorrido integrado simulado completa los ocho pasos sin duplicar datos
   }
 
   h.next().onclick();
+  assert.match(h.host.innerHTML,/Tu punto de partida está listo/);
+  h.finish().onclick();
   const finalState = h.stored();
   assert.equal(h.error().textContent, '');
   assert.equal(finalState.metadatos.asistente_primer_uso.completado, true);
@@ -632,6 +636,8 @@ test('el recorrido de ocho pasos integra los motores financieros reales', () => 
     assert.equal(h.stored().metadatos.asistente_primer_uso.paso, expected);
   }
   h.next().onclick();
+  assert.match(h.host.innerHTML,/Tu punto de partida está listo/);
+  h.finish().onclick();
 
   const state = h.stored();
   const balances = h.root.FinanzasEngineV2.calculateBalances(state);
