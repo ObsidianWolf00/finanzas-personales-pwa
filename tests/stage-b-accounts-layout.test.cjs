@@ -15,3 +15,14 @@ test('el patrimonio neto muestra por moneda la composición cuentas + por cobrar
  assert.match(ui,/Cuentas '\+money\(accounts,currency\)\+' \+ Por cobrar '\+money\(receivable,currency\)\+' − Deudas '\+money\(debt,currency\)/);
  assert.match(ui,/b\.patrimonio_neto\[currency\]/);
 });
+
+test('el detalle de cuenta ofrece transferir, archivar con saldo cero y filtrar su historial en Movimientos',()=>{
+ assert.match(ui,/data-detail-transfer-account=/);
+ assert.match(ui,/data-detail-archive-account=/);
+ assert.match(ui,/balance===0\?/);
+ assert.match(ui,/tipo:'transferencia',moneda:current\.moneda,cuenta_origen_id:current\.id/);
+ assert.match(ui,/data-detail-account-movements=/);
+ assert.match(ui,/movementFilters\.account=id/);
+ assert.match(ui,/movementScope='rango'/);
+ assert.match(ui,/window\.goto\?\.\('movimientos'\)/);
+});
