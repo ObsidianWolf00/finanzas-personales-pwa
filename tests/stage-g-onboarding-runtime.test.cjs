@@ -142,6 +142,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
       calculateBalances: () => ({
         patrimonio_neto: { CUP: 0, EUR: 0, USD: 0 },
         dinero_operativo_CUP: options.operationalBalance ?? 100000,
+        dinero_operativo_por_moneda: { CUP: options.operationalBalance ?? 100000, EUR: options.operationalBalanceByCurrency?.EUR ?? 0, USD: options.operationalBalanceByCurrency?.USD ?? 0 },
         asignaciones: {}
       }),
       appendMovement: (state, movement) => ({ ...state, movimientos: [...state.movimientos, movement] })
@@ -387,16 +388,36 @@ test('el paso de reservas rechaza una aportación superior al dinero operativo C
   assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 8);
 });
 
-test('el paso de reservas impide duplicar aportaciones iniciales EUR y USD', () => {
+test('el paso de reservas descuenta aportaciones EUR y USD del dinero operativo de su propia moneda', () => {
   for (const currency of ['EUR', 'USD']) {
     const h = createAssistantHarness('', 8, {
-      reserveName: 'Reserva en divisas',
+      reserveName: 'Reserva en ' + currency,
       reserveAmount: '10',
       reserveCurrency: currency,
-      operationalBalance: 100000
+      operationalBalance: 100000,
+      operationalBalanceByCurrency: { [currency]: 2500 }
     });
     h.next().onclick();
-    assert.match(h.error().textContent, /deben permanecer en sus cuentas/);
+    assert.equal(h.error().textContent, '');
+    assert.equal(h.stored().asignaciones.length, 1);
+    assert.equal(h.stored().movimientos.length, 1);
+    assert.equal(h.stored().movimientos[0].moneda, currency);
+    assert.equal(h.stored().movimientos[0].importe_minor, 1000);
+    assert.equal(h.stored().movimientos[0].tipo, 'aportacion');
+  }
+});
+
+test('el paso de reservas no permite aportar más divisas que el saldo operativo de esa moneda', () => {
+  for (const currency of ['EUR', 'USD']) {
+    const h = createAssistantHarness('', 8, {
+      reserveName: 'Reserva en ' + currency,
+      reserveAmount: '30',
+      reserveCurrency: currency,
+      operationalBalance: 100000,
+      operationalBalanceByCurrency: { [currency]: 2500 }
+    });
+    h.next().onclick();
+    assert.match(h.error().textContent, new RegExp('dinero operativo ' + currency + ' disponible'));
     assert.equal(h.stored().asignaciones.length, 0);
     assert.equal(h.stored().movimientos.length, 0);
   }
