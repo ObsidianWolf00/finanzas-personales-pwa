@@ -188,3 +188,8 @@ test('el aviso de modo prudente enlaza las partidas excluidas cuando existen',()
  assert.match(home,/excludedCount\?'<button class="text-button" data-e-goto-plan>Ver qué se dejó fuera<\\/button>'/);
  assert.match(home,/el\.querySelectorAll\('\[data-e-goto-plan\]'\)/);
 });
+
+test('el presupuesto explica cuándo vuelven a contarse las partidas excluidas y marca las discrecionales recortables',()=>{
+ assert.match(home,/No se reserva mientras el cobro esté retrasado; volverá a contarse cuando registres el cobro/);
+ assert.match(home,/x\.tipo==='Recurrente'&&x\.naturaleza==='discrecional'\?' · Se puede recortar'/);
+});
