@@ -713,7 +713,7 @@ test('el asistente reanuda directamente el resumen final pendiente',()=>{
   const state=h.stored();
   state.metadatos.asistente_primer_uso.resumen_pendiente=true;
   h.root.FinanzasStorageV2.saveState(state);
-  h.root.refreshStageGSettings();
+  h.root.startStageGAssistant();
   assert.match(h.host.innerHTML,/Tu punto de partida está listo/);
   assert.match(h.host.innerHTML,/Ver mi presupuesto de hoy/);
 });
