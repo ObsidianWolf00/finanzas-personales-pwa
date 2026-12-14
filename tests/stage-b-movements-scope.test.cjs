@@ -159,3 +159,18 @@ test('el formulario de gasto ofrece categorías frecuentes, búsqueda y acceso a
  assert.match(source,/suggested=Object\.entries\(counts\)/);
  assert.match(styles,/\.v2-category-chip\.active/);
 });
+
+
+test('el formulario de gasto permite vincular un recurrente vencido o de hoy y registrar la ocurrencia correcta',()=>{
+ assert.match(source,/id="v2Recurring"/);
+ assert.match(source,/calculateOccurrences\(data,todayValue,todayValue\)/);
+ assert.match(source,/o\.vencida\|\|o\.fecha===todayValue/);
+ assert.match(source,/recurrent\.cuenta_habitual_id/);
+ assert.match(source,/recurrent\.categoria_id/);
+ assert.match(source,/recurrent\.naturaleza/);
+ assert.match(source,/recurrent\.importe_minor/);
+ assert.match(source,/FinanzasStageDEngine\.applyPayment\(data,recurrent\.id/);
+ assert.match(source,/ocurrencia_fecha:selectedOccurrence/);
+ assert.match(source,/categoria_id:category\.id,naturaleza:\$\('v2Nature'\)\.value/);
+ assert.match(source,/precio_original_minor:original,descuento_minor:discount/);
+});
