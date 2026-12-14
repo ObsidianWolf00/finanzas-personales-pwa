@@ -198,7 +198,7 @@ test('el paso de saldos rechaza importes que exceden los enteros seguros sin gua
   h.next().onclick();
   assert.match(h.error().textContent, /supera el importe máximo admitido/);
   assert.equal(h.stored().cuentas[0].saldo_inicial_minor, 0);
-  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 2);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 3);
 });
 
 test('el paso de plantillas rechaza importes fuera del rango seguro sin guardar recurrentes', () => {
@@ -267,7 +267,7 @@ test('el paso de cuentas conserva EUR y USD como operativas cuando el usuario la
     { id: 'eur-1', nombre: 'Cuenta EUR', moneda: 'EUR', estado: 'activa', operativa: false, saldo_inicial_minor: 0 },
     { id: 'usd-1', nombre: 'Cuenta USD', moneda: 'USD', estado: 'activa', operativa: false, saldo_inicial_minor: 0 }
   ];
-  const h = createAssistantHarness('', 1, { accounts, selectedOperationalIds: ['cash-1', 'eur-1', 'usd-1'] });
+  const h = createAssistantHarness('0', 1, { accounts, selectedOperationalIds: ['cash-1', 'eur-1', 'usd-1'] });
   h.next().onclick();
   assert.deepEqual(h.stored().cuentas.map(account => account.operativa), [true, true, true]);
   assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 2);
@@ -288,7 +288,7 @@ test('el paso de saldos no sobrescribe cuentas activas si una cuenta archivada c
 
 test('el asistente permite clasificar todas las cuentas como reserva sin modificar sus saldos', () => {
   const accounts = [{ id: 'cash-reserve', nombre: 'Efectivo reservado', moneda: 'CUP', estado: 'activa', operativa: true, saldo_inicial_minor: 0 }];
-  const h = createAssistantHarness('', 1, { accounts, selectedOperationalIds: [] });
+  const h = createAssistantHarness('0', 1, { accounts, selectedOperationalIds: [] });
   h.next().onclick();
   assert.equal(h.error().textContent, '');
   assert.equal(h.stored().cuentas[0].operativa, false);
