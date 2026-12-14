@@ -61,7 +61,7 @@ test('los accesos rápidos de Inicio usan el formulario financiero v2 y Ver cuen
 test('Inicio muestra un bloque Cobro independiente con ventana y calendario laboral', () => {
   assert.match(home, /function payHomeMarkup\(\)/);
   assert.match(home, /Próximo ingreso principal/);
-  assert.match(home, /Ventana esperada/);
+  assert.match(home, /Esperado entre/);
   assert.match(home, /Calendario laboral asociado/);
   assert.match(home, /isWorkingDay\(cfg,date\)/);
   assert.match(home, /data-e-goto-pay/);
@@ -174,4 +174,11 @@ test('Registrar cobro abre el formulario de ingreso principal cuando ya existe u
  assert.match(home,/root\.openMovementV2\?\.\(null,\{tipo:'ingreso',moneda:'CUP'/);
  assert.match(home,/es_cobro_principal:true/);
  assert.match(home,/if\(!period\)\{root\.goto\?\.\('calendario'\);return;\}/);
+});
+
+test('Inicio identifica el retraso del cobro con días transcurridos y banner de aviso',()=>{
+ assert.match(home,/Cobro retrasado: día/);
+ assert.match(home,/e-banner warning/);
+ assert.match(home,/daysBetweenInclusive\(max,today\(\)\)/);
+ assert.match(home,/presupuesto se calcula a 7 días/);
 });
