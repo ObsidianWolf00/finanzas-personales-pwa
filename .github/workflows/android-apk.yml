@@ -74,6 +74,7 @@ jobs:
           const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
           const totals = report.metadata?.vulnerabilities || {};
           console.log('npm audit totals:', JSON.stringify(totals));
+          console.log('npm ls tar --all:');
           for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
             console.log(JSON.stringify({
               package: name,
@@ -87,6 +88,8 @@ jobs:
             }));
           }
           NODE
+          npm ls tar --all || true
+          node -e "const t=require('./node_modules/.package-lock.json'); for (const [p,v] of Object.entries(t.packages||{})) if (p.endsWith('/node_modules/tar')) console.log(JSON.stringify({path:p,version:v.version,dev:v.dev,optional:v.optional}));"
 
       - name: Set release version
         run: |
