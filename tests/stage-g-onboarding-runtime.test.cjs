@@ -43,6 +43,11 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
 
   const elements = {
     'opening_cash-1': { value: openingValue },
+  };
+  for (const account of (options.accounts || [{ id: 'cash-1' }])) {
+    elements['opening_' + account.id] = { value: options.openingValues?.[account.id] ?? (account.id === 'cash-1' ? openingValue : '0') };
+  }
+  Object.assign(elements, {
     payMin: { value: String(options.payMin ?? 4) },
     payUsual: { value: String(options.payUsual ?? 8) },
     payMax: { value: String(options.payMax ?? 10) },
@@ -51,7 +56,7 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
     'amount_work-lunch': { value: String(options.templateAmount ?? 20) },
     'status_work-lunch': { value: options.templateStatus || 'activo' },
     'date_mobile-data': { value: options.templateDate || '2026-12-15' }
-  };
+  });
   for (const [key, amount, status, date] of [
     ['work-lunch', options.templateAmounts?.['work-lunch'] ?? options.templateAmount ?? 20, options.templateStatuses?.['work-lunch'] ?? options.templateStatus ?? 'activo', options.templateDates?.['work-lunch'] ?? '2026-12-01'],
     ['second-lunch', options.templateAmounts?.['second-lunch'] ?? 20, options.templateStatuses?.['second-lunch'] ?? 'previsto', options.templateDates?.['second-lunch'] ?? '2026-12-01'],
@@ -175,7 +180,7 @@ test('el paso de saldos rechaza un campo vacío sin modificar los datos', () => 
   h.next().onclick();
   assert.match(h.error().textContent, /escribe 0 si no tienes dinero/);
   assert.equal(h.stored().cuentas[0].saldo_inicial_minor, before.cuentas[0].saldo_inicial_minor);
-  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 2);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 3);
 });
 
 test('el paso de saldos acepta cero explícito y avanza sin crear movimientos', () => {
@@ -663,4 +668,18 @@ test('al importar o recuperar datos, el asistente sincroniza el paso guardado y 
   h.root.goto = view => { navigated = view; };
   h.root.refreshStageGSettings();
   assert.equal(navigated, 'inicio');
+});
+
+test('el paso de cuentas registra saldos iniciales de cada moneda sin crear ingresos',()=>{
+  const accounts=[
+    {id:'cash-1',nombre:'Efectivo',moneda:'CUP',estado:'activa',operativa:true,saldo_inicial_minor:0},
+    {id:'eur-1',nombre:'Reserva EUR',moneda:'EUR',estado:'activa',operativa:false,saldo_inicial_minor:0}
+  ];
+  const h=createAssistantHarness('125',1,{accounts,selectedOperationalIds:['cash-1'],openingValues:{'cash-1':'125','eur-1':'20'}});
+  h.next().onclick();
+  const state=h.stored();
+  assert.deepEqual(state.cuentas.map(a=>a.saldo_inicial_minor),[12500,2000]);
+  assert.equal(state.movimientos.length,0);
+  assert.equal(state.metadatos.fecha_inicio_real,new Date().toISOString().slice(0,10));
+  assert.equal(state.metadatos.asistente_primer_uso.paso,3);
 });
