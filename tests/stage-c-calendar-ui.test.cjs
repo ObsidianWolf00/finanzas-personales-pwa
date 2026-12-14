@@ -30,14 +30,16 @@ test('las excepciones admiten rangos, tipo, motivo y eliminación individual',()
  assert.match(ui,/FinanzasStageCEngine\.removeWorkException/);
 });
 test('la transición de cobro es pantalla completa y muestra las cuatro cifras y acciones del diseño',()=>{
- assert.match(ui,/\['Ingreso registrado',result\.movement\?\.importe_minor,false\]/);
- assert.match(ui,/\['Sobrante del período anterior',summary\.sobrante_minor,false\]/);
- assert.match(ui,/\['Comprometido del nuevo período',nextPlan\?\.comprometido_minor,true\]/);
- assert.match(ui,/\['Dinero flexible del nuevo período',nextPlan\?\.dinero_flexible_minor,true\]/);
- assert.match(ui,/calculatePlan\(result\.state,today\(\)\)/);
- assert.match(ui,/No es un ingreso nuevo/);
- assert.match(ui,/data-period-close>Más tarde/);
- assert.match(ui,/data-period-plan>Ver plan de reparto/);
- assert.doesNotMatch(ui,/Ahora no|Preparar reparto|Período anterior<\\/h3>/);
- assert.match(fs.readFileSync('styles.css','utf8'),/\.period-transition-dialog\\{width:100vw;height:100dvh/);
+ assert.ok(ui.includes("['Ingreso registrado',result.movement?.importe_minor,false]"));
+ assert.ok(ui.includes("['Sobrante del período anterior',summary.sobrante_minor,false]"));
+ assert.ok(ui.includes("['Comprometido del nuevo período',nextPlan?.comprometido_minor,true]"));
+ assert.ok(ui.includes("['Dinero flexible del nuevo período',nextPlan?.dinero_flexible_minor,true]"));
+ assert.ok(ui.includes('calculatePlan(result.state,today())'));
+ assert.ok(ui.includes('No es un ingreso nuevo'));
+ assert.ok(ui.includes('data-period-close>Más tarde'));
+ assert.ok(ui.includes('data-period-plan>Ver plan de reparto'));
+ assert.ok(!ui.includes('Ahora no')&&!ui.includes('Preparar reparto'));
+ assert.ok(!ui.includes('Período anterior</h3>'));
+ const styles=fs.readFileSync('styles.css','utf8');
+ assert.ok(styles.includes('.period-transition-dialog{width:100vw;height:100dvh'));
 });
