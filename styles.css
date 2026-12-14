@@ -236,7 +236,7 @@ button:focus-visible {
 .register-more summary{cursor:pointer;color:var(--blue);font-size:12px;font-weight:750}
 .register-more>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .register-more-action{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:var(--text,#25344d);font-size:11px;text-align:left}
-.period-transition-dialog{width:min(94vw,520px);max-height:86vh;overflow:auto}
+.period-transition-dialog{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:auto;background:var(--surface,#fff);box-shadow:none}.period-transition-content{min-height:100%;max-width:560px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column}.period-transition-content .period-summary-card{margin:18px 0}.period-transition-content .dialog-actions{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;padding-top:24px}.period-transition-content .dialog-actions button{min-height:48px}
 .period-summary-card{border:1px solid var(--line);border-radius:13px;padding:13px;margin:12px 0}
 .period-summary-card h3{font-size:13px;margin:0 0 7px}
 .period-summary-row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:9px 0;font-size:11px}
