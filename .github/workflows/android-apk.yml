@@ -65,6 +65,29 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Audit npm dependencies
+        continue-on-error: true
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=commonjs - <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          const totals = report.metadata?.vulnerabilities || {};
+          console.log('npm audit totals:', JSON.stringify(totals));
+          for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+            console.log(JSON.stringify({
+              package: name,
+              severity: item.severity,
+              direct: item.isDirect,
+              range: item.range,
+              via: item.via.map(v => typeof v === 'string' ? v : {
+                name: v.name, title: v.title, url: v.url, range: v.range
+              }),
+              fixAvailable: item.fixAvailable
+            }));
+          }
+          NODE
+
       - name: Set release version
         run: |
           APP_VERSION="$(node -p "require('./package.json').version")"
@@ -241,7 +264,7 @@ jobs:
                   f"versionCode debe ser mayor que {previous_version_code}; "
                   f"se obtuvo {version_code}"
               )
-          content, code_count = re.subn(r"""versionCode\s+\d+""", f'versionCode {version_code}', content)
+          content, code_count = re.subn(r"""versionCode\s+\d+""", f"versionCode {version_code}", content)
           if name_count != 1 or code_count != 1:
               raise SystemExit(
                   f"Se esperaba una declaración de cada propiedad; "
