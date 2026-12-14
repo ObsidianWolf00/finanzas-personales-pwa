@@ -495,3 +495,5 @@ button, select, textarea, input:not([type="checkbox"]):not([type="radio"]) {
 .recurring-preview .section-head h4{margin:0;font-size:13px}
 .recurring-preview .movement{padding:9px 0}
 .recurring-preview .movement:last-child{border-bottom:0}
+
+:root[data-theme="oscuro"] .recurring-preview{background:#1b2738;border-color:#344154;color:#e6edf7}
