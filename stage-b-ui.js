@@ -5,7 +5,7 @@
   let goalStatusFilter = 'activos';
   const movementFilters = { search:'', type:[], currency:'all', account:'all', category:'all', nature:'all', showCancelled:false };
   let movementScope='actual', movementRangeStart='', movementRangeEnd='';
-  let movementVirtualItems=[], movementVirtualOffsets=[0], movementVirtualHeights=new Map(), movementVirtualBound=false, movementVirtualFrame=0, movementVirtualEmptyHtml='';
+  let movementVirtualItems=[], movementVirtualOffsets=[0], movementVirtualHeights=new Map(), movementVirtualBound=false, movementVirtualFrame=0, movementVirtualEmptyHtml='', movementVirtualPendingAnchor=null;
   let dialog = null;
   const currencyNames = { CUP: 'CUP', EUR: 'EUR', USD: 'USD' };
   const typeNames = {
@@ -38,6 +38,23 @@
       if(!nextHtml.has(item.key)||nextHtml.get(item.key)!==item.html)heights.delete(item.key);
     }
     for(const key of heights.keys())if(!nextHtml.has(key))heights.delete(key);
+  }
+  function movementVirtualCaptureAnchor(items,offsets,scrollY,contentTop){
+    if(!items.length)return null;
+    const relative=Math.max(0,scrollY-contentTop);
+    let lo=0,hi=items.length;
+    while(lo<hi){const mid=(lo+hi)>>1;if(offsets[mid+1]<=relative)lo=mid+1;else hi=mid;}
+    const index=Math.min(items.length-1,lo);
+    return {key:items[index].key,within:Math.max(0,relative-offsets[index]),viewportTop:contentTop+offsets[index]-scrollY};
+  }
+  function movementVirtualAnchorDelta(anchor,items,offsets,contentTop,scrollY){
+    if(!anchor)return 0;
+    const index=items.findIndex(item=>item.key===anchor.key);
+    if(index<0)return 0;
+    const height=Math.max(0,offsets[index+1]-offsets[index]);
+    const within=Math.min(anchor.within,Math.max(0,height-1));
+    const target=contentTop+offsets[index]+within-anchor.viewportTop;
+    return target-scrollY;
   }
   function movementDayChunks(date,rows,dayNet){
     const chunks=[];
@@ -88,18 +105,29 @@
     requestAnimationFrame(()=>{
       let changed=false;
       content.querySelectorAll('[data-v2-virtual-item]').forEach(node=>{const h=node.getBoundingClientRect().height,key=node.dataset.v2VirtualItem,old=movementVirtualHeights.get(key)||720;if(h>0&&Math.abs(h-old)>1){movementVirtualHeights.set(key,h);changed=true;}});
-      if(changed){movementVirtualRebuildOffsets();movementVirtualRender();}
+      if(changed)movementVirtualRebuildOffsets();
+      if(movementVirtualPendingAnchor){
+        const currentTop=content.getBoundingClientRect().top+window.scrollY;
+        const delta=movementVirtualAnchorDelta(movementVirtualPendingAnchor,movementVirtualItems,movementVirtualOffsets,currentTop,window.scrollY);
+        movementVirtualPendingAnchor=null;
+        if(Math.abs(delta)>1)window.scrollBy(0,delta);
+      }
+      if(changed)movementVirtualRender();
     });
   }
   function setMovementVirtualItems(items){
     const previous=movementVirtualItems;
     const changed=movementVirtualItemsChanged(previous,items);
     if(changed){
+      // Conserva el bloque visible en la misma posición si sigue existiendo tras editar o filtrar.
+      const host=$('v2MovementList'),content=host?.querySelector('.movement-virtual-content');
+      movementVirtualPendingAnchor=content?movementVirtualCaptureAnchor(previous,movementVirtualOffsets,window.scrollY,content.getBoundingClientRect().top+window.scrollY):null;
       // Conserva alturas de bloques intactos e invalida solo los modificados o eliminados.
       movementVirtualPruneHeights(previous,items,movementVirtualHeights);
     }
     movementVirtualItems=items;
     movementVirtualRebuildOffsets();
+    if(!items.length)movementVirtualPendingAnchor=null;
     movementVirtualRender();
   }
 
