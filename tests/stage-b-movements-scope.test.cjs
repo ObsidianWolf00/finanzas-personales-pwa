@@ -82,7 +82,7 @@ test('el cálculo del neto diario respeta signos, monedas y tipos no operativos'
  const vm=require('node:vm');
  const match=source.match(/function movementNetCUP\(m\)\{[\s\S]*?\n  \}/);
  assert.ok(match,'Debe existir el helper de neto diario');
- const net=vm.runInNewContext('('+match[0]+')');
+ const net=vm.runInNewContext('('+match[0]+')',{data:{cuentas:[{id:'cup',moneda:'CUP'},{id:'eur',moneda:'EUR'}]}});
  assert.equal(net({tipo:'ingreso',moneda:'CUP',importe_minor:1200}),1200);
  assert.equal(net({tipo:'recuperacion_adelanto',moneda:'CUP',importe_minor:300}),300);
  assert.equal(net({tipo:'gasto',moneda:'CUP',importe_minor:500}),-500);
@@ -91,6 +91,10 @@ test('el cálculo del neto diario respeta signos, monedas y tipos no operativos'
  assert.equal(net({tipo:'transferencia',moneda:'CUP',importe_minor:900}),0);
  assert.equal(net({tipo:'aportacion',moneda:'CUP',importe_minor:900}),0);
  assert.equal(net({tipo:'gasto',moneda:'EUR',importe_minor:900}),0);
+ assert.equal(net({tipo:'cambio_divisa',moneda:'CUP',cuenta_origen_id:'cup',cuenta_destino_id:'eur',importe_entregado_minor:10000,importe_recibido_minor:2500}),-10000);
+ assert.equal(net({tipo:'cambio_divisa',moneda:'EUR',cuenta_origen_id:'eur',cuenta_destino_id:'cup',importe_entregado_minor:2500,importe_recibido_minor:10000}),10000);
+ const originalFx={tipo:'cambio_divisa',moneda:'CUP',cuenta_origen_id:'cup',cuenta_destino_id:'eur',importe_entregado_minor:10000,importe_recibido_minor:2500};
+ assert.equal(-net(originalFx),10000,'la reversión debe compensar el efecto CUP del cambio original');
 });
 
 
