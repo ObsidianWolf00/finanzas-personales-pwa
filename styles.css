@@ -425,6 +425,13 @@ button, select, textarea, input:not([type="checkbox"]):not([type="radio"]) {
 }
 
 
+.v2-category-quick{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px}
+.v2-category-chip{min-height:38px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface,#fff);color:var(--text,#25344d);font:inherit;font-size:12px}
+.v2-category-chip.active{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--surface,#fff));color:var(--blue);font-weight:750}
+.v2-new-category{display:inline-flex;align-items:center;min-height:40px;margin:0 0 8px}
+:root[data-theme="oscuro"] .v2-category-chip{background:#1b2738;color:#e6edf7;border-color:#344154}
+:root[data-theme="oscuro"] .v2-category-chip.active{background:#263a55;color:#90caf9;border-color:#90caf9}
+
 /* Formulario de movimientos: pantalla completa y acciones siempre visibles. */
 .movement-entry-dialog {
   position: fixed;
