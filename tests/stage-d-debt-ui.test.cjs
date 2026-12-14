@@ -76,3 +76,7 @@ test('las filas de deuda muestran fecha límite, cuota y tipo como chip',()=>{
  assert.match(ui,/Cuota: /);
  assert.match(ui,/Próxima: /);
 });
+
+test('las deudas con fecha futura fuera de la ventana próxima muestran el estado Al día',()=>{
+ assert.match(ui,/d\.fecha_limite\?'Al día':'Pendiente'/);
+});
