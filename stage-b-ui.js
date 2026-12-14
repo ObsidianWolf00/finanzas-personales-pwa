@@ -474,12 +474,13 @@
       const activeRecurring=(data.recurrentes||[]).filter(r=>r.estado==='activo'&&r.proxima_fecha<=todayValue);
       const recurringStart=activeRecurring.reduce((start,r)=>r.proxima_fecha<start?r.proxima_fecha:start,todayValue);
       const dueOccurrences=window.FinanzasStageDEngine?.calculateOccurrences(data,recurringStart,todayValue)||[];
-      const latestDueByRecurring=new Map();
+      const firstDueByRecurring=new Map();
       for(const occurrence of dueOccurrences){
-        const previous=latestDueByRecurring.get(occurrence.recurrente_id);
-        if(!previous||(occurrence.vencida&&(!previous.vencida||occurrence.fecha>previous.fecha))||(!previous.vencida&&!occurrence.vencida&&occurrence.fecha>previous.fecha))latestDueByRecurring.set(occurrence.recurrente_id,occurrence);
+        const recurring=(data.recurrentes||[]).find(r=>r.id===occurrence.recurrente_id);
+        if(recurring&&['diaria','laboral'].includes(recurring.frecuencia)&&occurrence.fecha!==todayValue)continue;
+        if(!firstDueByRecurring.has(occurrence.recurrente_id))firstDueByRecurring.set(occurrence.recurrente_id,occurrence);
       }
-      const recurringOptions=Array.from(latestDueByRecurring.values()).map(o=>'<option value="'+esc(o.recurrente_id+'|'+o.fecha)+'">'+esc(o.nombre)+' · '+(o.vencida?'Vencido':'Hoy')+' · '+esc(o.fecha)+' · '+money(o.importe_minor,o.moneda)+'</option>').join('');
+      const recurringOptions=Array.from(firstDueByRecurring.values()).map(o=>'<option value="'+esc(o.recurrente_id+'|'+o.fecha)+'">'+esc(o.nombre)+' · '+(o.vencida?'Vencido':'Hoy')+' · '+esc(o.fecha)+' · '+money(o.importe_minor,o.moneda)+'</option>').join('');
       html += '<label>¿Pago de un recurrente?<select id="v2Recurring"><option value="">No es un pago recurrente</option>'+recurringOptions+'</select></label>';
       html += '<details class="v2-optional-pricing"><summary>Precio original y descuento (opcional)</summary><div class="form-grid"><label>Precio original<input id="v2OriginalPrice" type="number" min="0" step="0.01"></label><label>Descuento<input id="v2Discount" type="number" min="0" step="0.01"></label></div></details>';
       html += '<label>Naturaleza<select id="v2Nature"><option value="esencial">Esencial</option><option value="importante">Importante</option><option value="discrecional" selected>Discrecional</option><option value="extraordinario">Extraordinario</option></select></label>';
