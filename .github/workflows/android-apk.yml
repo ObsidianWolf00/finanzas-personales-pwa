@@ -1,5 +1,5 @@
 name: Build Android APK
-# Alpha.93: conserva borradores de formularios financieros; Android versionCode 101.
+# Alpha.95: corrige el asistente inicial y las acciones de alertas; Android versionCode 103.
 
 on:
   workflow_dispatch:
@@ -236,8 +236,8 @@ jobs:
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
           # Android exige un versionCode superior al de cualquier APK instalada.
-          # La APK alpha.93 utiliza versionCode 101; esta compilación pasa a 102.
-          previous_version_code = 101
+          # La APK alpha.94 utiliza versionCode 102; esta compilación pasa a 103.
+          previous_version_code = 103
           version_code = 102
           if version_code <= previous_version_code:
               raise SystemExit(
