@@ -74,7 +74,8 @@ test('el paso de deudas registra el saldo pendiente actual sin inventar pagos', 
 });
 
 test('el paso de reservas registra aportaciones iniciales y limita el dinero operativo', () => {
-  assert.match(settings, /amount>balances\.dinero_operativo_CUP/);
+  assert.match(settings, /currency==='CUP'\?balances\.dinero_operativo_CUP:\(balances\.dinero_operativo_por_moneda\?\.\[currency\]\|\|0\)/);
+  assert.match(settings, /amount>available/);
   assert.match(settings, /tipo:'aportacion'/);
   assert.match(settings, /Aportación inicial declarada durante el asistente/);
   assert.match(settings, /fecha_inicio_real:isFreshInstallation\(\)\?today\(\)/);
