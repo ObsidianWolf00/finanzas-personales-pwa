@@ -1096,6 +1096,8 @@
     updateReconciliationPreview();
     dlg.showModal();
   }
+  // Reutiliza el mismo flujo de conciliación desde el asistente de primer uso.
+  window.openStageBReconciliation=function(accountId){openReconciliationDialog(accountId)};
   function updateReconciliationPreview() {
     const account=data.cuentas.find(a=>a.id===$('v2ReconcileAccount')?.value);
     if(!account)return;
