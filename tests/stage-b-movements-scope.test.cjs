@@ -161,14 +161,15 @@ test('el formulario de gasto ofrece categorías frecuentes, búsqueda y acceso a
 });
 
 
-test('el formulario de gasto permite vincular la ocurrencia pendiente más reciente de cada recurrente, incluso si está vencida',()=>{
+test('el formulario de gasto vincula la ocurrencia pendiente más antigua y solo la de hoy para frecuencias diarias o laborales',()=>{
  assert.match(source,/id="v2Recurring"/);
  assert.match(source,/const activeRecurring=\(data\.recurrentes\|\|\[\]\)\.filter/);
  assert.match(source,/const recurringStart=activeRecurring\.reduce/);
  assert.match(source,/calculateOccurrences\(data,recurringStart,todayValue\)/);
- assert.match(source,/const latestDueByRecurring=new Map\(\)/);
- assert.match(source,/occurrence\.vencida&&\(!previous\.vencida\|\|occurrence\.fecha>previous\.fecha\)/);
- assert.match(source,/Array\.from\(latestDueByRecurring\.values\(\)\)/);
+ assert.match(source,/const firstDueByRecurring=new Map\(\)/);
+ assert.match(source,/\['diaria','laboral'\]\.includes\(recurring\.frecuencia\)&&occurrence\.fecha!==todayValue/);
+ assert.match(source,/if\(!firstDueByRecurring\.has\(occurrence\.recurrente_id\)\)firstDueByRecurring\.set/);
+ assert.match(source,/Array\.from\(firstDueByRecurring\.values\(\)\)/);
  assert.match(source,/recurrent\.cuenta_habitual_id/);
  assert.match(source,/recurrent\.categoria_id/);
  assert.match(source,/recurrent\.naturaleza/);
