@@ -75,7 +75,7 @@ function renderSnapshots(){
 }
 
 async function exportData(){
- const filename='mis-finanzas-respaldo-'+new Date().toISOString().slice(0,10)+'.json';
+ const filename='mis-finanzas-respaldo-'+todayLocal()+'.json';
  try{
   const json=await window.FinanzasStorageV2.exportBackup();
   if(window.FinanzasBackup?.isNative?.()){
