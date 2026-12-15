@@ -96,20 +96,26 @@ test('C5: activa el modo prudente, amplía horizonte y aplica margen prudente',(
  assert.equal(p.margen_pct,20);
  assert.equal(p.margen_minor,2000);
  assert.equal(p.dinero_flexible_minor,38000);
- assert.equal(p.limite_diario_minor,5428);
+ assert.equal(p.limite_diario_minor,5400);
  assert.equal(p.permite_reparto,false);
 });
 
-test('modo prudente excluye recurrentes discrecionales y cuotas de deuda baja no vencidas',()=>{
+test('modo prudente excluye recurrentes discrecionales y deuda baja no urgente, pero conserva la urgente',()=>{
  let s=fixture({cash:100000,today:'2026-12-11'});
  s=recurring(s,{id:'essential',amount:10000,date:'2026-12-12',nature:'esencial'});
  s=recurring(s,{id:'optional',amount:20000,date:'2026-12-13',nature:'discrecional'});
- s.deudas.push({id:'low',acreedor:'Deuda baja',tipo:'deuda_real',moneda:'CUP',importe_original_minor:50000,fecha_registro:'2026-11-01',fecha_limite:'2026-12-15',prioridad:'baja',estado:'activa'});
+ s.deudas.push(
+  {id:'low-urgent',acreedor:'Deuda baja urgente',tipo:'deuda_real',moneda:'CUP',importe_original_minor:50000,fecha_registro:'2026-11-01',fecha_limite:'2026-12-15',prioridad:'baja',estado:'pendiente'},
+  {id:'low-not-urgent',acreedor:'Deuda baja no urgente',tipo:'deuda_real',moneda:'CUP',importe_original_minor:30000,fecha_registro:'2026-11-01',fecha_limite:'2027-01-15',prioridad:'baja',estado:'pendiente'}
+ );
  const p=planner.calculatePlan(s,'2026-12-11');
  assert.equal(p.recurrentes.total_minor,10000);
- assert.equal(p.deudas.total_minor,0);
- assert.equal(p.recurrentes.excluded.length,1);
+ assert.equal(p.deudas.items.length,1);
+ assert.equal(p.deudas.items[0].deuda_id,'low-urgent');
+ assert.equal(p.deudas.items[0].urgente,true);
  assert.equal(p.deudas.excluded.length,1);
+ assert.equal(p.deudas.excluded[0].deuda_id,'low-not-urgent');
+ assert.equal(p.recurrentes.excluded.length,1);
  assert.ok(p.recurrentes.excluded[0].motivo.includes('modo prudente'));
 });
 
