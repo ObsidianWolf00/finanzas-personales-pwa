@@ -97,6 +97,7 @@ test('C5: activa el modo prudente, amplía horizonte y aplica margen prudente',(
  assert.equal(p.margen_minor,2000);
  assert.equal(p.dinero_flexible_minor,38000);
  assert.equal(p.limite_diario_minor,5400);
+ assert.equal(p.presupuesto_7_dias_minor,37800);
  assert.equal(p.permite_reparto,false);
 });
 
