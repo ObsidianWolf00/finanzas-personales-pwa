@@ -333,19 +333,28 @@ jobs:
       - name: Verify Android backup policy in built APK
         run: |
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
-          apkanalyzer manifest print "$APK" > /tmp/finanzas-manifest.txt
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          AAPT="$BUILD_TOOLS/aapt"
+          test -x "$AAPT" || { echo "No se encontró aapt en $BUILD_TOOLS"; exit 1; }
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml > /tmp/finanzas-manifest.txt
           python3 - <<'PY'
           from pathlib import Path
           import re
 
           manifest = Path('/tmp/finanzas-manifest.txt').read_text()
-          if not re.search(r'android:allowBackup=["\']false["\']|allowBackup=false', manifest):
-              raise SystemExit('El manifiesto final del APK no confirma android:allowBackup=false')
-          if not re.search(r'android:fullBackupContent=["\']false["\']|fullBackupContent=false', manifest):
-              raise SystemExit('El APK no desactiva explícitamente fullBackupContent')
-          if 'dataExtractionRules' not in manifest:
-              raise SystemExit('El APK no contiene las reglas de exclusión de extracción de datos')
-          print('Verificado en el APK: sin copia automática ni transferencia de datos de la app.')
+          def attr(name):
+              return next((line.strip() for line in manifest.splitlines() if name in line), None)
+
+          allow_backup = attr('android:allowBackup')
+          full_backup = attr('android:fullBackupContent')
+          extraction = attr('android:dataExtractionRules')
+          if not allow_backup or not re.search(r'\\(type 0x12\\)0x0\\s*$', allow_backup):
+              raise SystemExit(f'El APK no confirma android:allowBackup=false: {allow_backup}')
+          if not full_backup or not re.search(r'\\(type 0x12\\)0x0\\s*$', full_backup):
+              raise SystemExit(f'El APK no confirma android:fullBackupContent=false: {full_backup}')
+          if not extraction or '@0x' not in extraction or '@0x0' in extraction:
+              raise SystemExit(f'El APK no referencia dataExtractionRules: {extraction}')
+          print('Verificado en el APK: allowBackup=false, fullBackupContent=false y reglas de extracción referenciadas.')
           PY
 
       - name: Verify critical Android web assets
