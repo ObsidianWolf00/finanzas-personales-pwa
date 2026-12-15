@@ -31,7 +31,7 @@ jobs:
           }
           with ZipFile(source) as src, ZipFile(output, 'w', ZIP_DEFLATED) as dst:
               for item in src.infolist():
-                  name = '/'.join(item.filename.split('/')[1:])
+                  name = item.filename
                   if name in excluded or name.endswith('/'):
                       continue
                   dst.writestr(item, src.read(item.filename))
