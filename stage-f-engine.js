@@ -16,7 +16,8 @@ function findGoal(state,id){
 function balanceOf(state,id){
  return root.FinanzasEngineV2.calculateBalances(state).asignaciones[id]||0;
 }
-function stamp(){return new Date().toISOString()}\nfunction localDateString(date=new Date()){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')}
+function stamp(){return new Date().toISOString()}
+function localDateString(date=new Date()){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')}
 function recordGoalEvent(goal,type,details={}){
  const event={id:uuid(),tipo:type,fecha:details.fecha||localDateString(),...details};
  return [...(goal.historial_estado||[]),event];
