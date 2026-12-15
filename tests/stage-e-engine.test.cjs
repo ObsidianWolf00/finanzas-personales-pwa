@@ -107,7 +107,7 @@ test('modo prudente excluye recurrentes discrecionales y deuda baja no urgente, 
  s=recurring(s,{id:'optional',amount:20000,date:'2026-12-13',nature:'discrecional'});
  s.deudas.push(
   {id:'low-urgent',acreedor:'Deuda baja urgente',tipo:'deuda_real',moneda:'CUP',importe_original_minor:50000,fecha_registro:'2026-11-01',fecha_limite:'2026-12-15',prioridad:'baja',estado:'pendiente'},
-  {id:'low-not-urgent',acreedor:'Deuda baja no urgente',tipo:'deuda_real',moneda:'CUP',importe_original_minor:30000,fecha_registro:'2026-11-01',fecha_limite:'2027-01-15',prioridad:'baja',estado:'pendiente'}
+  {id:'low-not-urgent',acreedor:'Deuda baja no urgente',tipo:'deuda_real',moneda:'CUP',importe_original_minor:30000,fecha_registro:'2026-11-01',cuota_minor:10000,cuota_frecuencia:'mensual',cuota_proxima_fecha:'2026-12-15',cuota_dia_mes:15,prioridad:'baja',estado:'pendiente'}
  );
  const p=planner.calculatePlan(s,'2026-12-11');
  assert.equal(p.recurrentes.total_minor,10000);
