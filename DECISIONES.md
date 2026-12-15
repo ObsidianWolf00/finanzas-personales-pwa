@@ -176,3 +176,12 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Se mantiene la separación estricta de monedas: una cuenta operativa EUR o USD sigue siendo una cuenta en su moneda; nunca se convierte ni se suma al presupuesto CUP.
 - El presupuesto cotidiano y el dinero operativo que alimenta el planificador principal continúan calculándose exclusivamente en CUP. La clasificación operativa de cuentas EUR/USD se utiliza para distinguir fondos de uso habitual de fondos reservados dentro de esa misma moneda, sin mezclarlos con CUP.
 - Al revisar cálculos, reservas en divisas, alertas, formularios y pantallas de cuentas, comprobar que respeten esta distinción y no vuelvan a imponer la restricción por moneda.
+
+## 2026-12-15 — Correcciones acordadas tras auditoría funcional
+
+- En modo prudente se excluyen las cuotas de prioridad baja únicamente cuando no están vencidas ni son urgentes. Una deuda urgente por vencimiento dentro del horizonte o ya vencida sigue siendo compromiso, independientemente de su prioridad.
+- Las fechas de calendario de toda la aplicación se derivan de la hora local del dispositivo. No se usa la fecha UTC de `toISOString()` para generar fechas de movimientos, conciliaciones, objetivos, reservas o nombres de copias. Los timestamps de auditoría (`creado_en`, `actualizado_en`, etc.) siguen siendo instantes ISO 8601.
+- El límite diario del planificador se redondea hacia abajo al CUP entero (múltiplos de 100 unidades menores); el presupuesto de siete días se deriva de ese límite ya redondeado.
+- Se mantiene temporalmente la firma Android actual para no interrumpir las instalaciones de prueba. La migración a una firma privada y el control de distribución por personas autorizadas quedan para después de completar y validar la aplicación.
+- Android no debe realizar copias automáticas en la nube ni transferencias automáticas de los datos de la aplicación. Las copias manuales exportadas por el usuario siguen disponibles.
+- Las deudas EUR/USD pueden recibir una partida de financiación en CUP para adquirir posteriormente la divisa y pagar la deuda. Esa financiación no convierte monedas ni reduce el saldo de la deuda; el pago solo se registra con un movimiento real en la moneda de la deuda.
