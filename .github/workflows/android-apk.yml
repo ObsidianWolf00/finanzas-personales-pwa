@@ -348,9 +348,9 @@ jobs:
           allow_backup = attr('android:allowBackup')
           full_backup = attr('android:fullBackupContent')
           extraction = attr('android:dataExtractionRules')
-          if not allow_backup or not re.search(r'\\(type 0x12\\)0x0\\s*$', allow_backup):
+          if not allow_backup or '(type 0x12)0x0' not in allow_backup:
               raise SystemExit(f'El APK no confirma android:allowBackup=false: {allow_backup}')
-          if not full_backup or not re.search(r'\\(type 0x12\\)0x0\\s*$', full_backup):
+          if not full_backup or '(type 0x12)0x0' not in full_backup:
               raise SystemExit(f'El APK no confirma android:fullBackupContent=false: {full_backup}')
           if not extraction or '@0x' not in extraction or '@0x0' in extraction:
               raise SystemExit(f'El APK no referencia dataExtractionRules: {extraction}')
