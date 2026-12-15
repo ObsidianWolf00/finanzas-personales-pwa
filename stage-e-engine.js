@@ -50,7 +50,7 @@ function debtCommitments(state,today,horizon,prudent){
    if(debt.cuota_proxima_fecha<today)amount=Math.min(derived.saldo_pendiente_minor,amount+debt.cuota_minor);
    reason='Cuotas dentro del horizonte';
   }
-  if(prudent&&debt.prioridad==='baja'&&!isOverdue){if(amount>0)excluded.push({deuda_id:debt.id,acreedor:debt.acreedor,importe_minor:amount,motivo:'No comprometido por modo prudente'});continue;}
+  if(prudent&&debt.prioridad==='baja'&&!isOverdue&&!derived.urgente){if(amount>0)excluded.push({deuda_id:debt.id,acreedor:debt.acreedor,importe_minor:amount,motivo:'No comprometido por modo prudente'});continue;}
   if(amount>0)items.push({deuda_id:debt.id,acreedor:debt.acreedor,importe_minor:Math.min(amount,derived.saldo_pendiente_minor),urgente:derived.urgente,vencida:isOverdue,prioridad:debt.prioridad,fecha_limite:debt.fecha_limite||null,razon:reason});
  }
  return {total_minor:sum(items,x=>x.importe_minor),items,excluded};
@@ -123,7 +123,7 @@ function calculatePlan(state,today,options={}){
  const days=root.FinanzasStageCEngine.daysBetweenInclusive(today,horizon);
  const todayExpenses=sum((state.movimientos||[]).filter(m=>active(m)&&m.tipo==='gasto'&&m.moneda==='CUP'&&m.fecha===today&&!m.recurrente_id),m=>m.importe_minor);
  const dailyBase=flexible+todayExpenses;
- const dailyLimit=dailyBase<=0?0:floorDiv(dailyBase,days);
+ const dailyLimit=dailyBase<=0?0:floorDiv(dailyBase,days*100)*100;
  const availableToday=Math.max(0,dailyLimit-todayExpenses);
  const budget7=dailyLimit*Math.min(7,days);
  const deficit=Math.max(0,-flexible);
