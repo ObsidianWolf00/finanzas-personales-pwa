@@ -1,5 +1,5 @@
 name: Build Android APK
-# Alpha.95: corrige el asistente inicial y las acciones de alertas; Android versionCode 103.
+# Alpha.96: corrige planificador, fechas locales y desactiva copias automáticas Android; versionCode 104.
 
 on:
   workflow_dispatch:
@@ -86,6 +86,45 @@ jobs:
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Disable automatic Android backups
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          android = '{http://schemas.android.com/apk/res/android}'
+          root.set(android + 'allowBackup', 'false')
+          root.set(android + 'fullBackupContent', 'false')
+          root.set(android + 'dataExtractionRules', '@xml/data_extraction_rules')
+          tree.write(manifest, encoding='utf-8', xml_declaration=True)
+
+          rules_dir = Path('android/app/src/main/res/xml')
+          rules_dir.mkdir(parents=True, exist_ok=True)
+          rules = '''<?xml version="1.0" encoding="utf-8"?>
+          <data-extraction-rules>
+              <cloud-backup>
+                  <exclude domain="root" path="." />
+                  <exclude domain="file" path="." />
+                  <exclude domain="database" path="." />
+                  <exclude domain="sharedpref" path="." />
+                  <exclude domain="external" path="." />
+              </cloud-backup>
+              <device-transfer>
+                  <exclude domain="root" path="." />
+                  <exclude domain="file" path="." />
+                  <exclude domain="database" path="." />
+                  <exclude domain="sharedpref" path="." />
+                  <exclude domain="external" path="." />
+              </device-transfer>
+          </data-extraction-rules>
+          '''
+          (rules_dir / 'data_extraction_rules.xml').write_text(rules)
+          print('Copias automáticas en nube y transferencia entre dispositivos desactivadas.')
+          PY
 
       - name: Add native Android backup file picker
         run: |
@@ -236,9 +275,9 @@ jobs:
           content = gradle_file.read_text()
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
           # Android exige un versionCode superior al de cualquier APK instalada.
-          # La APK alpha.94 utiliza versionCode 102; esta compilación pasa a 103.
-          previous_version_code = 102
-          version_code = 103
+          # La APK alpha.95 utiliza versionCode 103; esta compilación pasa a 104.
+          previous_version_code = 103
+          version_code = 104
           if version_code <= previous_version_code:
               raise SystemExit(
                   f"versionCode debe ser mayor que {previous_version_code}; "
