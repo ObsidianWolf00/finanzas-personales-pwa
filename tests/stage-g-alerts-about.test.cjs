@@ -31,7 +31,7 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
   assert.match(index, /Los datos financieros se guardan localmente en este dispositivo/);
   assert.match(index, /Un ingreso previsto no aumenta tus saldos/);
   assert.match(index, /no inventa ni aplica tasas de cambio automáticas/);
-  assert.ok(index.includes('v0.2.0-alpha.95'));
+  assert.ok(index.includes('v0.2.0-alpha.96'));
   assert.match(index, /Esquema de datos/);
   assert.match(index, /Fecha de compilación/);
   assert.match(index, /Registro de cambios/);
@@ -39,7 +39,7 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
 });
 
 test('alpha95 incrementa versionCode Android respecto a alpha94', () => {
-  assert.ok(workflow.includes('previous_version_code = 102'));
+  assert.ok(workflow.includes('previous_version_code = 104'));
   assert.ok(workflow.includes('version_code = 103'));
   assert.match(alerts, /case 'capacidad_mensual_negativa':[\s\S]*root\.showPlanTab\?\.\('recurrentes'\)/);
   assert.match(alerts, /case 'plan_reparto_disponible':[\s\S]*root\.showPlanTab\?\.\('reparto'\)/);
