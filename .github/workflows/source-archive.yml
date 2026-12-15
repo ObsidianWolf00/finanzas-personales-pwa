@@ -1,0 +1,58 @@
+name: Source archive for independent review
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit to package
+        required: true
+        default: fix/auditoria-fechas-planificador-backup
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 1
+
+      - name: Create sanitized source ZIP
+        run: |
+          mkdir -p dist
+          git archive --format=zip --output=/tmp/source-full.zip HEAD
+          python3 - <<'PY'
+          from zipfile import ZipFile, ZIP_DEFLATED
+          from pathlib import Path
+
+          source = Path('/tmp/source-full.zip')
+          output = Path('dist/Finanzas-personales-source-review.zip')
+          excluded = {
+              '.github/keys/android-debug.keystore',
+              'Finanzas_PWA_Codigo_Publico_v0.1_sanitizado.zip',
+          }
+          with ZipFile(source) as src, ZipFile(output, 'w', ZIP_DEFLATED) as dst:
+              for item in src.infolist():
+                  name = item.filename
+                  if name in excluded or name.endswith('/'):
+                      continue
+                  dst.writestr(item, src.read(item.filename))
+          with ZipFile(output) as archive:
+              names = archive.namelist()
+              assert not any(name.endswith('android-debug.keystore') for name in names)
+              assert not any(name.endswith('Finanzas_PWA_Codigo_Publico_v0.1_sanitizado.zip') for name in names)
+              print(f'ZIP creado: {len(names)} archivos, {output.stat().st_size} bytes')
+          PY
+
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: finanzas-personales-source-review
+          path: dist/Finanzas-personales-source-review.zip
+          if-no-files-found: error
+          retention-days: 14
