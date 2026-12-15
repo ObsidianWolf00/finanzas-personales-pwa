@@ -18,7 +18,7 @@
     }
   }
 
-  function activeMovement(m) {
+  function localDateString(date = new Date()) {\n    const year = date.getFullYear();\n    const month = String(date.getMonth() + 1).padStart(2, '0');\n    const day = String(date.getDate()).padStart(2, '0');\n    return `${year}-${month}-${day}`;\n  }\n\n  function activeMovement(m) {
     return m.estado !== 'anulado';
   }
 
@@ -449,7 +449,7 @@
         fresh.diferencia_minor !== preview.diferencia_minor) {
       throw new Error('El saldo de la cuenta cambió. Actualiza la conciliación antes de confirmarla.');
     }
-    const fecha = details.fecha || new Date().toISOString().slice(0, 10);
+    const fecha = details.fecha || localDateString();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new Error('La fecha de conciliación no es válida.');
     const [year, month, day] = fecha.split('-').map(Number);
     const check = new Date(year, month - 1, day);
