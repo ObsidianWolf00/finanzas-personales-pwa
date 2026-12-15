@@ -4,7 +4,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/v0.2.0-etapa-a-datos-migracion', 'feature/v0.2.0-navegacion-diaria', 'feature/v0.2.0-etapa-c-cobro-periodo-calendario', 'feature/v0.2.0-etapa-d-recurrentes-deudas', 'feature/v0.2.0-etapa-e-planificador-inicio', 'feature/v0.2.0-etapa-f-reservas-reparto', 'feature/v0.2.0-etapa-g-alertas-configuracion']
+    branches: [main, 'feature/v0.2.0-etapa-a-datos-migracion', 'feature/v0.2.0-navegacion-diaria', 'feature/v0.2.0-etapa-c-cobro-periodo-calendario', 'feature/v0.2.0-etapa-d-recurrentes-deudas', 'feature/v0.2.0-etapa-e-planificador-inicio', 'feature/v0.2.0-etapa-f-reservas-reparto', 'feature/v0.2.0-etapa-g-alertas-configuracion', 'fix/auditoria-fechas-planificador-backup']
     paths:
       - 'app.js'
       - 'data-layer.js'
@@ -328,6 +328,24 @@ jobs:
       - name: Build APK
         working-directory: android
         run: ./gradlew assembleDebug
+
+      - name: Verify Android backup policy in built APK
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          apkanalyzer manifest print "$APK" > /tmp/finanzas-manifest.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path('/tmp/finanzas-manifest.txt').read_text()
+          if not re.search(r'android:allowBackup=["\']false["\']|allowBackup=false', manifest):
+              raise SystemExit('El manifiesto final del APK no confirma android:allowBackup=false')
+          if not re.search(r'android:fullBackupContent=["\']false["\']|fullBackupContent=false', manifest):
+              raise SystemExit('El APK no desactiva explícitamente fullBackupContent')
+          if 'dataExtractionRules' not in manifest:
+              raise SystemExit('El APK no contiene las reglas de exclusión de extracción de datos')
+          print('Verificado en el APK: sin copia automática ni transferencia de datos de la app.')
+          PY
 
       - name: Verify critical Android web assets
         run: |
