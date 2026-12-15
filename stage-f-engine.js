@@ -16,9 +16,9 @@ function findGoal(state,id){
 function balanceOf(state,id){
  return root.FinanzasEngineV2.calculateBalances(state).asignaciones[id]||0;
 }
-function stamp(){return new Date().toISOString()}
+function stamp(){return new Date().toISOString()}\nfunction localDateString(date=new Date()){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')}
 function recordGoalEvent(goal,type,details={}){
- const event={id:uuid(),tipo:type,fecha:details.fecha||new Date().toISOString().slice(0,10),...details};
+ const event={id:uuid(),tipo:type,fecha:details.fecha||localDateString(),...details};
  return [...(goal.historial_estado||[]),event];
 }
 function uuid(){
@@ -63,7 +63,7 @@ function updateGoal(state,id,changes){
  return {...state,asignaciones:state.asignaciones.map(x=>x.id===id?{...x,...next,historial_estado:recordGoalEvent(x,'editado'),actualizado_en:stamp()}:x)};
 }
 function appendAllocationMovement(state,type,goal,amount,description,date,id){
- return root.FinanzasEngineV2.appendMovement(state,{id:id||uuid(),tipo:type,fecha:date||new Date().toISOString().slice(0,10),importe_minor:amount,moneda:goal.moneda,descripcion:description,asignacion_id:goal.id,estado:'vigente'});
+ return root.FinanzasEngineV2.appendMovement(state,{id:id||uuid(),tipo:type,fecha:date||localDateString(),importe_minor:amount,moneda:goal.moneda,descripcion:description,asignacion_id:goal.id,estado:'vigente'});
 }
 function cancelGoal(state,id,destination,details={}){
  assertState(state);
@@ -84,7 +84,7 @@ function cancelGoal(state,id,destination,details={}){
   next=appendAllocationMovement(next,'retirada',goal,balance,'Cancelación de objetivo: '+goal.nombre,details.fecha,details.withdrawal_id);
   if(target)next=appendAllocationMovement(next,'aportacion',target,balance,'Reasignación desde objetivo: '+goal.nombre,details.fecha,details.contribution_id);
  }
- next={...next,asignaciones:next.asignaciones.map(x=>x.id===id?{...x,estado:'cancelada',cancelacion:{fecha:details.fecha||new Date().toISOString().slice(0,10),destino:destination,importe_minor:balance,destino_asignacion_id:target?.id||null},historial_estado:recordGoalEvent(x,'cancelado',{fecha:details.fecha||new Date().toISOString().slice(0,10),destino:destination,importe_minor:balance,destino_asignacion_id:target?.id||null}),actualizado_en:stamp()}:x)};
+ next={...next,asignaciones:next.asignaciones.map(x=>x.id===id?{...x,estado:'cancelada',cancelacion:{fecha:details.fecha||localDateString(),destino:destination,importe_minor:balance,destino_asignacion_id:target?.id||null},historial_estado:recordGoalEvent(x,'cancelado',{fecha:details.fecha||localDateString(),destino:destination,importe_minor:balance,destino_asignacion_id:target?.id||null}),actualizado_en:stamp()}:x)};
  return {state:next,importe_minor:balance,destino:destination,destino_asignacion_id:target?.id||null};
 }
 function useGoalForPurpose(state,id,details={}){
@@ -95,7 +95,7 @@ function useGoalForPurpose(state,id,details={}){
  if(goal.meta_minor>0&&balance<goal.meta_minor&&goal.estado!=='cumplida')throw new Error('El objetivo aún no ha alcanzado su meta.');
  let next=appendAllocationMovement(state,'retirada',goal,amount,'Uso del objetivo: '+goal.nombre,details.fecha,details.withdrawal_id);
  const remains=balance-amount;
- next={...next,asignaciones:next.asignaciones.map(x=>x.id===id?{...x,estado:goal.meta_minor>0&&balance>=goal.meta_minor?'cumplida':x.estado,ultimo_uso:{fecha:details.fecha||new Date().toISOString().slice(0,10),importe_minor:amount},historial_estado:recordGoalEvent(x,'uso',{fecha:details.fecha||new Date().toISOString().slice(0,10),importe_minor:amount}),actualizado_en:stamp()}:x)};
+ next={...next,asignaciones:next.asignaciones.map(x=>x.id===id?{...x,estado:goal.meta_minor>0&&balance>=goal.meta_minor?'cumplida':x.estado,ultimo_uso:{fecha:details.fecha||localDateString(),importe_minor:amount},historial_estado:recordGoalEvent(x,'uso',{fecha:details.fecha||localDateString(),importe_minor:amount}),actualizado_en:stamp()}:x)};
  return {state:next,importe_minor:amount,moneda:goal.moneda,nombre:goal.nombre,saldo_restante_minor:remains};
 }
 function archiveGoal(state,id){
