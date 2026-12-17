@@ -39,8 +39,8 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
 });
 
 test('alpha101 incrementa versionCode Android respecto a alpha100', () => {
-  assert.ok(workflow.includes('previous_version_code = 109'));
-  assert.ok(workflow.includes('version_code = 108'));
+  assert.ok(workflow.includes('previous_version_code = 108'));
+  assert.ok(workflow.includes('version_code = 109'));
   assert.match(alerts, /case 'capacidad_mensual_negativa':[\s\S]*root\.showPlanTab\?\.\('recurrentes'\)/);
   assert.match(alerts, /case 'plan_reparto_disponible':[\s\S]*root\.showPlanTab\?\.\('reparto'\)/);
   assert.match(alerts, /function actionLabel\(alert\)/);
