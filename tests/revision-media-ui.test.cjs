@@ -101,9 +101,12 @@ test('las superficies claras de Inicio y Movimientos tienen variantes para ambos
 });
 
 
-test('alpha.99 mantiene legibles las ocurrencias agrupadas y simplifica las tarjetas de cuentas',()=>{
+test('alpha.100 mantiene legibles todas las ocurrencias y elimina el marco redundante del listado de cuentas',()=>{
  assert.match(css,/\.e-commit-group-items \.e-commit-action:hover[\s\S]*?background:#2b3b52;color:#f0f5fc/);
+ assert.match(css,/:root\[data-theme="oscuro"\] \.e-commit-action:hover/);
+ assert.match(css,/:root:not\(\[data-theme="claro"\]\):not\(\[data-theme="oscuro"\]\) \.e-commit-action:hover/);
  assert.match(css,/\.account-currency-group \.list-card\{display:flex;flex-direction:column;gap:8px;overflow:visible;border:0;background:transparent\}/);
+ assert.match(css,/#v2AccountList\.list-card\{border:0;background:transparent;overflow:visible\}/);
  assert.match(css,/\.account-currency-group \.movement\{border:1px solid var\(--line\);border-radius:12px/);
 });
 
