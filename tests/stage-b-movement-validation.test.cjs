@@ -25,3 +25,8 @@ test('la edición informa si el movimiento ya no existe y el gasto exige categor
  assert.match(ui,/El movimiento que intentas editar ya no existe/);
  assert.match(ui,/Selecciona una categoría activa/);
 });
+test('el formulario abre el tipo elegido sin mostrar un selector genérico redundante',()=>{
+ assert.match(ui,/<input id="v2Type" type="hidden"/);
+ assert.doesNotMatch(ui,/<label>Tipo<select id="v2Type"/);
+ assert.match(ui,/gasto:'Nuevo gasto',ingreso:'Nuevo ingreso'/);
+});
