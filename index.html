@@ -41,13 +41,11 @@
     </section>
 
     <section id="view-movimientos" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">REGISTRO</div><h2>Movimientos</h2></div><button id="v2NewMovement" class="button button-primary">+ Añadir</button></div>
       <div id="v2MovementList" class="list-card"></div>
       <div class="hidden"><button id="newMovementBtn" type="button"></button><select id="typeFilter"><option value="all">Todos</option></select><select id="accountFilter"><option value="all">Todas</option></select><div id="movementList"></div></div>
     </section>
 
     <section id="view-cuentas" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">DINERO REAL</div><h2>Dinero</h2></div></div>
       <div class="e-tabs money-tabs" role="tablist" aria-label="Secciones de Dinero">
         <button type="button" class="e-tab active" data-money-tab="cuentas" role="tab" aria-selected="true">Cuentas</button>
         <button type="button" class="e-tab" data-money-tab="reservas" role="tab" aria-selected="false">Reservas</button>
@@ -79,18 +77,16 @@
     </section>
 
     <section id="view-plan" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">PRESUPUESTO ADAPTABLE</div><h2>Plan</h2></div></div>
       <div id="stageEPlan"></div>
       <div id="stageDRecurringApp" class="hidden"></div>
       <div class="hidden"><div id="allocationPlan"></div><strong id="monthExpenses">—</strong><strong id="monthIncome">—</strong></div>
     </section>
 
     <section id="view-mas" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">HERRAMIENTAS Y GESTIÓN</div><h2>Más secciones</h2></div></div>
       <div class="more-grid">
         <button class="more-link" data-goto="alertas"><span class="more-icon">⚑</span><strong>Alertas</strong><span id="moreAlertBadge" class="more-badge hidden">0</span><small>Avisos y acciones pendientes</small></button>
         <button class="more-link" data-goto="informes"><span class="more-icon">▥</span><strong>Informes</strong><small>Períodos y patrimonio</small></button>
-        <button class="more-link" data-goto="calendario"><span class="more-icon">▦</span><strong>Calendario laboral</strong><small>Días habituales, excepciones y jornadas del mes</small></button>
+        <button class="more-link" data-goto="calendario"><span class="more-icon">▦</span><strong>Período y calendario</strong><small>Cobro principal, días habituales y excepciones</small></button>
         <button class="more-link" data-goto="categorias"><span class="more-icon">▤</span><strong>Categorías</strong><small>Organiza y administra tus gastos</small></button>
         <button class="more-link" data-goto="ajustes"><span class="more-icon">▧</span><strong>Copias de seguridad</strong><small>Exportar, importar y proteger tus datos</small></button>
         <button class="more-link" data-goto="configuracion"><span class="more-icon">⚙</span><strong>Configuración</strong><small>Preferencias del planificador y la aplicación</small></button>
@@ -99,27 +95,22 @@
     </section>
 
     <section id="view-configuracion" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">PREFERENCIAS DE LA APLICACIÓN</div><h2>Configuración</h2></div><button class="button button-outline" data-goto="mas">Volver a Más</button></div>
       <div id="stageGSettings"></div>
     </section>
 
     <section id="view-asistente" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">CONFIGURACIÓN INICIAL</div><h2>Asistente de primer uso</h2></div></div>
       <div id="stageGOnboarding"></div>
     </section>
 
     <section id="view-categorias" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">ORGANIZACIÓN DE MOVIMIENTOS</div><h2>Categorías</h2></div><button class="button button-outline" data-goto="mas">Volver a Más</button></div>
       <div id="stageGCategories"></div>
     </section>
 
     <section id="view-alertas" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">SEGUIMIENTO FINANCIERO</div><h2>Centro de alertas</h2></div><button class="button button-outline" data-goto="mas">Volver a Más</button></div>
       <div id="stageGAlerts"></div>
     </section>
 
     <section id="view-acerca" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">INFORMACIÓN DE LA APLICACIÓN</div><h2>Acerca de</h2></div><button class="button button-outline" data-goto="mas">Volver a Más</button></div>
       <article class="panel">
         <h3>Finanzas personales</h3>
         <p>Una herramienta privada para registrar tus movimientos, organizar compromisos y planificar el uso del dinero que realmente tienes disponible.</p>
@@ -133,16 +124,6 @@
           <li><strong>0.2.0-alpha.93</strong> — Conserva borradores locales de movimientos, gastos recurrentes y deudas; los descarta al guardar o cancelar y evita restaurar ediciones obsoletas.</li>
           <li><strong>0.2.0-alpha.92</strong> — Conserva automáticamente los borradores del asistente de primer uso al cambiar de aplicación o reabrirla; los limpia al confirmar cada paso.</li>
           <li><strong>0.2.0-alpha.91</strong> — Hace accesible con teclado y lector de pantalla la apertura del detalle de cada movimiento, sin mezclarla con sus acciones.</li>
-          <li><strong>0.2.0-alpha.90</strong> — Corrige el índice de los bloques virtualizados y conserva sus encabezados de fecha y neto diario.</li>
-          <li><strong>0.2.0-alpha.88</strong> — Añade evaluación rápida de gastos por importe y frecuencia, además de la evaluación desde recurrentes previstos.</li>
-          <li><strong>0.2.0-alpha.87</strong> — Corrección de la virtualización de Movimientos al cambiar filtros o ámbitos.</li>
-          <li><strong>0.2.0-alpha.86</strong> — Simulación de retraso en hoja inferior con comparación del plan actual y el retrasado.</li>
-          <li><strong>0.2.0-alpha.85</strong> — Evaluación de gastos recurrentes con desglose de capacidad, comprobaciones, simulación y decisiones explícitas.</li>
-          <li><strong>0.2.0-alpha.84</strong> — Revisión de interfaz y flujos de Movimientos, Reservas, Deudas, Alertas, Copias y cobro principal.</li>
-          <li><strong>0.2.0-alpha.83</strong> — Mejoras de interfaz en Cuentas, Inicio, Plan, Recurrentes e Informes.</li>
-          <li><strong>0.2.0-alpha.82</strong> — Validación de importes seguros en objetivos.</li>
-          <li><strong>0.2.0-alpha.81</strong> — Pagos de deuda con selección de cuenta por moneda y confirmación al usar reservas.</li>
-          <li><strong>0.2.0-alpha.80</strong> — Ajustes del registro de pagos sugeridos de deuda.</li>
         </ul>
         <h3>Privacidad y almacenamiento</h3>
         <p>Los datos financieros se guardan localmente en este dispositivo. La aplicación no envía tus movimientos ni saldos a un servidor.</p>
@@ -154,18 +135,15 @@
     </section>
 
     <section id="view-calendario" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">ORGANIZACIÓN LABORAL</div><h2>Calendario laboral</h2></div><button class="button button-outline" data-goto="mas">Volver a Más</button></div>
       <div id="stageCApp"></div>
     </section>
 
     <section id="view-informes" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">ANÁLISIS FINANCIERO</div><h2>Informes</h2></div></div>
       <div id="stageFReports"></div>
       <button class="button button-outline" data-goto="mas">Volver a Más</button>
     </section>
 
     <section id="view-ajustes" class="view hidden">
-      <div class="section-head"><div><div class="eyebrow">CONTROL DE TUS DATOS</div><h2>Copias de seguridad</h2></div><button class="button button-outline" data-goto="mas">Volver a Más</button></div>
       <div class="panel"><h3>Estado de las copias</h3><div id="backupStatus"><p class="muted">Consultando estado…</p></div></div>
       <div class="panel"><h3>Copia de seguridad</h3><p class="muted">El archivo contiene información financiera sensible. Exporta la copia y guárdala fuera de este teléfono.</p><div class="button-row"><button id="exportBtn" class="button button-primary">Exportar copia</button><label class="button button-outline file-button">Importar copia<input id="importFile" type="file" accept="application/json"></label></div></div>
       <div class="panel"><h3>Historial de recuperación</h3><p class="muted">La aplicación conserva hasta tres copias internas creadas antes de importar, migrar o restablecer datos. Puedes recuperar una copia; antes se guardará el estado actual.</p><div id="snapshotList"><p class="empty">Cargando copias internas…</p></div></div>

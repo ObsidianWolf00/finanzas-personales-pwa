@@ -4,6 +4,7 @@ const $=id=>document.getElementById(id);
 const money=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' '+c;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const displayDate=value=>root.formatDisplayDate?.(value)||String(value||'');
 let periodMode='actual';
 function breakdown(map,currency){
  const rows=Object.entries(map||{}).filter(([,value])=>value>0).sort((a,b)=>b[1]-a[1]),total=rows.reduce((n,[,value])=>n+value,0);
@@ -39,7 +40,7 @@ function summaryCard(period,summary,current,title=''){
   return '<tr><td>'+esc(r.nombre)+'<small>'+esc(r.estado)+' · '+r.moneda+'</small></td><td>'+(expected===null?'Sin previsión':'~'+money(expected,r.moneda))+'</td><td>'+money(actual,r.moneda)+'</td><td class="'+(difference===null?'':difference>0?'negative':difference<0?'positive':'')+'">'+differenceText+'</td></tr>';
  }).join('');
  const recurringHtml=recurringRows?'<h4>Previsto frente a real · Recurrentes</h4><div class="report-table-scroll"><table class="report-recurring-table"><thead><tr><th>Recurrente</th><th>Previsto*</th><th>Real</th><th>Diferencia</th></tr></thead><tbody>'+recurringRows+'</tbody></table></div><p class="muted">* El previsto es la estimación mensual prorrateada por la duración de este período ('+periodDays+' días). Es una referencia orientativa, no una predicción exacta de cada vencimiento. El real suma los pagos vinculados registrados en el período.</p>':'';
- return '<article class="e-card"><div class="section-head"><div><h3>'+(title|| (current?'Período actual':'Período cerrado'))+'</h3><p class="muted">'+esc(period.inicio)+' → '+(period.cierre?esc(period.cierre):'hoy')+'</p></div><span class="e-mode">'+(current?'En curso':'Cerrado')+'</span></div>'+currencyRows+(categoryHtml||'')+(natureHtml||'')+(summary.plan_aceptado?'<p class="muted">Decisión de reparto: '+esc(summary.plan_aceptado.decision||'sin decisión')+'</p>':'')+'</article>';
+ return '<article class="e-card"><div class="section-head"><div><h3>'+(title|| (current?'Período actual':'Período cerrado'))+'</h3><p class="muted">'+esc(displayDate(period.inicio))+' → '+(period.cierre?esc(displayDate(period.cierre)):'hoy')+'</p></div><span class="e-mode">'+(current?'En curso':'Cerrado')+'</span></div>'+currencyRows+(categoryHtml||'')+(natureHtml||'')+(summary.plan_aceptado?'<p class="muted">Decisión de reparto: '+esc(summary.plan_aceptado.decision||'sin decisión')+'</p>':'')+'</article>';
 }
 function render(){
  const host=$('stageFReports');if(!host)return;

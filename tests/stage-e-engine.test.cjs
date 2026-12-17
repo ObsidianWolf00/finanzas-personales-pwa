@@ -295,3 +295,14 @@ test('las reservas descubiertas en EUR y USD generan alerta sin mezclar monedas'
  assert.match(alert.mensaje,/EUR/);
  assert.equal(p.dinero_operativo_minor,100000);
 });
+
+
+test('los hitos del fondo de emergencia se redondean hacia arriba al CUP entero',()=>{
+ const s=fixture({cash:0});
+ s.config.gasto_esencial_mensual_manual_minor=200067;
+ s.asignaciones.push({id:'allocation-emergency',nombre:'Fondo',tipo:'fondo_emergencia',moneda:'CUP',estado:'activa'});
+ const balances=finance.calculateBalances(s);
+ const fund=planner.emergencyFund(s,balances);
+ assert.deepEqual(fund.hitos_minor,[200100,600300,1200500]);
+ assert.equal(fund.necesidad_minor,200100);
+});

@@ -66,8 +66,9 @@ test('los pagos manuales muestran cuentas activas de la moneda de la deuda y su 
 
 test('la ficha de deuda incluye progreso visual del importe pagado',()=>{
  assert.match(ui,/progressPct=d\.importe_original_minor>0/);
- assert.match(ui,/class="progress debt-progress"/);
- assert.match(ui,/ % pagado/);
+ assert.match(ui,/class="debt-progress-ring"/);
+ assert.match(ui,/aria-label="Progreso de la deuda/);
+ assert.match(ui,/Math\.floor\(progressPct\)/);
 });
 
 test('las filas de deuda muestran fecha límite, cuota y tipo como chip',()=>{

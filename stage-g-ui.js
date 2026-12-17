@@ -14,6 +14,10 @@ function dismissInformational(alert){
  root.FinanzasStorageV2.saveState({...state,metadatos:{...(state.metadatos||{}),alertas_descartadas:[...previous,key]}});
  render();
 }
+function alertTitle(alert){
+ const titles={copia_desactualizada:'Copia de seguridad pendiente',deficit:'Déficit de dinero operativo',modo_prudente:'Cobro retrasado',deuda_vencida:'Deuda vencida',recurrente_vencido:'Pago recurrente pendiente',deuda_proxima:'Próximo vencimiento de deuda',obligacion_otra_moneda:'Saldo insuficiente en '+(alert.moneda||'otra moneda'),gasto_esencial_sin_definir:'Fondo de emergencia sin configurar',datos_insuficientes:'Datos insuficientes para evaluar',capacidad_mensual_negativa:'Capacidad mensual negativa',plan_reparto_disponible:'Propuesta de reparto disponible',fondo_bajo:'Fondo de emergencia por debajo del objetivo'};
+ return titles[alert.codigo]||'Revisión necesaria';
+}
 function actionLabel(alert){return ({deficit:'Ver qué recortar',reservas_descubiertas:'Retirar de una reserva',periodo_no_configurado:'Configurar cobro',deuda_vencida:'Pagar deuda',recurrente_vencido:'Confirmar pago',deuda_proxima:'Ver deuda',obligacion_otra_moneda:'Ver obligación',capacidad_mensual_negativa:'Revisar recurrentes',copia_desactualizada:'Hacer copia',fondo_bajo:'Ver fondo',plan_reparto_disponible:'Ver plan de reparto',datos_insuficientes:'Completar datos',gasto_esencial_sin_definir:'Definir gasto esencial',modo_prudente:'Registrar cobro'})[alert.codigo]||'Ver sección relacionada'};
 function destination(alert){
  const code=alert.codigo||'';
@@ -86,7 +90,7 @@ function render(){
    const heading=filter==='todas'&&previousLevel!==a.nivel?'<h3 class="alert-group-heading">'+escapeHtml(labels[a.nivel]||'Avisos')+'</h3>':'';
    previousLevel=a.nivel;
    const index=alerts.indexOf(a);
-   return heading+'<article class="note-card '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'" data-alert-card-index="'+index+'"><div class="section-head"><strong>'+escapeHtml(labels[a.nivel]||'Aviso')+'</strong></div><p>'+escapeHtml(a.mensaje)+'</p>'+(a.importe_minor!=null?'<p class="muted">Importe relacionado: '+(a.importe_minor/100).toFixed(2)+' CUP</p>':'')+'<div class="v2-actions"><button type="button" class="button button-outline" data-alert-index="'+index+'">'+escapeHtml(actionLabel(a))+'</button>'+(a.nivel==='informativa'?'<button type="button" class="text-button" data-alert-dismiss-index="'+index+'">Descartar</button>':'')+'</div></article>';
+   return heading+'<article class="note-card '+(a.nivel==='critica'?'critical':a.nivel==='advertencia'?'warning':'')+'" data-alert-card-index="'+index+'"><div class="section-head"><strong>'+escapeHtml(alertTitle(a))+'</strong><span class="alert-level-label">'+escapeHtml(labels[a.nivel]||'Aviso')+'</span></div><p>'+escapeHtml(a.mensaje)+'</p>'+(a.importe_minor!=null?'<p class="muted">Importe relacionado: '+(a.importe_minor/100).toFixed(2)+' CUP</p>':'')+'<div class="v2-actions"><button type="button" class="button button-outline" data-alert-index="'+index+'">'+escapeHtml(actionLabel(a))+'</button>'+(a.nivel==='informativa'?'<button type="button" class="text-button" data-alert-dismiss-index="'+index+'">Descartar</button>':'')+'</div></article>';
   }).join('');
   const emptyMessage=filter==='todas'?'Todo en orden. No hay alertas.':'No hay alertas en esta categoría.';
   host.innerHTML='<div class="stat-grid"><article class="stat"><span>Críticas</span><strong>'+counts.critica+'</strong></article><article class="stat"><span>Advertencias</span><strong>'+counts.advertencia+'</strong></article><article class="stat"><span>Informativas</span><strong>'+counts.informativa+'</strong></article></div><div class="e-tabs">'+tabs.map(([v,l])=>'<button type="button" class="e-tab '+(filter===v?'active':'')+'" data-alert-filter="'+v+'">'+l+'</button>').join('')+'</div>'+(cards||'<div class="panel"><div class="empty">'+emptyMessage+'</div></div>');

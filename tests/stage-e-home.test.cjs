@@ -17,7 +17,9 @@ test('Recurrentes tiene un único contenedor dentro de Plan y no conserva la vis
 
 test('el botón flotante Registrar aparece solo en las vistas que admiten movimientos', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-  assert.match(app, /\$\('quickAdd'\)\.classList\.toggle\('hidden',!\['inicio','movimientos'\]\.includes\(view\)\)/);
+  assert.match(app, /\$\('quickAdd'\)\.classList\.toggle\('hidden',view!=='movimientos'\)/);
+  assert.match(app, /fab-hidden/);
+  assert.match(app, /delta>8\)fab\.classList\.add\('fab-hidden'\)/);
   assert.match(app, /\$\('quickAdd'\)\.onclick=\(\)=>\{if\(window\.openRegisterSheet\)window\.openRegisterSheet\(\);else openMovement\(\);\}/);
   assert.match(index, /id="quickAdd" class="fab" aria-label="Añadir movimiento"/);
 });
@@ -75,7 +77,7 @@ test('la hoja Registrar centraliza acciones y mantiene las opciones avanzadas se
     assert.match(stageB, new RegExp("\\['"+type+"'"));
   }
   assert.match(stageB, /\$\('quickAdd'\)\.onclick=openRegisterSheet/);
-  assert.match(stageB, /\$\('v2NewMovement'\)\.onclick=openRegisterSheet/);
+  assert.match(stageB, /\$\('v2NewMovement'\)\?\.addEventListener\('click',openRegisterSheet\)/);
 });
 test('la campana refleja críticas y advertencias y abre el centro de alertas', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
@@ -156,7 +158,7 @@ test('Más respeta el orden de secciones definido en diseño v1.1',()=>{
 
 test('Inicio ofrece el acceso Registrar cobro durante el modo normal y prudente',()=>{
  assert.ok((home.match(/data-e-goto-pay/g)||[]).length>=2);
- assert.equal((home.match(/'Registrar cobro'/g)||[]).length,2);
+ assert.equal((home.match(/'Registrar cobro'/g)||[]).length,1);
  assert.doesNotMatch(home,/'Calendario'|'Ver cobro y calendario'/);
 });
 
@@ -227,4 +229,58 @@ test('el presupuesto permite abrir el detalle de cada compromiso y explicar cada
  assert.match(home,/segmentDetails=\{committed:/);
  assert.match(home,/Sin obligaciones previstas en EUR o USD dentro de este horizonte/);
  assert.match(styles,/\.e-commit-action:focus-visible/);
+});
+
+
+test('Inicio coloca Puedes gastar hoy antes del resumen Tu dinero en CUP y evita CUP duplicado',()=>{
+ const budget=home.indexOf('PUEDES GASTAR HOY');
+ const money=home.indexOf('moneySummary+',budget);
+ assert.ok(budget>=0&&money>budget);
+ assert.match(home,/Límite diario orientativo · '\+whole\(plan\.limite_diario_minor\)/);
+ assert.doesNotMatch(home,/whole\(plan\.limite_diario_minor\)\+' CUP'/);
+});
+
+test('La tarjeta Cobro tiene una sola acción y fechas legibles con separación vertical',()=>{
+ assert.equal((home.match(/'Registrar cobro'/g)||[]).length,1);
+ assert.match(home,/displayDate\(min\)/);
+ assert.match(home,/e-pay-window/);
+ assert.match(fs.readFileSync(path.join(root,'styles.css'),'utf8'),/\.e-pay-window\{display:flex;flex-direction:column;gap:7px/);
+});
+
+test('El asistente permite fecha límite y cuota opcionales para cada deuda',()=>{
+ const wizard=fs.readFileSync(path.join(root,'stage-g-settings-ui.js'),'utf8');
+ assert.match(wizard,/name=\"debt_due_date\"/);
+ assert.match(wizard,/name=\"debt_installment_amount\"/);
+ assert.match(wizard,/name=\"debt_installment_frequency\"/);
+ assert.match(wizard,/name=\"debt_installment_date\"/);
+ assert.match(wizard,/Sin fecha límite ni cuota programada/);
+ assert.match(wizard,/wizardDebtFromForm\(f\)/);
+});
+
+test('La aplicación ofrece formato de fecha legible y lo usa en Inicio, Plan, Recurrentes, Informes y Calendario',()=>{
+ const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
+ const stageC=fs.readFileSync(path.join(root,'stage-c-ui.js'),'utf8');
+ const stageD=fs.readFileSync(path.join(root,'stage-d-ui.js'),'utf8');
+ const stageF=fs.readFileSync(path.join(root,'stage-f-ui.js'),'utf8');
+ const stageG=fs.readFileSync(path.join(root,'stage-g-settings-ui.js'),'utf8');
+ assert.match(app,/window\.formatDisplayDate=formatDisplayDate/);
+ assert.match(home,/displayDate\(x\.fecha\)/);
+ assert.match(stageC,/displayDate\(period\.inicio\)/);
+ assert.match(stageD,/displayDate\(r\.proxima_fecha\)/);
+ assert.match(stageF,/displayDate\(period\.inicio\)/);
+ assert.match(stageG,/displayMonth\(current\.mes_cobro\)/);
+});
+
+
+test('Plan agrupa las ocurrencias de un mismo recurrente y permite desplegarlas',()=>{
+ assert.match(home,/const grouped=new Map\(\),displayGroups=\[\]/);
+ assert.match(home,/e-commit-group/);
+ assert.match(home,/group\.items\.length/);
+ assert.match(fs.readFileSync(path.join(root,'styles.css'),'utf8'),/\.e-commit-group>summary/);
+});
+
+test('La explicación diaria expresa el resultado por día y elimina las letras F y D',()=>{
+ assert.match(home,/por día \('/);
+ assert.match(home,/plan\.dinero_flexible_minor\+plan\.gastos_hoy_minor/);
+ assert.doesNotMatch(home,/F = D − compromisos/);
 });

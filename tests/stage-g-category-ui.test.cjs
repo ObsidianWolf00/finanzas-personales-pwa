@@ -7,7 +7,8 @@ const source=fs.readFileSync(path.join(__dirname,'..','stage-g-category-ui.js'),
 test('categorías muestran naturaleza sugerida basada en el historial real',()=>{
  assert.match(source,/natureCounts\[m\.categoria_id\]/);
  assert.match(source,/Más habitual:/);
- assert.match(source,/Sin historial de naturaleza/);
+ assert.doesNotMatch(source,/Sin historial de naturaleza/);
+ assert.match(source,/const nature=suggestedNature\(c\.id\)/);
  assert.match(source,/Naturaleza sugerida/);
  assert.match(source,/movimiento\(s\)/);
 });

@@ -5,6 +5,8 @@
  let data=null,calendarMonth=today().slice(0,7),calendarSelected=today();
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=n=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' CUP';
+ const displayDate=value=>window.formatDisplayDate?.(value)||String(value||'');
+ const displayMonth=value=>window.formatDisplayMonth?.(value)||String(value||'');
  const monthOf=d=>d.slice(0,7);
  function toast(message){if(window.showToast)window.showToast(message);else alert(message)}
  function persist(){window.FinanzasStorageV2.saveState(data);if(window.refreshLegacyView)window.refreshLegacyView();window.refreshStageB?.();window.refreshStageD?.();window.refreshStageE?.();window.refreshStageGAlerts?.();render()}
@@ -43,16 +45,16 @@
   const wi=period?e.calculatePayWindow(period,now,c):null;
   const accountOptions=(data.cuentas||[]).filter(a=>a.moneda==='CUP'&&a.estado==='activa').map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nombre)+'</option>').join('');
   const days=e.DAYS.map((day,i)=>'<label class="checkline"><input type="checkbox" name="workday" value="'+(i+1)+'" '+(c.dias_laborales.includes(i+1)?'checked':'')+'> '+day[0].toUpperCase()+day.slice(1)+'</label>').join('');
-  const exceptions=(c.excepciones_laborales||[]).map((x,i)=>'<div class="movement"><div class="movement-main"><strong>'+esc(x.fecha_inicio)+(x.fecha_fin!==x.fecha_inicio?' → '+esc(x.fecha_fin):'')+'</strong><small>'+(x.tipo==='trabajado'?'Día trabajado':'No trabajado')+(x.motivo?' · '+esc(x.motivo):'')+'</small></div><button class="button button-outline" data-remove-exception="'+i+'">Quitar</button></div>').join('');
+  const exceptions=(c.excepciones_laborales||[]).map((x,i)=>'<div class="movement"><div class="movement-main"><strong>'+esc(displayDate(x.fecha_inicio))+(x.fecha_fin!==x.fecha_inicio?' → '+esc(displayDate(x.fecha_fin)):'')+'</strong><small>'+(x.tipo==='trabajado'?'Día trabajado':'No trabajado')+(x.motivo?' · '+esc(x.motivo):'')+'</small></div><button class="button button-outline" data-remove-exception="'+i+'">Quitar</button></div>').join('');
   let periodBlock='';
   if(period){
    const livePlan=window.FinanzasStageEEngine?.calculatePlan(data,now);
    const surplus=livePlan?.configurado?Math.max(0,livePlan.dinero_flexible_minor):null;
-   periodBlock=(surplus===null?'':'<div class="goal-meta"><span>Sobrante disponible antes del cobro</span><b>'+money(surplus)+'</b></div><p class="muted">No es un ingreso nuevo: ya forma parte de tu dinero operativo.</p>')+'<div class="goal-meta"><span>Inicio del período</span><b>'+esc(period.inicio)+'</b></div>'+
-    '<div class="goal-meta"><span>Mes del cobro</span><b>'+esc(period.mes_cobro)+'</b></div>'+
+   periodBlock=(surplus===null?'':'<div class="goal-meta"><span>Sobrante disponible antes del cobro</span><b>'+money(surplus)+'</b></div><p class="muted">No es un ingreso nuevo: ya forma parte de tu dinero operativo.</p>')+'<div class="goal-meta"><span>Inicio del período</span><b>'+esc(displayDate(period.inicio))+'</b></div>'+
+    '<div class="goal-meta"><span>Mes del cobro</span><b>'+esc(displayMonth(period.mes_cobro))+'</b></div>'+
     '<div class="goal-meta"><span>Modo de cálculo</span><b>'+(wi.modo==='prudente'?'Prudente':'Normal')+'</b></div>'+
-    '<div class="goal-meta"><span>Fecha máxima de cobro</span><b>'+esc(wi.fecha_max)+'</b></div>'+
-    '<div class="goal-meta"><span>Horizonte actual</span><b>'+esc(wi.horizonte)+' · '+wi.dias_restantes+' día(s)</b></div>'+
+    '<div class="goal-meta"><span>Fecha máxima de cobro</span><b>'+esc(displayDate(wi.fecha_max))+'</b></div>'+
+    '<div class="goal-meta"><span>Horizonte actual</span><b>'+esc(displayDate(wi.horizonte))+' · '+wi.dias_restantes+' día(s)</b></div>'+
     (wi.modo==='prudente'?'<p class="error">La fecha máxima pasó sin registrar el cobro. Se aplica el margen prudente y la prórroga móvil; no se recomiendan aportaciones.</p>':'<p class="muted">El próximo cobro se espera entre los días '+c.dias_cobro.min+' y '+c.dias_cobro.max+' del mes siguiente. El dinero no se suma hasta registrarlo.</p>')+
     '<h3 style="margin-top:18px">Registrar nuevo cobro principal</h3>'+
     '<form id="stageCIncomeForm"><label>Importe neto recibido (CUP)<input name="amount" type="number" min="0.01" step="0.01" required></label>'+
@@ -64,7 +66,7 @@
     '<form id="stageCInitForm"><div class="form-grid"><label>Fecha del último cobro<input name="date" type="date" value="'+esc(suggestedDate)+'" required></label><label>Mes en que recibiste el último cobro<input name="month" type="month" value="'+esc(suggestedMonth)+'" required></label></div>'+
     '<button class="button button-primary" type="submit">Confirmar período inicial</button></form>';
   }
-  const periods=(data.periodos||[]).slice().sort((a,b)=>b.inicio.localeCompare(a.inicio)).map(p=>'<div class="movement"><div class="movement-main"><strong>'+esc(p.inicio)+' · '+esc(p.mes_cobro)+'</strong><small>'+(p.cierre?'Cerrado el '+esc(p.cierre):'Período actual abierto')+(p.resumen?' · Gastos '+money(p.resumen.gastos_consumo_minor):'')+'</small></div></div>').join('');
+  const periods=(data.periodos||[]).slice().sort((a,b)=>b.inicio.localeCompare(a.inicio)).map(p=>'<div class="movement"><div class="movement-main"><strong>'+esc(displayDate(p.inicio))+' · '+esc(displayMonth(p.mes_cobro))+'</strong><small>'+(p.cierre?'Cerrado el '+esc(displayDate(p.cierre)):'Período actual abierto')+(p.resumen?' · Gastos '+money(p.resumen.gastos_consumo_minor):'')+'</small></div></div>').join('');
   host.innerHTML='<div class="panel"><h3>Período financiero</h3>'+periodBlock+'</div>'+
    '<div class="panel"><h3>Días laborales habituales</h3><p class="muted">Marca los días en que normalmente trabajas. Las excepciones del calendario pueden modificar días concretos o rangos sin cambiar estos valores habituales.</p><form id="stageCWorkdaysForm"><div class="form-grid">'+days+'</div><button class="button button-primary" type="submit">Guardar días habituales</button></form></div>'+
    renderWorkCalendar(c)+

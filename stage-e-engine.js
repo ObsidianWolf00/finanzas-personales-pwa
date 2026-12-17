@@ -20,7 +20,8 @@ function emergencyFund(state,balances){
  const manual=state.config?.gasto_esencial_mensual_manual_minor;
  const essentials=(state.recurrentes||[]).filter(r=>r.estado==='activo'&&r.moneda==='CUP'&&r.naturaleza==='esencial');
  const monthly=Number.isSafeInteger(manual)&&manual>=0?manual:sum(essentials,r=>root.FinanzasStageDEngine.monthlyEstimate(r,state.config||{}));
- const milestones=monthly>0?[monthly,monthly*3,monthly*6]:[];
+ const ceilWholeCup=amount=>Math.ceil(amount/100)*100;
+ const milestones=monthly>0?[ceilWholeCup(monthly),ceilWholeCup(monthly*3),ceilWholeCup(monthly*6)]:[];
  const current=milestones.findIndex(target=>balance<target);
  return {asignacion_id:allocation?.id||null,saldo_minor:balance,gasto_esencial_mensual_minor:monthly,hitos_minor:milestones,hito_vigente_minor:current>=0?milestones[current]:null,hito_meses:current>=0?[1,3,6][current]:null,necesidad_minor:current>=0?Math.max(0,milestones[current]-balance):0,completo:monthly>0&&current<0,datos_insuficientes:monthly<=0};
 }
@@ -208,7 +209,7 @@ function buildDistributionPlan(state,plan){
  const split=weightedSplit(plan.dinero_flexible_minor,entries);
  const amount=key=>split.alloc[key]||0;
  const lines=[];
- if(amount('fondo')>0)lines.push({destino:'fondo_emergencia',asignacion_id:fund.asignacion_id,importe_minor:amount('fondo'),razon:'Avanza hacia el hito de '+fund.hito_meses+' mes(es) de gasto esencial.'});
+ if(amount('fondo')>0)lines.push({destino:'fondo_emergencia',asignacion_id:fund.asignacion_id,importe_minor:amount('fondo'),razon:'Avanza hacia el hito de '+fund.hito_meses+(fund.hito_meses===1?' mes':' meses')+' de gasto esencial.'});
  function distributeItems(group,total,list){
   let remaining=total;const ordered=[...list].sort(allocationOrder),priorities=['alta','media','baja'];
   for(const priority of priorities){if(remaining<=0)break;const tier=ordered.filter(x=>(x.prioridad||'media')===priority);

@@ -185,3 +185,14 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Se mantiene temporalmente la firma Android actual para no interrumpir las instalaciones de prueba. La migración a una firma privada y el control de distribución por personas autorizadas quedan para después de completar y validar la aplicación.
 - Android no debe realizar copias automáticas en la nube ni transferencias automáticas de los datos de la aplicación. Las copias manuales exportadas por el usuario siguen disponibles.
 - Las deudas EUR/USD pueden recibir una partida de financiación en CUP para adquirir posteriormente la divisa y pagar la deuda. Esa financiación no convierte monedas ni reduce el saldo de la deuda; el pago solo se registra con un movimiento real en la moneda de la deuda.
+
+
+## 2026-12-17 — Decisiones complementarias para la puesta en uso
+
+- Las cuentas de cualquier moneda (CUP, EUR, USD u otra admitida) pueden marcarse como operativas o reservas. La clasificación solo afecta a la disponibilidad dentro de su propia moneda; no mezcla saldos ni convierte divisas.
+- Los objetivos y las deudas denominados en EUR/USD pueden recibir asignaciones de financiación en CUP. Estas asignaciones representan dinero apartado para comprar la divisa, no un saldo en EUR/USD ni un pago de deuda. El saldo del objetivo/deuda solo cambia cuando se registra la operación real en la moneda correspondiente.
+- Antes de importar, restaurar una copia interna o restablecer los datos, la aplicación conserva un snapshot interno recuperable. El historial de recuperación permite seleccionar una copia y conserva el estado actual mediante otro snapshot antes de sustituirlo. Las copias internas no sustituyen las exportaciones manuales fuera del dispositivo.
+- Las conciliaciones conservan un historial asociado a la cuenta, con fecha y resultado de cada conciliación; la conciliación no se confunde con ingresos ni gastos ordinarios.
+- `fecha_inicio_real` se fija al completar el asistente de primer uso. No debe adelantarse por la fecha de instalación ni modificarse en posteriores aperturas del asistente.
+- El calendario laboral parte de lunes a viernes como días laborables. No se presume ningún feriado nacional o local: el usuario añade excepciones cuando confirma que no trabaja esos días. Esta base es conservadora porque puede reservar más compromisos, pero evita asumir días libres no confirmados.
+- En el asistente de primer uso, los importes se introducen con separador decimal español (coma). La fecha del último cobro no se propone automáticamente en una instalación nueva: debe elegirse explícitamente antes de crear el período inicial.

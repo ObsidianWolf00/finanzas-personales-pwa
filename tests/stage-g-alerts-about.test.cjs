@@ -35,7 +35,7 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
   assert.match(index, /Esquema de datos/);
   assert.match(index, /Fecha de compilación/);
   assert.match(index, /Registro de cambios/);
-  for(const version of ['alpha.85','alpha.84','alpha.83','alpha.82','alpha.81'])assert.ok(index.includes(version));
+  for(const version of ['alpha.96','alpha.94','alpha.93','alpha.92','alpha.91'])assert.ok(index.includes(version));
 });
 
 test('alpha96 incrementa versionCode Android respecto a alpha94', () => {

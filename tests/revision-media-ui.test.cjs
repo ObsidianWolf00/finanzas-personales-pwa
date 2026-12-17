@@ -1,0 +1,75 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const html=fs.readFileSync('index.html','utf8');
+const app=fs.readFileSync('app.js','utf8');
+const movement=fs.readFileSync('stage-b-ui.js','utf8');
+const recurring=fs.readFileSync('stage-d-ui.js','utf8');
+const categories=fs.readFileSync('stage-g-category-ui.js','utf8');
+const alerts=fs.readFileSync('stage-g-ui.js','utf8');
+const settings=fs.readFileSync('stage-g-settings-ui.js','utf8');
+const css=fs.readFileSync('styles.css','utf8');
+
+test('el detalle de movimientos construye metadatos condicionales sin guiones para campos ausentes',()=>{
+ assert.match(movement,/const rows=\[\['Tipo'/);
+ assert.match(movement,/if\(m\.cuenta_id\)rows\.push/);
+ assert.match(movement,/if\(m\.categoria_id\)rows\.push/);
+ assert.match(movement,/if\(m\.persona\)rows\.push/);
+ assert.match(movement,/if\(m\.deuda_id\)rows\.push/);
+ assert.doesNotMatch(movement,/\['Cuenta',m\.cuenta_id\?accountName/);
+ assert.match(css,/#v2MovementDetail\{background:#1b2738/);
+});
+
+test('las pantallas no repiten sus títulos porque el topbar es el encabezado único',()=>{
+ assert.match(html,/id="appScreenTitle"/);
+ for(const view of ['movimientos','cuentas','plan','mas','configuracion','asistente','categorias','alertas','acerca','calendario','informes','ajustes']){
+  const start=html.indexOf('<section id="view-'+view+'"');
+  const end=html.indexOf('</section>',start);
+  const first=html.slice(start,end).split('\n').slice(1,3).join('\n');
+  assert.doesNotMatch(first,/<h2>/,view+' conserva un título duplicado');
+ }
+ assert.match(settings,/PASO '\+displayStep/);
+});
+
+test('Movimientos tiene un único acceso para añadir y no duplica el borde de totales',()=>{
+ assert.doesNotMatch(html,/id="v2NewMovement"/);
+ assert.match(html,/id="quickAdd" class="fab"/);
+ assert.doesNotMatch(movement,/data-empty-register/);
+ assert.match(css,/\.movement-period-totals\{border:0/);
+});
+
+test('las categorías sin historial no muestran una sugerencia vacía',()=>{
+ assert.match(categories,/return winner\?\('Más habitual: '\+natureLabels/);
+ assert.match(categories,/const nature=suggestedNature\(c\.id\)/);
+ assert.doesNotMatch(categories,/Sin historial de naturaleza/);
+});
+
+test('el botón destructivo utiliza un rojo oscuro moderado',()=>{
+ assert.match(css,/\.button-danger\{background:#71323a;color:#fff/);
+});
+
+test('Acerca de limita el registro de cambios a las cinco versiones más recientes',()=>{
+ const start=html.indexOf('<ul class="about-changelog">');
+ const end=html.indexOf('</ul>',start);
+ assert.equal((html.slice(start,end).match(/<li>/g)||[]).length,5);
+ for(const v of ['alpha.96','alpha.94','alpha.93','alpha.92','alpha.91'])assert.ok(html.slice(start,end).includes(v));
+});
+
+test('cada tarjeta de recurrente ofrece Registrar pago para la ocurrencia pendiente correcta',()=>{
+ assert.match(recurring,/function cardPaymentOccurrence\(r\)/);
+ assert.match(recurring,/calculateOccurrences\(data,date,horizon\)/);
+ assert.match(recurring,/data-card-pay/);
+ assert.match(recurring,/openPayment\(r\.id,b\.dataset\.date\)/);
+ assert.match(recurring,/function actionForm\(accounts,candidates\)/);
+});
+
+test('las alertas muestran títulos específicos en vez de usar solo el nivel',()=>{
+ assert.match(alerts,/function alertTitle\(alert\)/);
+ assert.match(alerts,/escapeHtml\(alertTitle\(a\)\)/);
+ assert.match(alerts,/alert-level-label/);
+ assert.match(css,/\.note-card \.v2-actions \.button\{min-height:40px;padding:10px 14px\}/);
+});
+
+test('al finalizar el asistente se refresca inmediatamente la tarjeta pendiente',()=>{
+ assert.match(settings,/save\(data\);updateAssistantReminder\(\);root\.goto/);
+});

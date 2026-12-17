@@ -298,7 +298,7 @@ test('el asistente permite clasificar todas las cuentas como reserva sin modific
 
 test('el asistente reanuda el paso guardado en lugar de reiniciar desde el primero', () => {
   const h = createAssistantHarness('', 4);
-  assert.match(h.host.innerHTML, /PASO 4 DE 8/);
+  assert.match(h.host.innerHTML, /PASO 3 DE 7/);
   assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 4);
   assert.equal(h.stored().metadatos.asistente_primer_uso.completado, false);
 });
@@ -666,7 +666,7 @@ test('al importar o recuperar datos, el asistente sincroniza el paso guardado y 
   imported.metadatos.asistente_primer_uso = { paso: 5, iniciado: true, completado: false };
   h.root.FinanzasStorageV2.saveState(imported);
   h.root.refreshStageGSettings();
-  assert.match(h.host.innerHTML, /PASO 5 DE 8/);
+  assert.match(h.host.innerHTML, /PASO 4 DE 7/);
 
   const completed = h.stored();
   completed.metadatos.asistente_primer_uso = { paso: 8, iniciado: true, completado: true };
@@ -687,7 +687,7 @@ test('el paso de cuentas registra saldos iniciales de cada moneda sin crear ingr
   const state=h.stored();
   assert.deepEqual(state.cuentas.map(a=>a.saldo_inicial_minor),[12500,2000]);
   assert.equal(state.movimientos.length,0);
-  assert.equal(state.metadatos.fecha_inicio_real,new Date().toISOString().slice(0,10));
+  assert.equal(state.metadatos.fecha_inicio_real,undefined);
   assert.equal(state.metadatos.asistente_primer_uso.paso,3);
 });
 

@@ -46,7 +46,7 @@ test('el asistente exige al menos una cuenta antes de continuar', () => {
 });
 
 test('el asistente incluye las ocho etapas y permite omitir los pasos opcionales', () => {
-  assert.ok(settings.includes("DE 8</div>"));
+  assert.match(settings,/PASO '\+displayStep\+' DE '\+totalSteps/);
   assert.match(settings, /if\(step<8\)/);
   assert.match(settings, /step===7/);
   assert.match(settings, /step===8/);
@@ -56,7 +56,7 @@ test('las plantillas del asistente coinciden con el Anexo A y comienzan sin marc
   for (const name of ['Almuerzo en el trabajo','Segundo ticket de almuerzo','Paquete de datos','Gimnasio','Maní']) {
     assert.ok(settings.includes(name), 'Falta la plantilla '+name);
   }
-  assert.ok(settings.includes("value=\"'+t.amount+'\" required"));
+  assert.ok(settings.includes("value=\"'+String(t.amount).replace('.',',')+'\" required"));
   assert.ok(settings.includes("name=\"template\" value=\"'+t.key+'\""));
   assert.ok(settings.includes("name=\"date_'+t.key+'\" type=\"date\""));
   assert.match(settings, /frequency:'cada_n_dias'.*nDays:15/);
@@ -78,7 +78,7 @@ test('el paso de reservas registra aportaciones iniciales y limita el dinero ope
   assert.match(settings, /amount>available/);
   assert.match(settings, /tipo:'aportacion'/);
   assert.match(settings, /Aportación inicial declarada durante el asistente/);
-  assert.match(settings, /fecha_inicio_real:today\(\)/);
+  assert.match(settings, /fecha_inicio_real:data\.metadatos\?\.fecha_inicio_real\|\|today\(\)/);
 });
 
 test('la bienvenida distingue instalación nueva, migración y restablecimiento', () => {
@@ -123,7 +123,9 @@ test('alpha96 sincroniza nombre, caché y versionCode Android', () => {
 });
 
 test('la barra de progreso alcanza el 100 % en el octavo paso', () => {
-  assert.match(settings, /Math\.round\(\(migratedWizard\?step-1:step<=1\?0:step-2\)\/\(migratedWizard\?7:6\)\*100\)/);
+  assert.match(settings,/const visibleSteps=migratedWizard\?\[1,2,3,4,5,6,7,8\]:\[1,3,4,5,6,7,8\]/);
+  assert.match(settings,/Math\.round\(displayStep\/\(totalSteps\+1\)\*100\)/);
+  assert.match(settings,/if\(step===9\)/);
 });
 
 test('el saldo inicial vacío no se interpreta silenciosamente como cero', () => {
@@ -231,7 +233,7 @@ test('la bienvenida contextual y la importación previa solo aparecen al entrar 
   assert.match(settings,/const welcome=step===1\?\(migrated\?/);
   assert.match(settings,/id="gWizardImportBackup"/);
   assert.match(settings,/\$\('gWizardImportBackup'\)\?\.addEventListener/);
-  assert.match(settings,/ASISTENTE DE PRIMER USO · PASO '\+step\+' DE 8/);
+  assert.match(settings,/PASO '\+displayStep\+' DE '\+totalSteps/);
 });
 
 test('en instalación nueva los saldos reales se introducen junto a las cuentas y no como un paso de conciliación',()=>{
@@ -239,7 +241,7 @@ test('en instalación nueva los saldos reales se introducen junto a las cuentas 
   assert.match(settings,/Saldo real de hoy \('/);
   assert.match(settings,/name="opening_'\+esc\(a\.id\)/);
   assert.match(settings,/if\(fresh\)nextStep=3/);
-  assert.match(settings,/fecha_inicio_real:today\(\)/);
+  assert.match(settings,/fecha_inicio_real:data\.metadatos\?\.fecha_inicio_real\|\|today\(\)/);
   assert.match(settings,/step=nextStep/);
 });
 test('el paso de conciliación queda reservado para instalaciones migradas',()=>{
