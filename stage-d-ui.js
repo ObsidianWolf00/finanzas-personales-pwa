@@ -3,6 +3,7 @@
 const $=id=>document.getElementById(id),E=()=>window.FinanzasStageDEngine;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const displayDate=value=>window.formatDisplayDate?.(value)||String(value||'');
 const money=(n,c)=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n/100)+' '+c;
 const uuid=()=>window.crypto?.randomUUID?.()||'v2-'+Date.now()+'-'+Math.random().toString(36).slice(2);
 const frequencyLabel=r=>{const weekdays=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];if(r.frecuencia==='diaria')return 'Cada día';if(r.frecuencia==='laboral')return 'Cada día laborable';if(r.frecuencia==='semanal')return 'Semanal, '+(weekdays[(Number(r.dia_semana)||1)-1]||'lunes');if(r.frecuencia==='mensual')return 'Mensual, día '+(r.dia_mes||'—');if(r.frecuencia==='anual'){const [y,m,d]=(r.proxima_fecha||today()).split('-').map(Number);return 'Anual, '+new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long'}).format(new Date(y,m-1,d));}if(r.frecuencia==='cada_n_dias')return 'Cada '+(r.n_dias||1)+' días';return r.frecuencia||'Frecuencia no definida'};
