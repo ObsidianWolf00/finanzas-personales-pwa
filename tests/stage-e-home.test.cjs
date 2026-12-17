@@ -286,6 +286,7 @@ test('La explicación diaria expresa el resultado por día y elimina las letras 
 });
 
 test('el botón flotante inicia oculto para que Inicio no lo muestre antes de navegar',()=>{
+ const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
  assert.match(index,/id="quickAdd" class="fab hidden"/);
  assert.match(app,/\$\('quickAdd'\)\.classList\.toggle\('hidden',view!=='movimientos'\)/);
 });
