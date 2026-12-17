@@ -572,3 +572,38 @@ button, select, textarea, input:not([type="checkbox"]):not([type="radio"]) {
 .wizard-debt-grid>label{display:grid;grid-template-rows:minmax(2.6em,auto) auto;align-content:start;gap:5px;min-width:0}
 .wizard-reserve-type{grid-column:1/-1}
 .wizard-reserve-type select{width:100%;max-width:100%;white-space:normal}
+
+
+/* Alpha.98 — superficies oscuras específicas para tarjetas que conservan fondos claros en el tema automático. */
+:root[data-theme="oscuro"] .e-pay-window,
+:root[data-theme="oscuro"] .movement-total-currency,
+:root[data-theme="oscuro"] .movement-effect,
+:root[data-theme="oscuro"] .e-simulation {
+  background:#263449;
+  border-color:#3a4b63;
+  color:#e6edf7;
+}
+:root[data-theme="oscuro"] .e-alert {background:#263449;color:#e6edf7}
+:root[data-theme="oscuro"] .e-alert.critical {background:#49272c;color:#ffd9dc}
+:root[data-theme="oscuro"] .e-alert.warning {background:#49391f;color:#ffe4b0}
+:root[data-theme="oscuro"] .e-pay-calendar {color:#e6edf7}
+:root[data-theme="oscuro"] .e-pay-calendar small {color:#c4d0e2}
+:root[data-theme="oscuro"] .movement-period-totals {color:#e6edf7}
+:root[data-theme="oscuro"] .movement-effect p {color:#d2dced}
+
+@media(prefers-color-scheme:dark) {
+  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-budget {background:#203b30;color:#d9f3e3}
+  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-budget.warning {background:#49391f;color:#ffe4b0}
+  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-budget.critical {background:#49272c;color:#ffd9dc}
+  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-pay-window,
+  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .movement-total-currency,
+  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .movement-effect,
+  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-simulation {background:#263449;border-color:#3a4b63;color:#e6edf7}
+  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-alert {background:#263449;color:#e6edf7}
+  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-alert.critical {background:#49272c;color:#ffd9dc}
+  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-alert.warning {background:#49391f;color:#ffe4b0}
+  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-pay-calendar {color:#e6edf7}
+  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-pay-calendar small,
+  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .movement-effect p {color:#d2dced}
+  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .movement-period-totals {color:#e6edf7}
+}
