@@ -29,6 +29,8 @@ test('las pantallas no repiten sus títulos porque el topbar es el encabezado ú
   assert.doesNotMatch(first,/<h2>/,view+' conserva un título duplicado');
  }
  assert.match(settings,/PASO '\+displayStep/);
+ assert.match(html,/view-configuracion[\s\S]*?data-goto="mas">Volver a Más/);
+ assert.match(html,/view-calendario[\s\S]*?data-goto="mas">Volver a Más/);
 });
 
 test('Movimientos tiene un único acceso para añadir y no duplica el borde de totales',()=>{
@@ -65,6 +67,8 @@ test('cada tarjeta de recurrente ofrece Registrar pago para la ocurrencia pendie
 
 test('las alertas muestran títulos específicos en vez de usar solo el nivel',()=>{
  assert.match(alerts,/function alertTitle\(alert\)/);
+ assert.match(alerts,/periodo_no_configurado:'Configura tu período financiero'/);
+ assert.match(alerts,/reservas_descubiertas:'Reservas sin cobertura suficiente'/);
  assert.match(alerts,/escapeHtml\(alertTitle\(a\)\)/);
  assert.match(alerts,/alert-level-label/);
  assert.match(css,/\.note-card \.v2-actions \.button\{min-height:40px;padding:10px 14px\}/);
@@ -72,4 +76,12 @@ test('las alertas muestran títulos específicos en vez de usar solo el nivel',(
 
 test('al finalizar el asistente se refresca inmediatamente la tarjeta pendiente',()=>{
  assert.match(settings,/save\(data\);updateAssistantReminder\(\);root\.goto/);
+});
+
+
+test('el formulario de deudas alinea campos y el selector de reserva ocupa todo el ancho',()=>{
+ assert.match(settings,/form-grid wizard-debt-grid/);
+ assert.match(settings,/class="wizard-reserve-type"/);
+ assert.match(css,/\.wizard-debt-grid>label\{display:grid;grid-template-rows:minmax\(2\.6em,auto\) auto/);
+ assert.match(css,/\.wizard-reserve-type\{grid-column:1\/-1\}/);
 });

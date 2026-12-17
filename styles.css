@@ -567,3 +567,8 @@ button, select, textarea, input:not([type="checkbox"]):not([type="radio"]) {
 .emergency-next-milestone span{font-size:10px;color:var(--muted)}
 .emergency-next-milestone strong{font-size:14px;color:var(--text,#25344d)}
 :root[data-theme="oscuro"] .emergency-next-milestone{background:#263449}:root[data-theme="oscuro"] .emergency-next-milestone strong{color:#e6edf7}
+
+.wizard-debt-grid{align-items:start}
+.wizard-debt-grid>label{display:grid;grid-template-rows:minmax(2.6em,auto) auto;align-content:start;gap:5px;min-width:0}
+.wizard-reserve-type{grid-column:1/-1}
+.wizard-reserve-type select{width:100%;max-width:100%;white-space:normal}
