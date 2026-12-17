@@ -17,7 +17,8 @@ test('Recurrentes tiene un único contenedor dentro de Plan y no conserva la vis
 
 test('el botón flotante Registrar permanece visible en Inicio al volver y en Movimientos', () => {
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-  assert.match(app, /quickAdd\.classList\.toggle\('hidden',!\['inicio','movimientos'\]\.includes\(view\)\)/);\n  assert.match(app, /if\(\['inicio','movimientos'\]\.includes\(view\)\)quickAdd\.classList\.remove\('fab-hidden'\)/);
+  assert.match(app, /quickAdd\.classList\.toggle\('hidden',!\['inicio','movimientos'\]\.includes\(view\)\)/);
+  assert.match(app, /if\(\['inicio','movimientos'\]\.includes\(view\)\)quickAdd\.classList\.remove\('fab-hidden'\)/);
   assert.match(app, /fab-hidden/);
   assert.match(app, /delta>8\)fab\.classList\.add\('fab-hidden'\)/);
   assert.match(app, /\$\('quickAdd'\)\.onclick=\(\)=>\{if\(window\.openRegisterSheet\)window\.openRegisterSheet\(\);else openMovement\(\);\}/);
