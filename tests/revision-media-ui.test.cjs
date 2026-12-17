@@ -35,7 +35,7 @@ test('las pantallas no repiten sus títulos porque el topbar es el encabezado ú
 
 test('Movimientos tiene un único acceso para añadir y no duplica el borde de totales',()=>{
  assert.doesNotMatch(html,/id="v2NewMovement"/);
- assert.match(html,/id="quickAdd" class="fab"/);
+ assert.match(html,/id="quickAdd" class="fab hidden"/);
  assert.doesNotMatch(movement,/data-empty-register/);
  assert.match(css,/\.movement-period-totals\{border:0/);
 });
