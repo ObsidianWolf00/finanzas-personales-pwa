@@ -531,7 +531,7 @@ button, select, textarea, input:not([type="checkbox"]):not([type="radio"]) {
 .e-pay-calendar{display:flex;flex-direction:column;gap:5px;margin-top:12px}
 .e-pay-calendar small{line-height:1.45}
 
-/* Ajustes de legibilidad y jerarquía para la revisión de interfaz alpha.96. */
+/* Ajustes de legibilidad y jerarquía para la revisión de interfaz alpha.97. */
 .settings-static-field{display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0;padding:10px 0;font-size:12px;font-weight:700;color:var(--text,#25344d)}
 .settings-static-field strong{font-size:14px;overflow-wrap:anywhere}
 .settings-static-field small{font-size:10px;font-weight:400;line-height:1.4;color:var(--muted)}
