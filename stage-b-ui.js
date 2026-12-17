@@ -447,12 +447,11 @@
     dialog = document.createElement('dialog');
     dialog.id = 'v2MovementDialog';
     dialog.className = 'dialog movement-entry-dialog';
-    dialog.innerHTML = '<form id="v2MovementForm"><div class="dialog-head movement-entry-header"><h2 id="v2DialogTitle">Nuevo movimiento</h2><button type="button" class="close" id="v2Close" aria-label="Cerrar formulario">×</button></div><div class="movement-entry-scroll"><input id="v2EditId" type="hidden"><label>Tipo<select id="v2Type">'+options(Object.keys(typeNames).filter(x=>x!=='reversion'&&x!=='ajuste_legacy'),x=>x,x=>typeNames[x])+'</select></label><div id="v2DynamicFields"></div><label>Fecha<input id="v2Date" type="date" required></label><label>Descripción<input id="v2Description" maxlength="160" required></label><p id="v2Error" class="error"></p></div><div class="dialog-actions movement-entry-actions"><button type="button" class="button button-outline" id="v2Cancel">Cancelar</button><button type="submit" class="button button-primary">Guardar movimiento</button></div></form>';
+    dialog.innerHTML = '<form id="v2MovementForm"><div class="dialog-head movement-entry-header"><h2 id="v2DialogTitle">Nuevo movimiento</h2><button type="button" class="close" id="v2Close" aria-label="Cerrar formulario">×</button></div><div class="movement-entry-scroll"><input id="v2EditId" type="hidden"><input id="v2Type" type="hidden" value="gasto"><div id="v2DynamicFields"></div><label>Fecha<input id="v2Date" type="date" required></label><label>Descripción<input id="v2Description" maxlength="160" required></label><p id="v2Error" class="error"></p></div><div class="dialog-actions movement-entry-actions"><button type="button" class="button button-outline" id="v2Cancel">Cancelar</button><button type="submit" class="button button-primary">Guardar movimiento</button></div></form>';
     document.body.appendChild(dialog);
     $('v2Close').onclick = $('v2Cancel').onclick = cancelMovementDialog;
     const movementForm=$('v2MovementForm');movementForm.addEventListener('input',saveMovementDraft);movementForm.addEventListener('change',saveMovementDraft);
     dialog.addEventListener('cancel',()=>{if(movementDraftActive)clearMovementDraft($('v2EditId')?.value||null);movementDraftActive=false});
-    $('v2Type').onchange = () => { if ($('v2Type').value === 'ajuste_conciliacion') { if(movementDraftActive)clearMovementDraft();movementDraftActive=false;dialog.close(); openReconciliationDialog(); } else renderFields(); };
     $('v2MovementForm').onsubmit = submitMovement;
   }
   function renderFields(existing) {
@@ -625,7 +624,7 @@
     const draft=!defaults?readMovementDraft(existing||null):null;
     movementDraftActive=!defaults;
     $('v2EditId').value = existing?.id || '';
-    $('v2DialogTitle').textContent = existing ? 'Editar movimiento' : 'Nuevo movimiento';
+    $('v2DialogTitle').textContent = existing ? 'Editar movimiento' : ({gasto:'Nuevo gasto',ingreso:'Nuevo ingreso',transferencia:'Nueva transferencia',cambio_divisa:'Nuevo cambio de divisa',pago_deuda:'Registrar pago de deuda',adelanto:'Registrar adelanto',recuperacion_adelanto:'Registrar recuperación',ajuste_conciliacion:'Ajuste de conciliación'}[$('v2Type').value] || 'Nuevo movimiento');
     $('v2Type').disabled = Boolean(existing);
     const validTypes=Object.keys(typeNames).filter(x=>x!=='reversion'&&x!=='ajuste_legacy'&&x!=='ajuste_conciliacion');
     $('v2Type').value = existing?.tipo || defaults?.tipo || (draft&&validTypes.includes(draft.type)?draft.type:'gasto');
