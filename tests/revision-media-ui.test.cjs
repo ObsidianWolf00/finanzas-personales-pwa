@@ -54,7 +54,7 @@ test('Acerca de limita el registro de cambios a las cinco versiones más recient
  const start=html.indexOf('<ul class="about-changelog">');
  const end=html.indexOf('</ul>',start);
  assert.equal((html.slice(start,end).match(/<li>/g)||[]).length,5);
- for(const v of ['alpha.99','alpha.98','alpha.97','alpha.96','alpha.94'])assert.ok(html.slice(start,end).includes(v));
+ for(const v of ['alpha.100','alpha.99','alpha.98','alpha.97','alpha.96'])assert.ok(html.slice(start,end).includes(v));
 });
 
 test('cada tarjeta de recurrente ofrece Registrar pago para la ocurrencia pendiente correcta',()=>{
