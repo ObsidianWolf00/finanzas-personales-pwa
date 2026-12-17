@@ -628,3 +628,15 @@ button, select, textarea, input:not([type="checkbox"]):not([type="radio"]) {
  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .report-period-control{background:#1b2738;border-color:#344154;color:#e6edf7}
  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .report-period-control select{background:#111a28;border-color:#46546a;color:#e6edf7}
 }
+
+
+/* Alpha.100 — corrige el resaltado de compromisos individuales y elimina el marco redundante del listado de cuentas. */
+:root[data-theme="oscuro"] .e-commit-action:hover,
+:root[data-theme="oscuro"] .e-commit-action:active:not(:disabled),
+:root[data-theme="oscuro"] .e-commit-action:focus-visible{background:#2b3b52;color:#f0f5fc;filter:none;transform:none}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-commit-action:hover,
+ :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-commit-action:active:not(:disabled),
+ :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-commit-action:focus-visible{background:#2b3b52;color:#f0f5fc;filter:none;transform:none}
+}
+#v2AccountList.list-card{border:0;background:transparent;overflow:visible}
