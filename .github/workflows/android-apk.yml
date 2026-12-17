@@ -1,6 +1,6 @@
 name: Build Android APK
-# Alpha.101: corrige resaltado de compromisos individuales y marco redundante en Cuentas.
-# Alpha.101: ajustes de interacción y jerarquía visual; versionCode 109.
+# Alpha.101: botón flotante solo en Movimientos y formularios específicos de gasto e ingreso.
+# versionCode 109; se conserva la firma de desarrollo para actualizar instalaciones existentes.
 
 on:
   workflow_dispatch:
