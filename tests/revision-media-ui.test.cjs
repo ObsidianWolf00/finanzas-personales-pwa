@@ -85,3 +85,17 @@ test('el formulario de deudas alinea campos y el selector de reserva ocupa todo 
  assert.match(css,/\.wizard-debt-grid>label\{display:grid;grid-template-rows:minmax\(2\.6em,auto\) auto/);
  assert.match(css,/\.wizard-reserve-type\{grid-column:1\/-1\}/);
 });
+
+
+test('Recurrentes define el formato de fecha usado durante el renderizado',()=>{
+ assert.match(recurring,/const displayDate=value=>window\.formatDisplayDate/);
+ assert.ok((recurring.match(/displayDate\(/g)||[]).length>=5);
+});
+
+test('las superficies claras de Inicio y Movimientos tienen variantes para ambos modos oscuros',()=>{
+ for(const selector of ['.e-pay-window','.e-alert','.movement-total-currency','.movement-effect','.e-simulation']) {
+  assert.ok(css.includes(':root[data-theme="oscuro"] '+selector),selector+' sin tema oscuro explícito');
+  assert.ok(css.includes(':root:not([data-theme="claro"]):not([data-theme="oscuro"]) '+selector),selector+' sin tema oscuro automático');
+ }
+ assert.match(css,/:root:not\(\[data-theme="claro"\]\):not\(\[data-theme="oscuro"\]\) \.e-budget \{background:#203b30;color:#d9f3e3\}/);
+});
