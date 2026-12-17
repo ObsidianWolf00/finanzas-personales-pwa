@@ -30,3 +30,9 @@ test('el formulario abre el tipo elegido sin mostrar un selector genérico redun
  assert.doesNotMatch(ui,/<label>Tipo<select id="v2Type"/);
  assert.match(ui,/gasto:'Nuevo gasto',ingreso:'Nuevo ingreso'/);
 });
+
+test('el formulario abre el tipo elegido sin mostrar un selector genérico redundante',()=>{
+ assert.match(ui,/<input id="v2Type" type="hidden"/);
+ assert.doesNotMatch(ui,/<label>Tipo<select id="v2Type"/);
+ assert.match(ui,/gasto:'Nuevo gasto',ingreso:'Nuevo ingreso'/);
+});
