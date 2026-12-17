@@ -607,3 +607,24 @@ button, select, textarea, input:not([type="checkbox"]):not([type="radio"]) {
   :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .movement-effect p {color:#d2dced}
   :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .movement-period-totals {color:#e6edf7}
 }
+
+
+/* Alpha.99 — correcciones finales de interacción y jerarquía en tema oscuro. */
+:root[data-theme="oscuro"] .e-commit-group-items .e-commit-action:hover,
+:root[data-theme="oscuro"] .e-commit-group-items .e-commit-action:active:not(:disabled),
+:root[data-theme="oscuro"] .e-commit-group-items .e-commit-action:focus-visible{background:#2b3b52;color:#f0f5fc;filter:none;transform:none}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-commit-group-items .e-commit-action:hover,
+ :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-commit-group-items .e-commit-action:active:not(:disabled),
+ :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-commit-group-items .e-commit-action:focus-visible{background:#2b3b52;color:#f0f5fc;filter:none;transform:none}
+}
+.account-currency-group .list-card{display:flex;flex-direction:column;gap:8px;overflow:visible;border:0;background:transparent}
+.account-currency-group .movement{border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);padding:13px 12px}
+:root[data-theme="oscuro"] .account-currency-group .movement{background:#202d40;border-color:#3b4a60}
+@media(prefers-color-scheme:dark){:root:not([data-theme="claro"]):not([data-theme="oscuro"]) .account-currency-group .movement{background:#202d40;border-color:#3b4a60}}
+:root[data-theme="oscuro"] .report-period-control{background:#1b2738;border-color:#344154;color:#e6edf7}
+:root[data-theme="oscuro"] .report-period-control select{background:#111a28;border-color:#46546a;color:#e6edf7}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .report-period-control{background:#1b2738;border-color:#344154;color:#e6edf7}
+ :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .report-period-control select{background:#111a28;border-color:#46546a;color:#e6edf7}
+}

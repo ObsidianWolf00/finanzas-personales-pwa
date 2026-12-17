@@ -1,10 +1,10 @@
 name: Build Android APK
-# Alpha.98: corrige superficies del tema oscuro y renderizado de Recurrentes; versionCode 106.
+# Alpha.99: corrige interacción de ocurrencias, jerarquía de Cuentas y contraste de Informes; versionCode 107.
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/v0.2.0-etapa-a-datos-migracion', 'feature/v0.2.0-navegacion-diaria', 'feature/v0.2.0-etapa-c-cobro-periodo-calendario', 'feature/v0.2.0-etapa-d-recurrentes-deudas', 'feature/v0.2.0-etapa-e-planificador-inicio', 'feature/v0.2.0-etapa-f-reservas-reparto', 'feature/v0.2.0-etapa-g-alertas-configuracion', 'fix/auditoria-fechas-planificador-backup', 'fix/revision-interfaz-alpha96', 'fix/alpha97-dark-theme-recurring']
+    branches: [main, 'feature/v0.2.0-etapa-a-datos-migracion', 'feature/v0.2.0-navegacion-diaria', 'feature/v0.2.0-etapa-c-cobro-periodo-calendario', 'feature/v0.2.0-etapa-d-recurrentes-deudas', 'feature/v0.2.0-etapa-e-planificador-inicio', 'feature/v0.2.0-etapa-f-reservas-reparto', 'feature/v0.2.0-etapa-g-alertas-configuracion', 'fix/auditoria-fechas-planificador-backup', 'fix/revision-interfaz-alpha96', 'fix/alpha97-dark-theme-recurring', 'fix/alpha98-final-dark-ui-polish']
     paths:
       - 'app.js'
       - 'data-layer.js'
@@ -277,7 +277,7 @@ jobs:
           content, name_count = re.subn(r"""versionName\s+["'][^"']+["']""", f'versionName "{version}"', content)
           # Android exige un versionCode superior al de cualquier APK instalada.
           # La APK alpha.96 utiliza versionCode 104; esta compilación pasa a 105.
-          previous_version_code = 105
+          previous_version_code = 107
           version_code = 106
           if version_code <= previous_version_code:
               raise SystemExit(

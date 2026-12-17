@@ -54,7 +54,7 @@ test('Acerca de limita el registro de cambios a las cinco versiones más recient
  const start=html.indexOf('<ul class="about-changelog">');
  const end=html.indexOf('</ul>',start);
  assert.equal((html.slice(start,end).match(/<li>/g)||[]).length,5);
- for(const v of ['alpha.98','alpha.97','alpha.96','alpha.94','alpha.93'])assert.ok(html.slice(start,end).includes(v));
+ for(const v of ['alpha.99','alpha.97','alpha.96','alpha.94','alpha.93'])assert.ok(html.slice(start,end).includes(v));
 });
 
 test('cada tarjeta de recurrente ofrece Registrar pago para la ocurrencia pendiente correcta',()=>{
@@ -98,4 +98,16 @@ test('las superficies claras de Inicio y Movimientos tienen variantes para ambos
   assert.ok(css.includes(':root:not([data-theme="claro"]):not([data-theme="oscuro"]) '+selector),selector+' sin tema oscuro automático');
  }
  assert.match(css,/:root:not\(\[data-theme="claro"\]\):not\(\[data-theme="oscuro"\]\) \.e-budget \{background:#203b30;color:#d9f3e3\}/);
+});
+
+
+test('alpha.99 mantiene legibles las ocurrencias agrupadas y simplifica las tarjetas de cuentas',()=>{
+ assert.match(css,/\.e-commit-group-items \.e-commit-action:hover[\s\S]*?background:#2b3b52;color:#f0f5fc/);
+ assert.match(css,/\.account-currency-group \.list-card\{display:flex;flex-direction:column;gap:8px;overflow:visible;border:0;background:transparent\}/);
+ assert.match(css,/\.account-currency-group \.movement\{border:1px solid var\(--line\);border-radius:12px/);
+});
+
+test('el selector Período de Informes usa superficies oscuras explícitas y automáticas',()=>{
+ assert.match(css,/:root\[data-theme="oscuro"\] \.report-period-control\{background:#1b2738/);
+ assert.match(css,/:root:not\(\[data-theme="claro"\]\):not\(\[data-theme="oscuro"\]\) \.report-period-control\{background:#1b2738/);
 });
