@@ -1,4 +1,5 @@
 name: Build Android APK
+# Alpha.99: corrección de expectativa de versionCode en prueba automatizada.
 # Alpha.99: corrige interacción de ocurrencias, jerarquía de Cuentas y contraste de Informes; versionCode 107.
 
 on:
