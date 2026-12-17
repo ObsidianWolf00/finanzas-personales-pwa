@@ -21,7 +21,7 @@ test('el botón flotante Registrar aparece solo en las vistas que admiten movimi
   assert.match(app, /fab-hidden/);
   assert.match(app, /delta>8\)fab\.classList\.add\('fab-hidden'\)/);
   assert.match(app, /\$\('quickAdd'\)\.onclick=\(\)=>\{if\(window\.openRegisterSheet\)window\.openRegisterSheet\(\);else openMovement\(\);\}/);
-  assert.match(index, /id="quickAdd" class="fab" aria-label="Añadir movimiento"/);
+  assert.match(index, /id="quickAdd" class="fab hidden" aria-label="Añadir movimiento"/);
 });
 
 test('Inicio presenta el resumen CUP y separa las divisas', () => {
@@ -283,4 +283,9 @@ test('La explicación diaria expresa el resultado por día y elimina las letras 
  assert.match(home,/por día \('/);
  assert.match(home,/plan\.dinero_flexible_minor\+plan\.gastos_hoy_minor/);
  assert.doesNotMatch(home,/F = D − compromisos/);
+});
+
+test('el botón flotante inicia oculto para que Inicio no lo muestre antes de navegar',()=>{
+ assert.match(index,/id="quickAdd" class="fab hidden"/);
+ assert.match(app,/\$\('quickAdd'\)\.classList\.toggle\('hidden',view!=='movimientos'\)/);
 });
