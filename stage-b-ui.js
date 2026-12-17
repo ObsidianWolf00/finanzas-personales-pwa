@@ -624,10 +624,10 @@
     const draft=!defaults?readMovementDraft(existing||null):null;
     movementDraftActive=!defaults;
     $('v2EditId').value = existing?.id || '';
-    $('v2DialogTitle').textContent = existing ? 'Editar movimiento' : ({gasto:'Nuevo gasto',ingreso:'Nuevo ingreso',transferencia:'Nueva transferencia',cambio_divisa:'Nuevo cambio de divisa',pago_deuda:'Registrar pago de deuda',adelanto:'Registrar adelanto',recuperacion_adelanto:'Registrar recuperación',ajuste_conciliacion:'Ajuste de conciliación'}[$('v2Type').value] || 'Nuevo movimiento');
     $('v2Type').disabled = Boolean(existing);
     const validTypes=Object.keys(typeNames).filter(x=>x!=='reversion'&&x!=='ajuste_legacy'&&x!=='ajuste_conciliacion');
     $('v2Type').value = existing?.tipo || defaults?.tipo || (draft&&validTypes.includes(draft.type)?draft.type:'gasto');
+    $('v2DialogTitle').textContent = existing ? 'Editar movimiento' : ({gasto:'Nuevo gasto',ingreso:'Nuevo ingreso',transferencia:'Nueva transferencia',cambio_divisa:'Nuevo cambio de divisa',pago_deuda:'Registrar pago de deuda',adelanto:'Registrar adelanto',recuperacion_adelanto:'Registrar recuperación',ajuste_conciliacion:'Ajuste de conciliación'}[$('v2Type').value] || 'Nuevo movimiento');
     $('v2Date').value = existing?.fecha || defaults?.fecha || new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0');
     $('v2Description').value = existing?.descripcion || defaults?.descripcion || '';
     $('v2Error').textContent = '';
