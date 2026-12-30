@@ -74,6 +74,9 @@ function submitAction(ev){
    const result=E().registerPayment(data,d.id,details);
    if(result.requires_installment_confirmation)throw new Error('Indica si este pago inferior a la cuota debe contar como cuota pagada.');
    data=result;
+   if(action.planId){
+    data={...data,planes:(data.planes||[]).map(p=>p.id===action.planId?{...p,pagos_deuda_minor:{...(p.pagos_deuda_minor||{}),[d.id]:(p.pagos_deuda_minor?.[d.id]||0)+amount}}:p)};
+   }
    if(d.cuota_minor){const updated=data.deudas.find(x=>x.id===d.id);notice=details.cuenta_como_cuota||amount>=d.cuota_minor?'Pago registrado. La próxima cuota ahora vence el '+displayDate(updated.cuota_proxima_fecha)+'.':'Pago registrado. La próxima cuota se mantiene para el '+displayDate(d.cuota_proxima_fecha)+'.'}else notice='Pago registrado correctamente.';
   }else{
    if(!f.elements.confirmar.checked)throw new Error('Confirma expresamente la cancelación.');
@@ -125,7 +128,7 @@ function render(){
  host.querySelectorAll('[data-debt-action-close]').forEach(b=>b.onclick=()=>{action=null;render()});
  host.querySelectorAll('#stageDDebtActionForm').forEach(f=>f.onsubmit=submitAction);
 }
-window.showStageDDebtFromPlan=(id)=>{data=window.FinanzasStorageV2.readCurrent();if(!data?.deudas?.some(item=>item.id===id))throw new Error('No se encontró la deuda o compromiso. Actualiza el presupuesto e inténtalo de nuevo.');filter='todas';expanded=id;window.goto?.('deudas');render();return true;};
+window.showStageDDebtFromPlan=(id,planId=null)=>{data=window.FinanzasStorageV2.readCurrent();if(!data?.deudas?.some(item=>item.id===id))throw new Error('No se encontró la deuda o compromiso. Actualiza el presupuesto e inténtalo de nuevo.');filter='todas';expanded=id;action=planId?{type:'pay',id,planId}:null;window.goto?.('deudas');render();return true;};
 window.initStageDDebt=()=>{data=window.FinanzasStorageV2.readCurrent();render()};
 window.refreshStageDDebt=()=>{data=window.FinanzasStorageV2.readCurrent();render()};
 })();
