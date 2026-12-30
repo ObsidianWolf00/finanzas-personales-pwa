@@ -263,3 +263,11 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - La auditoría detectó que aceptar el reparto descontaba del dinero flexible los importes sugeridos para pagar deudas, aunque no se hubiera confirmado ningún pago.
 - Ahora solo se descuenta lo que se registra como aportación real al aceptar. Las sugerencias de deuda y hogar siguen dentro del dinero flexible hasta que el usuario confirma el pago o gasto en su formulario común.
 - El historial conserva las líneas de deuda como recomendaciones pendientes, diferenciadas de los pagos confirmados.
+
+
+## 2026-12-30 — Recuperación del asistente tras cierre inesperado
+
+- Al iniciar la aplicación, cualquier asistente incompleto que no tenga marcada una salida voluntaria se reanuda automáticamente en el último paso persistido, incluido el resumen final pendiente.
+- «Salir y continuar después» marca explícitamente `salida_pendiente`; así evita la reapertura automática y deja disponible el aviso para continuar desde Inicio.
+- Al reanudar manualmente, se elimina la marca de salida voluntaria. Completar el asistente sigue siendo definitivo y no se ofrece repetirlo.
+- Se añaden pruebas para distinguir el cierre inesperado de la salida voluntaria.
