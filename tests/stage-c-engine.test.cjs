@@ -51,6 +51,24 @@ test('un nuevo cobro cierra el período anterior con resumen y abre el siguiente
  assert.equal(closed.cierre,'2026-12-08');assert.equal(closed.resumen.gastos_consumo_minor,2500);
  assert.equal(result.state.periodos.length,2);assert.equal(stage.currentPeriod(result.state).mes_cobro,'2026-12');
 });
+test('el cierre guarda días, gasto no modelado y capacidad real para la cascada de reparto',()=>{
+ let s=state();s.periodos=[{id:'p-capacity',inicio:'2026-11-08',mes_cobro:'2026-11',cierre:null}];
+ s.deudas.push({id:'debt-capacity',acreedor:'Cuota',moneda:'CUP',tipo:'deuda_real',importe_original_minor:30000,cuota_minor:8000,estado:'pendiente'});
+ s.movimientos=[
+  {id:'unmodeled',tipo:'gasto',estado:'vigente',fecha:'2026-11-10',moneda:'CUP',importe_minor:2500},
+  {id:'recurring',tipo:'gasto',estado:'vigente',fecha:'2026-11-11',moneda:'CUP',importe_minor:1000,recurrente_id:'rec-1'},
+  {id:'contribution',tipo:'aportacion',estado:'vigente',fecha:'2026-11-12',moneda:'CUP',importe_minor:1500,asignacion_id:'allocation-emergency'},
+  {id:'household',tipo:'gasto',estado:'vigente',fecha:'2026-11-13',moneda:'CUP',importe_minor:500,origen_reparto:'hogar'},
+  {id:'overpayment',tipo:'pago_deuda',estado:'vigente',fecha:'2026-11-14',moneda:'CUP',importe_minor:10000,deuda_id:'debt-capacity'}
+ ];
+ const cash=s.cuentas.find(a=>a.id==='account-cash');
+ const result=stage.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',hoy:'2026-12-08',importe_minor:400000,cuenta_id:cash.id},movement);
+ const summary=result.closed_period.resumen;
+ assert.equal(summary.dias,30);
+ assert.equal(summary.gasto_no_modelado_minor,3000);
+ assert.equal(summary.capacidad_real_minor,summary.sobrante_minor+4000);
+});
+
 test('no permite cobro duplicado en fecha, fecha no posterior o cuenta de otra moneda',()=>{
  const s=state(),cash=s.cuentas.find(a=>a.id==='account-cash');
  const once=stage.registerPrimaryIncome(s,{fecha:'2026-12-08',mes_cobro:'2026-12',importe_minor:10000,cuenta_id:cash.id},movement).state;
