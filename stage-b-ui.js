@@ -444,7 +444,7 @@
     dialog = document.createElement('dialog');
     dialog.id = 'v2MovementDialog';
     dialog.className = 'dialog movement-entry-dialog';
-    dialog.innerHTML = '<form id="v2MovementForm"><div class="dialog-head movement-entry-header"><h2 id="v2DialogTitle">Nuevo movimiento</h2><button type="button" class="close" id="v2Close" aria-label="Cerrar formulario">×</button></div><div class="movement-entry-scroll"><input id="v2EditId" type="hidden"><input id="v2Type" type="hidden" value="gasto"><div id="v2DynamicFields"></div><label>Fecha<input id="v2Date" type="date" required></label><label>Descripción<input id="v2Description" maxlength="160" required></label><p id="v2Error" class="error"></p></div><div class="dialog-actions movement-entry-actions"><button type="button" class="button button-outline" id="v2Cancel">Cancelar</button><button type="submit" class="button button-primary">Guardar movimiento</button></div></form>';
+    dialog.innerHTML = '<form id="v2MovementForm"><div class="dialog-head movement-entry-header"><h2 id="v2DialogTitle">Nuevo movimiento</h2><button type="button" class="close" id="v2Close" aria-label="Cerrar formulario">×</button></div><div class="movement-entry-scroll"><input id="v2EditId" type="hidden"><input id="v2Type" type="hidden" value="gasto"><input id="v2OriginReparto" type="hidden"><div id="v2DynamicFields"></div><label>Fecha<input id="v2Date" type="date" required></label><label>Descripción<input id="v2Description" maxlength="160" required></label><p id="v2Error" class="error"></p></div><div class="dialog-actions movement-entry-actions"><button type="button" class="button button-outline" id="v2Cancel">Cancelar</button><button type="submit" class="button button-primary">Guardar movimiento</button></div></form>';
     document.body.appendChild(dialog);
     $('v2Close').onclick = $('v2Cancel').onclick = cancelMovementDialog;
     const movementForm=$('v2MovementForm');movementForm.addEventListener('input',saveMovementDraft);movementForm.addEventListener('change',saveMovementDraft);
@@ -642,6 +642,7 @@
     $('v2DialogTitle').textContent = existing ? 'Editar movimiento' : ({gasto:'Nuevo gasto',ingreso:'Nuevo ingreso',transferencia:'Nueva transferencia',cambio_divisa:'Nuevo cambio de divisa',pago_deuda:'Registrar pago de deuda',adelanto:'Registrar adelanto',recuperacion_adelanto:'Registrar recuperación',ajuste_conciliacion:'Ajuste de conciliación'}[$('v2Type').value] || 'Nuevo movimiento');
     $('v2Date').value = existing?.fecha || defaults?.fecha || new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0');
     $('v2Description').value = existing?.descripcion || defaults?.descripcion || '';
+    if($('v2OriginReparto'))$('v2OriginReparto').value=existing?.origen_reparto||defaults?.origen_reparto||'';
     $('v2Error').textContent = '';
     renderFields(existing);
     if($('v2PayMonth')&&!$('v2PayMonth').value)$('v2PayMonth').value=window.FinanzasStageCEngine?.suggestPayMonth($('v2Date').value)||$('v2Date').value.slice(0,7);
@@ -732,9 +733,9 @@
           if(recurrent){
             if(recurrent.moneda!==account.moneda)throw new Error('La cuenta debe usar la moneda del recurrente.');
             data=window.FinanzasStageDEngine.applyPayment(data,recurrent.id,{id:m.id,fecha:m.fecha,hoy:(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(),ocurrencia_fecha:selectedOccurrence,importe_minor:amount,cuenta_id:account.id,descripcion:m.descripcion||recurrent.nombre});
-            data={...data,movimientos:data.movimientos.map(x=>x.id===m.id?{...x,categoria_id:category.id,naturaleza:$('v2Nature').value,precio_original_minor:original,descuento_minor:discount}:x)};
+            data={...data,movimientos:data.movimientos.map(x=>x.id===m.id?{...x,categoria_id:category.id,naturaleza:$('v2Nature').value,precio_original_minor:original,descuento_minor:discount,origen_reparto:$('v2OriginReparto')?.value||undefined}:x)};
           }else{
-            Object.assign(m,{moneda:$('v2Currency').value,importe_minor:amount,cuenta_id:account.id,categoria_id:category.id,naturaleza:$('v2Nature').value,precio_original_minor:original,descuento_minor:discount});
+            Object.assign(m,{moneda:$('v2Currency').value,importe_minor:amount,cuenta_id:account.id,categoria_id:category.id,naturaleza:$('v2Nature').value,precio_original_minor:original,descuento_minor:discount,origen_reparto:$('v2OriginReparto')?.value||undefined});
           }
         }
         if (type === 'ingreso') { const account=data.cuentas.find(a=>a.id===$('v2Account').value); if(!account||account.estado!=='activa'||account.moneda!==$('v2Currency').value) throw new Error('Selecciona una cuenta activa de la misma moneda.'); const subtype=$('v2Subtype').value; Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_id:account.id,subtipo:subtype,es_cobro_principal:false,mes_cobro:$('v2PayMonth').value || $('v2Date').value.slice(0,7)}); }
