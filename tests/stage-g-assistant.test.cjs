@@ -26,8 +26,15 @@ test('una migración nunca se trata como instalación nueva por carecer de movim
 });
 
 test('la configuración completada no vuelve a iniciar el asistente', () => {
-  assert.match(source, /if\(progress&&!progress\.completado&&!progress\.iniciado\)startAssistant\(\)/);
+  assert.match(source, /if\(progress&&!progress\.completado&&!progress\.salida_pendiente\)startAssistant\(\)/);
   assert.ok(index.includes('v' + pkg.version));
+});
+
+test('un cierre inesperado reanuda el asistente, pero la salida voluntaria deja solo el aviso pendiente',()=>{
+  assert.match(source,/salida_pendiente:!completed&&exitPending/);
+  assert.match(source,/setWizard\(step,false,true\)/);
+  assert.match(source,/salida_pendiente:false/);
+  assert.match(source,/if\(progress&&!progress\.completado&&!progress\.salida_pendiente\)startAssistant\(\)/);
 });
 
 test('el resumen pendiente se conserva al salir y se retoma sin repetir el paso 8',()=>{
