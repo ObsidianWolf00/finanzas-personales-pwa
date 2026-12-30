@@ -254,7 +254,9 @@ function renderWizard(){
 
  }else{
   const balance=root.FinanzasEngineV2.calculateBalances(data),active=data.asignaciones.filter(a=>!['cancelada','archivada'].includes(a.estado));
-  body='<p>Registra el dinero que ya está reservado. Las aportaciones iniciales no son ingresos ni gastos. Cada aportación se descuenta del dinero operativo disponible en su misma moneda. CUP, EUR y USD se mantienen separados.</p><h3>Reservas existentes</h3>'+(active.map(a=>'<div class="goal-meta"><span>'+esc(a.nombre)+' · '+esc(a.moneda)+'</span><b>'+money(balance.asignaciones[a.id]||0,a.moneda)+'</b></div>').join('')||'<p class="muted">Todavía no hay reservas ni objetivos.</p>')+'<h3>Crear reserva u objetivo</h3><label>Nombre<input name="reserve_name" maxlength="80"></label><div class="form-grid"><label class="wizard-reserve-type">Tipo<select name="reserve_type"><option value="fondo_emergencia">Fondo de emergencia</option><option value="ahorro_libre">Ahorro libre</option><option value="ahorro_largo_plazo">Ahorro a largo plazo</option><option value="objetivo">Objetivo</option></select></label><label>Moneda<select name="reserve_currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Saldo ya reservado<input name="reserve_amount" type="text" inputmode="decimal" placeholder="0,00"></label><label>Meta (solo objetivo)<input name="reserve_target" type="text" inputmode="decimal" placeholder="0,00"></label></div><button type="button" class="button button-outline" id="gWizardAddReserve">Guardar reserva y añadir otra</button><p class="muted">Las reservas EUR/USD que ya estén en cuentas permanecen en sus cuentas; no se convierten ni se duplican como aportaciones CUP.</p>';
+  const predefined=[['fondo_emergencia','Fondo de emergencia'],['ahorro_largo_plazo','Ahorro a largo plazo'],['ahorro_libre','Ahorro libre']];
+  const reserveFields=predefined.map(([type,label])=>{const a=active.find(x=>x.tipo===type&&x.moneda==='CUP');return a?'<article class="goal-card"><strong>'+label+'</strong><p class="muted">Saldo ya registrado: '+money(balance.asignaciones[a.id]||0,'CUP')+'</p><label>Ya tengo reservado (CUP)<input name="initial_reserve_'+esc(a.id)+'" type="text" inputmode="decimal" placeholder="0,00"></label></article>':''}).join('');
+  body='<p>Las tres reservas principales ya existen y no necesitas crearlas. Indica cuánto tienes reservado fuera de la app para registrar las aportaciones iniciales. No repitas importes que ya aparecen en el saldo registrado.</p><h3>Reservas predefinidas</h3>'+reserveFields+'<h3>Crear un objetivo</h3><label>Nombre del objetivo<input name="reserve_name" maxlength="80"></label><div class="form-grid"><label>Moneda<select name="reserve_currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Ya tengo reservado<input name="reserve_amount" type="text" inputmode="decimal" placeholder="0,00"></label><label>Meta del objetivo<input name="reserve_target" type="text" inputmode="decimal" placeholder="0,00"></label></div><p class="muted">Las aportaciones iniciales son movimientos neutrales: no son ingresos ni gastos y se descuentan del dinero operativo en la misma moneda. No se realizan conversiones entre monedas.</p>';
  }
  const migrated=Boolean(data.metadatos?.migrado_desde),reset=Boolean(data.metadatos?.restablecido_en),balances=root.FinanzasEngineV2.calculateBalances(data);
  const fmt=(n,c)=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' '+c;
@@ -391,16 +393,27 @@ function advanceWizard(host){
    const debtFields=['debt_name','debt_amount','debt_due_date','debt_installment_amount','debt_installment_date'];
    if(debtFields.some(name=>String(f.elements[name]?.value||'').trim()))data=wizardDebtFromForm(f)||data;
   }else if(step===8){
-   const name=String(f.elements.reserve_name.value||'').trim(),amountText=String(f.elements.reserve_amount.value||'').trim(),amount=amountText===''?0:wizardMinorAmount(amountText,'El saldo reservado',{allowZero:true}),type=f.elements.reserve_type.value,currency=f.elements.reserve_currency.value,targetText=String(f.elements.reserve_target.value||'').trim(),target=type==='objetivo'&&targetText!==''?wizardMinorAmount(targetText,'La meta del objetivo',{allowZero:true}):0;
+   const predefined=['fondo_emergencia','ahorro_largo_plazo','ahorro_libre'];
+   for(const type of predefined){
+    const allocation=data.asignaciones.find(a=>a.tipo===type&&a.moneda==='CUP'&&a.estado==='activa');
+    if(!allocation)continue;
+    const raw=String(f.elements['initial_reserve_'+allocation.id]?.value||'').trim();
+    if(!raw)continue;
+    const amount=wizardMinorAmount(raw,'El importe reservado para '+allocation.nombre,{allowZero:true});
+    const balances=root.FinanzasEngineV2.calculateBalances(data),available=balances.dinero_operativo_por_moneda?.CUP??balances.dinero_operativo_CUP;
+    if(amount>available)throw new Error('La aportación a '+allocation.nombre+' supera el dinero operativo CUP disponible.');
+    if(amount>0)data=root.FinanzasEngineV2.appendMovement(data,{id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:amount,moneda:'CUP',descripcion:'Saldo inicial declarado durante el asistente',estado:'vigente',asignacion_id:allocation.id});
+   }
+   const name=String(f.elements.reserve_name.value||'').trim(),amountText=String(f.elements.reserve_amount.value||'').trim(),targetText=String(f.elements.reserve_target.value||'').trim(),currency=f.elements.reserve_currency.value;
    if(name||amountText||targetText){
-    if(!name||!Number.isSafeInteger(amount)||amount<0)throw new Error('Completa el nombre y un saldo reservado válido.');
-    
-    if(type==='objetivo'&&(!Number.isSafeInteger(target)||target<0))throw new Error('Introduce una meta válida para el objetivo.');
-    const balances=root.FinanzasEngineV2.calculateBalances(data),available=currency==='CUP'?balances.dinero_operativo_CUP:(balances.dinero_operativo_por_moneda?.[currency]||0);
+    if(!name||!targetText)throw new Error('Completa el nombre y la meta del objetivo.');
+    const amount=amountText===''?0:wizardMinorAmount(amountText,'El saldo reservado del objetivo',{allowZero:true});
+    const target=wizardMinorAmount(targetText,'La meta del objetivo');
+    const balances=root.FinanzasEngineV2.calculateBalances(data),available=balances.dinero_operativo_por_moneda?.[currency]??(currency==='CUP'?balances.dinero_operativo_CUP:0);
     if(amount>available)throw new Error('La aportación supera el dinero operativo '+currency+' disponible ('+(available/100).toFixed(2)+').');
-    const now=new Date().toISOString(),id=uuid(),allocation={id,nombre:name,moneda:currency,tipo:type,estado:'activa',meta_minor:type==='objetivo'?target:0,fecha_objetivo:null,prioridad:'media',notas:'Saldo reservado declarado durante el asistente.',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:today()}]};
+    const now=new Date().toISOString(),id=uuid(),allocation={id,nombre,moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:target,fecha_objetivo:null,prioridad:'media',notas:'Objetivo creado durante el asistente.',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:today()}]};
     data={...data,asignaciones:[...data.asignaciones,allocation]};
-    if(amount>0)data=root.FinanzasEngineV2.appendMovement(data,{id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:amount,moneda:currency,descripcion:'Aportación inicial declarada durante el asistente',estado:'vigente',asignacion_id:id});
+    if(amount>0)data=root.FinanzasEngineV2.appendMovement(data,{id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:amount,moneda:currency,descripcion:'Aportación inicial al objetivo',estado:'vigente',asignacion_id:id});
    }
   }
   clearWizardDraft(step);
