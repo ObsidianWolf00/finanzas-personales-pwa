@@ -21,7 +21,7 @@ test('los importes del asistente usan teclado decimal y aceptan coma española',
 test('la fecha del último cobro queda vacía si no existe un dato anterior y sigue siendo obligatoria',()=>{
  assert.match(settings,/const suggested=latest\?\.fecha\|\|data\.metadatos\?\.periodo_inicial_pendiente\?\.fecha_candidata\|\|''/);
  assert.match(settings,/name="payDate" type="date" value="'\+esc\(suggested\)\+'" required/);
- assert.match(settings,/suggested\?root\.FinanzasStageCEngine\.suggestPayMonth\(suggested\):''/);
+ assert.match(settings,/suggested\?root\.FinanzasStageCEngine\.suggestPayMonth\(suggested,current\?\.mes_cobro\):''/);
 });
 
 test('fecha_inicio_real se fija al terminar el asistente, no al guardar el primer paso',()=>{
