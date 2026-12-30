@@ -86,10 +86,7 @@
         const movement=data?.movimientos?.find(m=>m.id===start.id);
         const reversed=movement&&data.movimientos.some(m=>m.tipo==='reversion'&&m.estado!=='anulado'&&m.reversa_de===movement.id);
         if(!movement||movement.estado==='anulado'||reversed)return;
-        if(confirm('¿Anular «'+movement.descripcion+'»? '+movementCancellationEffect(movement)+' Se conservará en el historial y dejará de afectar los saldos.')){
-          const reason=prompt('Motivo de anulación (opcional):','')||'';
-          try{data=window.FinanzasEngineV2.cancelMovement(data,movement.id,reason);persist();}catch(error){alert(error.message);}
-        }
+        openCancelMovementDialog(movement);
       },{passive:true});
     }
     const contentTop=content.getBoundingClientRect().top+window.scrollY;
@@ -1308,11 +1305,7 @@
         if (m) openMovement(m);
       } else if (cancel) {
         const m=data.movimientos.find(x=>x.id===cancel.dataset.v2Cancel);
-        if (m && confirm('¿Anular «'+m.descripcion+'»? '+movementCancellationEffect(m)+' Se conservará en el historial y dejará de afectar los saldos.')) {
-          const reason=prompt('Motivo de anulación (opcional):','')||'';
-          try { data=window.FinanzasEngineV2.cancelMovement(data,m.id,reason); persist(); }
-          catch(error) { alert(error.message); }
-        }
+        if(m)openCancelMovementDialog(m);
       } else if (reverse) {
         const m=data.movimientos.find(x=>x.id===reverse.dataset.v2Reverse);
         if (m && confirm('¿Registrar una reversión de «'+m.descripcion+'»? Se añadirá un contramovimiento, sin borrar el original.')) {
@@ -1359,6 +1352,34 @@
   function movementCancellationEffect(m){
     const recurrent=m.recurrente_id?data.recurrentes.find(r=>r.id===m.recurrente_id):null;
     return movementEffect(m)+(recurrent?' También se restaurará la próxima fecha del recurrente «'+recurrent.nombre+'».':'');
+  }
+  function openCancelMovementDialog(m){
+    let preview;
+    try{preview=window.FinanzasEngineV2.cancelMovement(data,m.id,'')}
+    catch(error){window.showToast?.(error.message);return}
+    const originalById=new Map(data.movimientos.map(x=>[x.id,x]));
+    const cancelled=preview.movimientos.filter(x=>x.estado==='anulado'&&originalById.get(x.id)?.estado!=='anulado');
+    const before=window.FinanzasEngineV2.calculateBalances(data).cuentas;
+    const after=window.FinanzasEngineV2.calculateBalances(preview).cuentas;
+    const accountEffects=data.cuentas.filter(a=>(before[a.id]||0)!==(after[a.id]||0)).map(a=>{
+      const delta=(after[a.id]||0)-(before[a.id]||0);
+      return '<li>'+esc(a.nombre)+' ('+a.moneda+'): <strong>'+(delta>0?'+':'−')+money(Math.abs(delta),a.moneda)+'</strong></li>';
+    }).join('');
+    let dlg=document.getElementById('v2CancelMovementDialog');
+    if(!dlg){dlg=document.createElement('dialog');dlg.id='v2CancelMovementDialog';dlg.className='dialog movement-cancel-dialog';document.body.appendChild(dlg);}
+    const title=m.tipo==='adelanto'?'Anular adelanto y recuperaciones':'Anular movimiento';
+    dlg.innerHTML='<div class="dialog-head"><h2>'+title+'</h2><button type="button" class="close" data-cancel-dialog-close aria-label="Cerrar">×</button></div>'+
+      '<p>Esta acción anulará los siguientes registros. Se conservarán en el historial.</p><ul class="movement-cancel-list">'+cancelled.map(x=>'<li><strong>'+esc(typeNames[x.tipo]||x.tipo)+'</strong> · '+esc(x.descripcion||x.persona||'Movimiento')+' · '+money(x.importe_minor,x.moneda)+' · '+esc(formatDate(x.fecha))+'</li>').join('')+'</ul>'+
+      (m.tipo==='adelanto'?'<p class="muted">Las recuperaciones que ya fueron revertidas no se modificarán y no bloquean la anulación.</p>':'')+
+      '<h3>Efecto sobre las cuentas</h3><ul class="movement-cancel-effects">'+(accountEffects||'<li>Sin cambios en las cuentas.</li>')+'</ul>'+
+      '<label>Motivo (opcional)<textarea id="v2CancelReason" rows="2" maxlength="300"></textarea></label><p id="v2CancelError" class="error" role="alert"></p>'+
+      '<div class="dialog-actions"><button type="button" class="button button-outline" data-cancel-dialog-close>Volver</button><button type="button" class="button button-danger" id="v2ConfirmCancel">Anular</button></div>';
+    dlg.querySelectorAll('[data-cancel-dialog-close]').forEach(button=>button.onclick=()=>dlg.close());
+    dlg.querySelector('#v2ConfirmCancel').onclick=()=>{
+      try{data=window.FinanzasEngineV2.cancelMovement(data,m.id,dlg.querySelector('#v2CancelReason').value);dlg.close();persist();}
+      catch(error){dlg.querySelector('#v2CancelError').textContent=error.message}
+    };
+    dlg.showModal();
   }
   function duplicateMovement(m){
     const today=new Date(),date=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
