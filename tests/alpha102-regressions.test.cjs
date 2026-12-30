@@ -142,10 +142,11 @@ test('el pago sugerido desde reparto abre el formulario común y solo se registr
  const debt=fs.readFileSync('stage-d-debt-ui.js','utf8');
  const start=planner.indexOf('function paySuggestedDebt'),end=planner.indexOf('\nroot.offerExtraordinaryIncomeDistribution',start);
  const pay=planner.slice(start,end);
- assert.match(pay,/showStageDDebtFromPlan\(id,planId\|\|null\)/);
+ assert.match(pay,/showStageDDebtFromPlan\(id,planId\|\|null,amount\)/);
  assert.doesNotMatch(pay,/registerPayment/);
- assert.match(debt,/window\.showStageDDebtFromPlan=\(id,planId=null\)/);
- assert.match(debt,/action=planId\?\{type:'pay',id,planId\}:null/);
+ assert.match(debt,/window\.showStageDDebtFromPlan=\(id,planId=null,suggestedAmount=null\)/);
+ assert.match(debt,/action=planId\?\{type:'pay',id,planId,suggestedAmount\}:null/);
+ assert.match(debt,/Number\.isSafeInteger\(action\.suggestedAmount\)/);
  assert.match(debt,/pagos_deuda_minor/);
  assert.match(debt,/action\.planId/);
 });
