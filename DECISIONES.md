@@ -220,3 +220,10 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - **Validación:** se añaden pruebas para C11–C20 y regresiones A1–A12, incluidas las recurrencias por período y la no duplicación de la base del hogar. La suite automatizada final de alpha.102, incluida la sincronización de versión, caché y versionCode 110, finalizó correctamente en GitHub Actions (run 52774783486, commit 00b574ce44a9cbbb9d0dbb1a347e954787d0e7d3).
 - Se retira del repositorio el ZIP público obsoleto Finanzas_PWA_Codigo_Publico_v0.1_sanitizado.zip.
 - No se genera APK en este cierre: queda pendiente la comprobación visual/manual de la interfaz en Android, en claro y oscuro, antes de preparar el instalador alpha.102. Se conserva el appId y la firma Android existente.
+
+
+## 2026-12-30 — Corrección adicional A9: deshacer gasto e ingreso
+
+- La auditoría posterior detectó que el flujo de guardado aún no ofrecía la acción «Deshacer» exigida por v2.2 §2.9. Se añade una notificación accionable durante seis segundos exclusivamente para gastos e ingresos nuevos (no ediciones ni otros tipos de movimiento).
+- «Deshacer» anula el movimiento con el motivo exacto «Deshecho al instante», reutilizando el motor de cancelación para conservar la trazabilidad y recalcular saldos. Si el movimiento ya no está vigente, la acción no lo altera.
+- Se añade prueba de regresión A9 y estilos accesibles para la acción.
