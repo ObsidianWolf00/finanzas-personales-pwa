@@ -648,8 +648,7 @@ test('el recorrido de ocho pasos integra los motores financieros reales', () => 
     templateAmount: 20,
     debtName: 'Préstamo familiar',
     debtAmount: '15.50',
-    reserveName: 'Fondo de emergencia',
-    reserveAmount: '25',
+    initialEmergency: '25',
     operationalBalance: 12500,
     payDate: '2026-12-01',
     payMonth: '2026-12'
@@ -679,12 +678,13 @@ test('el recorrido de ocho pasos integra los motores financieros reales', () => 
   assert.equal(state.recurrentes[0].frecuencia, 'laboral');
   assert.equal(state.deudas.length, 1);
   assert.equal(state.deudas[0].tipo, 'deuda_real');
-  assert.equal(state.asignaciones.length, 1);
+  assert.equal(state.asignaciones.length, 3);
   assert.equal(state.movimientos.length, 1);
   assert.equal(state.movimientos[0].tipo, 'aportacion');
+  assert.equal(state.movimientos[0].asignacion_id, 'allocation-emergency');
   assert.equal(state.movimientos[0].importe_minor, 2500);
-  assert.equal(balances.cuentas['cash-1'], 12500);
-  assert.equal(balances.asignaciones[state.asignaciones[0].id], 2500);
+  assert.equal(balances.cuentas['cash-1'], 10000);
+  assert.equal(balances.asignaciones['allocation-emergency'], 2500);
   assert.equal(balances.dinero_operativo_CUP, 10000);
   assert.equal(balances.patrimonio_neto.CUP, 10950); // 12500 CUP menos 15,50 CUP de deuda pendiente.
   assert.equal(state.movimientos.some(m => m.tipo === 'ingreso'), false);
