@@ -146,7 +146,8 @@ test('el pago sugerido desde reparto abre el formulario común y solo se registr
  assert.doesNotMatch(pay,/registerPayment/);
  assert.match(debt,/window\.showStageDDebtFromPlan=\(id,planId=null\)/);
  assert.match(debt,/action=planId\?\{type:'pay',id,planId\}:null/);
- assert.match(debt,/p\.pagos_deuda_minor\|\|\{\},\[d\.id\]/);
+ assert.match(debt,/pagos_deuda_minor/);
+ assert.match(debt,/action\.planId/);
 });
 
 test('el historial distingue los pagos de deuda sugeridos de los pagos realmente confirmados',()=>{
