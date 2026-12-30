@@ -324,12 +324,50 @@
     try { return JSON.parse(raw); }
     catch { throw new Error(label + ' está dañado. Los datos actuales se conservaron.'); }
   }
+  function mergeDuplicateEmergencyFunds(data) {
+    const active = (data.asignaciones || []).filter(a => a.tipo === 'fondo_emergencia' && a.estado !== 'cancelada' && a.estado !== 'archivada');
+    const groups = new Map();
+    for (const fund of active) {
+      if (!groups.has(fund.moneda)) groups.set(fund.moneda, []);
+      groups.get(fund.moneda).push(fund);
+    }
+    const replacements = new Map(), archived = new Set();
+    for (const funds of groups.values()) {
+      if (funds.length < 2) continue;
+      funds.sort((a,b) => String(a.creado_en || '').localeCompare(String(b.creado_en || '')));
+      const keeper = funds[0];
+      const mergedHistory = funds.flatMap(f => (f.historial_estado || []).map(event => ({...event})))
+        .sort((a,b) => String(a.fecha || '').localeCompare(String(b.fecha || '')));
+      for (const duplicate of funds.slice(1)) {
+        replacements.set(duplicate.id, keeper.id);
+        archived.add(duplicate.id);
+      }
+      replacements.set(keeper.id, keeper.id);
+      keeper.historial_estado = mergedHistory;
+      keeper.actualizado_en = nowIso();
+    }
+    if (!replacements.size) return {state:data,changed:false};
+    const asignaciones = (data.asignaciones || []).map(a => archived.has(a.id)
+      ? {...a,estado:'archivada',fusionada_en:replacements.get(a.id),actualizado_en:nowIso()}
+      : replacements.has(a.id) ? {...a,historial_estado:groups.get(a.moneda).sort((x,y)=>String(x.creado_en||'').localeCompare(String(y.creado_en||''))).flatMap(x=>(x.historial_estado||[]).map(event=>({...event}))).sort((x,y)=>String(x.fecha||'').localeCompare(String(y.fecha||''))),actualizado_en:nowIso()} : a);
+    const movimientos = (data.movimientos || []).map(m => {
+      if (!['aportacion','retirada'].includes(m.tipo) || !replacements.has(m.asignacion_id)) return m;
+      return {...m,asignacion_id:replacements.get(m.asignacion_id)};
+    });
+    return {state:{...data,asignaciones,movimientos},changed:true};
+  }
   function readCurrent() {
     const raw = root.localStorage.getItem(KEYS.current);
     if (!raw) return null;
     const value = parseJson(raw, 'El almacenamiento principal');
     if (!value || value.schema_version !== SCHEMA_VERSION || !Array.isArray(value.cuentas) || !Array.isArray(value.movimientos)) {
       throw new Error('La versión de datos almacenada no es compatible. No se modificó ningún dato.');
+    }
+    const merged = mergeDuplicateEmergencyFunds(value);
+    if (merged.changed) {
+      createSnapshot(value, 'Antes de unir fondos de emergencia duplicados');
+      writeAtomic(merged.state);
+      return merged.state;
     }
     return value;
   }
@@ -588,7 +626,7 @@
   }
 
   const api = {
-    SCHEMA_VERSION, APP_VERSION, KEYS, toMinor, fromMinor, baseState, migrateLegacy,
+    SCHEMA_VERSION, APP_VERSION, KEYS, toMinor, fromMinor, baseState, migrateLegacy, mergeDuplicateEmergencyFunds,
     legacyView, loadLegacyState, saveLegacyState, saveState, createSnapshot,
     exportBackup, validateBackup, importBackup, resetToInitial, listSnapshots, restoreSnapshot, readCurrent, summarizeV2
   };
