@@ -683,6 +683,21 @@
     if(currency&&account.moneda!==currency)throw new Error('La '+label+' debe estar en '+currency+'.');
     return account;
   }
+  function showExtraordinaryIncomeOffer(amount){
+    let offer=document.getElementById('v2ExtraordinaryIncomeOffer');
+    if(offer)offer.remove();
+    offer=document.createElement('dialog');offer.id='v2ExtraordinaryIncomeOffer';offer.className='dialog';
+    offer.innerHTML='<div class="dialog-head"><h2>Ingreso extraordinario guardado</h2><button type="button" class="close" data-extra-close aria-label="Cerrar">×</button></div><p>Has registrado '+money(amount,'CUP')+' como ingreso extraordinario. Puedes decidir ahora cómo distribuirlo sin ejecutar ninguna acción automáticamente.</p><div class="dialog-actions"><button type="button" class="button button-outline" data-extra-close>Ahora no</button><button type="button" class="button button-primary" id="v2ViewExtraDistribution">Ver cómo repartirlo</button></div>';
+    document.body.appendChild(offer);
+    offer.querySelectorAll('[data-extra-close]').forEach(button=>button.onclick=()=>offer.close());
+    offer.querySelector('#v2ViewExtraDistribution').onclick=()=>{
+      offer.close();
+      const opened=window.offerExtraordinaryIncomeDistribution?.(amount);
+      if(!opened)window.showToast?.('El reparto no está disponible ahora. Revisa primero tu período y el modo prudente.');
+    };
+    offer.addEventListener('close',()=>offer.remove(),{once:true});
+    offer.showModal();
+  }
   function submitMovement(event) {
     event.preventDefault();
     const type = $('v2Type').value;
@@ -811,11 +826,13 @@
           data=window.FinanzasEngineV2.appendMovement(data,m);
         }
       }
+      const extraordinaryAmount=type==='ingreso'&&m.subtipo==='extraordinario'&&m.moneda==='CUP'&&m.importe_minor>=1000?m.importe_minor:0;
       persist();
       if(movementDraftActive)clearMovementDraft(id||null);
       movementDraftActive=false;
       dialog.close();
       if (window.showToast) window.showToast('Movimiento guardado');
+      if(extraordinaryAmount>0)showExtraordinaryIncomeOffer(extraordinaryAmount);
     } catch (error) {
       $('v2Error').textContent = error.message || 'No se pudo guardar el movimiento.';
     }
