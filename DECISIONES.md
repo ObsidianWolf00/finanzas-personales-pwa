@@ -205,3 +205,17 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - **Prueba integral A7:** en modo prudente Inicio presenta el horizonte real del cálculo (hoy + 6), no la fecha máxima conservadora de cobro.
 - **Esp. v2.2 §2.6 / Prueba integral A8:** la lista de comprometido utiliza la fecha de la próxima cuota cuando la deuda tiene cuotas; si no, utiliza su fecha límite.
 - Se añadieron pruebas numéricas para C17 y C20.
+
+
+## 2026-12-30 — Cierre de correcciones alpha.102 sobre v2.2 y diseño v1.2
+
+- **Reparto v2.2:** los seis pesos antiguos dejan de intervenir en el cálculo. La propuesta utiliza la cascada automática: protección para gastar, fondo de emergencia, aporte al hogar y distribución entre deudas no urgentes, objetivos y ahorro a largo plazo; los importes de CUP se mantienen enteros y el remanente no asignado queda flexible.
+- **Aporte al hogar:** se incorpora la sugerencia basada en capacidad real, importe fijo y tope por período. Cuando el usuario fija la base segura como recurrente, se crea «Aporte al hogar» como gasto importante de categoría «Familia y relaciones», una vez por cada nuevo período de cobro. La propuesta posterior solo distribuye el excedente sobre esa base ya reservada.
+- **Reservas:** el fondo de emergencia es único por moneda; las reservas predefinidas se inicializan desde el asistente y el formulario de creación queda reservado para objetivos. Se conservan las contribuciones iniciales y su historial al migrar duplicados.
+- **Movimientos neutrales:** aportaciones, retiradas y ajustes de reservas no se tratan como ingresos/gastos ni como neto del día; su acción es anular, no revertir.
+- **Adelantos:** la anulación se realiza sobre la cadena completa: adelanto, recuperaciones y reversiones asociadas. La confirmación enumera los movimientos y presenta los saldos anteriores y posteriores de las cuentas afectadas.
+- **Recurrentes:** las plantillas son genéricas y editables, sin importes personalizados ni selección predeterminada. Se añade la frecuencia «Cada período de cobro» para la base recurrente del hogar. Registrar pago abre el formulario común de gasto, precargado con el recurrente y la ocurrencia seleccionada; la tarjeta elige la ocurrencia pendiente más antigua.
+- **Ingresos:** el formulario ordinario solo registra ingresos habituales o extraordinarios. El cobro principal se registra desde el formulario único de Período y calendario. Tras guardar un ingreso extraordinario en CUP de al menos 10 CUP se ofrece abrir el reparto usando el importe recibido como base y guardando el origen extraordinario.
+- **Formato y presentación:** los importes editables admiten coma decimal; las cifras visibles agrupan miles y usan coma decimal. Se corrigen fechas y saltos de línea en la confirmación de importación, y se refuerza el contraste de superficies y estados pulsados en tema oscuro.
+- **Validación:** se añaden pruebas para C11–C20 y regresiones A1–A12, incluidas las recurrencias por período y la no duplicación de la base del hogar. La suite automatizada de la rama fix/alpha102-v2.2-interface-v1.2 finalizó correctamente en GitHub Actions (run 52773587862, commit 5a660722f5b4780e0a00094e54945bf55f389711).
+- No se genera APK en este cierre: queda pendiente la comprobación visual/manual de la interfaz en Android, en claro y oscuro, antes de preparar el instalador alpha.102. Se conserva el appId y la firma Android existente.
