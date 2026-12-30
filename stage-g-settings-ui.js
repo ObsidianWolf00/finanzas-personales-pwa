@@ -267,7 +267,7 @@ function renderWizard(){
   wizardForm.addEventListener?.('input',persistDraft);
   wizardForm.addEventListener?.('change',persistDraft);
   $('gWizardImportBackup')?.addEventListener('click',()=>{persistDraft();setWizard(step);root.goto?.('ajustes')});
- $('gWizardExit').onclick=()=>{persistDraft();setWizard(step,false,true);root.goto?.('configuracion')};
+ $('gWizardExit').onclick=()=>{persistDraft();setWizard(step,false,true);root.goto?.('inicio')};
  host.querySelectorAll('[data-wizard-reconcile]').forEach(button=>button.addEventListener('click',()=>{if(root.openStageBReconciliation)root.openStageBReconciliation(button.dataset.wizardReconcile);else{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')}}));
  $('gWizardAccounts')?.addEventListener('click',()=>{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')});
  $('gWizardCreateAccount')?.addEventListener('click',()=>openWizardAccountEditor(null));
