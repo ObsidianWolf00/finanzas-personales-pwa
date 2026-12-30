@@ -194,7 +194,7 @@ function buildDistributionPlan(state,plan,options={}){
  const advanced={gasto_protegido_min_pct:40,gasto_protegido_max_pct:80,fondo_tasa_bajo_pct:40,fondo_tasa_alto_pct:25,hogar_extra_pct:50,deuda_pct:35,objetivos_pct:35,largo_plazo_pct:30,...(state.config?.reparto?.avanzado||{})};
  const balances=plan.balances||root.FinanzasEngineV2.calculateBalances(state),fund=plan.fondo_emergencia||emergencyFund(state,balances);
  const period=root.FinanzasStageCEngine.currentPeriod(state);
- const closed=(state.periodos||[]).filter(p=>p.cierre).sort((a,b)=>(b.cierre||b.inicio).localeCompare(a.cierre||a.inicio)).slice(0,3);
+ const closed=(state.periodos||[]).filter(p=>p.cierre).sort((a,b)=>(b.cierre||b.inicio).localeCompare(a.cierre||a.inicio));
  const history=closed.map(p=>{
   const end=p.cierre||plan.fecha_hoy;
   const movements=(state.movimientos||[]).filter(m=>m.estado!=='anulado'&&m.fecha>=p.inicio&&m.fecha<end);
@@ -208,7 +208,7 @@ function buildDistributionPlan(state,plan,options={}){
   });
   const capacity=Number.isSafeInteger(p.resumen?.capacidad_real_minor)?p.resumen.capacidad_real_minor:Math.max(0,p.resumen?.sobrante_minor||0)+voluntary+household+overpaid;
   return {dias:days,gasto_no_modelado_minor:unmodeled,capacidad_real_minor:capacity};
- });
+ }).filter(x=>x.dias>=7).slice(0,3);
  const currentDays=period?Math.max(1,root.FinanzasStageCEngine.daysBetweenInclusive(period.inicio,plan.fecha_max||plan.horizonte||plan.fecha_hoy)):30;
  const daily=history.filter(x=>x.dias>0).map(x=>x.gasto_no_modelado_minor/x.dias);
  const median=values=>{if(!values.length)return null;const sorted=[...values].sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2};
