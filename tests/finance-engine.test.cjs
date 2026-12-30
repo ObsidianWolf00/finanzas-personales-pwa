@@ -237,18 +237,31 @@ test('las reversiones restauran correctamente saldos pendientes de deudas y adel
   assert.equal(engine.advanceOutstanding(state, 'advance-reverse'), 8000);
 });
 
-test('impide anular o revertir un adelanto mientras tenga recuperaciones vigentes', () => {
+test('C19: anular un adelanto cancela sus recuperaciones activas e ignora las ya revertidas', () => {
   let state = fixture();
   state = add(state, {
     id: 'advance-linked', tipo: 'adelanto', cuenta_id: 'account-cash',
-    importe_minor: 8000, importe_por_cobrar_minor: 8000, moneda: 'CUP'
+    importe_minor: 10000, importe_por_cobrar_minor: 10000, moneda: 'CUP'
   });
   state = add(state, {
-    id: 'recovery-linked', tipo: 'recuperacion_adelanto', cuenta_id: 'account-card',
-    adelanto_id: 'advance-linked', importe_minor: 1000, moneda: 'CUP'
+    id: 'recovery-reverted', tipo: 'recuperacion_adelanto', cuenta_id: 'account-card',
+    adelanto_id: 'advance-linked', importe_minor: 5000, moneda: 'CUP'
   });
-  assert.throws(() => engine.cancelMovement(state, 'advance-linked'), /recuperaciones vinculadas/);
+  state = engine.reverseMovement(state, 'recovery-reverted', {id:'recovery-reversal'});
+  state = add(state, {
+    id: 'recovery-active', tipo: 'recuperacion_adelanto', cuenta_id: 'account-card',
+    adelanto_id: 'advance-linked', importe_minor: 3000, moneda: 'CUP'
+  });
   assert.throws(() => engine.reverseMovement(state, 'advance-linked'), /recuperaciones vinculadas/);
+  const cancelled=engine.cancelMovement(state,'advance-linked','Error de registro');
+  const byId=id=>cancelled.movimientos.find(m=>m.id===id);
+  assert.equal(byId('advance-linked').estado,'anulado');
+  assert.equal(byId('recovery-active').estado,'anulado');
+  assert.equal(byId('recovery-reverted').estado,'vigente');
+  assert.equal(byId('recovery-reversal').estado,'vigente');
+  const balances=engine.calculateBalances(cancelled);
+  assert.equal(balances.cuentas['account-cash'],100000);
+  assert.equal(balances.cuentas['account-card'],50000);
 });
 
 test('rechaza transferencias entre monedas y movimientos con importes no enteros', () => {
