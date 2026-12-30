@@ -234,3 +234,10 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Se separa esta frecuencia de la regla temporal de los demás recurrentes: al anular, se restaura el cursor anterior más temprano. Las ocurrencias posteriores que sigan pagadas continúan suprimidas por su vínculo al movimiento vigente, por lo que no se duplican.
 - Se añade una prueba de regresión con dos períodos, ambos pagados, y anulación del primero. Debe reaparecer solo el primer período como pendiente y conservar vigente el segundo pago.
 - La creación de «Aporte al hogar» sigue limitada en la interfaz a una base activa con ese nombre; al crearla, su fecha inicial se fija después del período en curso. El motor deriva una ocurrencia por cada período posterior y omite los períodos ya pagados.
+
+## 2026-12-30 — Aporte al hogar pendiente de confirmación
+
+- La aceptación de una propuesta no debe reservar ni descontar el importe del aporte al hogar. Solo abre el formulario común de gasto prellenado.
+- Antes, el snapshot del reparto descontaba ese importe de la línea flexible y guardaba la línea de hogar como aceptada antes de que el usuario confirmara el gasto. Si cancelaba el formulario, el saldo real no cambiaba, pero el snapshot histórico mostraba menos dinero flexible.
+- Ahora el importe de hogar no se resta del flexible ni se guarda como línea ejecutada del reparto. El gasto real, si se confirma, queda registrado por el formulario común con `origen_reparto: 'hogar'`; si se cancela, el importe permanece flexible.
+- Se añade regresión estática para impedir que el flujo vuelva a reservarlo anticipadamente.
