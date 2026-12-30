@@ -385,3 +385,18 @@ test('los hitos del fondo de emergencia se redondean hacia arriba al CUP entero'
  assert.deepEqual(fund.hitos_minor,[200100,600300,1200500]);
  assert.equal(fund.necesidad_minor,200100);
 });
+
+test('la base del hogar ya recurrente no se duplica en la siguiente propuesta',()=>{
+ let s=fullEmergencyFund(fixture({cash:850000,today:'2026-12-16',month:'2026-12'}));
+ closedHistory(s,[90000,140000,60000]);
+ s.periodos.find(p=>p.id==='period-1').cierre='2026-12-14';
+ s.periodos.push({id:'period-current',inicio:'2026-12-15',mes_cobro:'2026-12',cierre:null});
+ const family=s.categorias.find(x=>x.nombre==='Familia y relaciones');
+ s=stageD.saveRecurring(s,{id:'household-base',nombre:'Aporte al hogar',importe_minor:60000,moneda:'CUP',categoria_id:family.id,naturaleza:'importante',frecuencia:'cada_periodo',proxima_fecha:'2026-12-02',n_dias:1,dia_semana:1,dia_mes:1,variabilidad_pct:0,estado:'activo'});
+ s.config.reparto={hogar:{activo:true,importe_fijo_minor:null,tope_minor:null}};
+ const p=proposalFor(s,'2026-12-16',120000);
+ assert.equal(p.aporte_hogar_base_recurrente,true);
+ assert.equal(p.capacidad_hogar_minor,60000);
+ assert.equal(p.aporte_hogar_minor,6000);
+ assert.equal(p.extra_hogar_minor,12000);
+});
