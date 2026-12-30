@@ -144,10 +144,10 @@ test('el detalle de cada movimiento tiene un control de botón accesible e indep
 });
 
 test('el ingreso habitual dirige al formulario único de cobro principal',()=>{
-  assert.doesNotMatch(ui,/v2PrimaryIncome|v2PayMonth/);
-  assert.match(ui,/v2HabitualNote/);
-  assert.match(ui,/v2OpenPrimaryIncome/);
-  const calendar=fs.readFileSync('stage-c-ui.js','utf8');
+  assert.doesNotMatch(source,/v2PrimaryIncome|v2PayMonth/);
+  assert.match(source,/v2HabitualNote/);
+  assert.match(source,/v2OpenPrimaryIncome/);
+  const calendar=fs.readFileSync(path.join(__dirname,'..','stage-c-ui.js'),'utf8');
   assert.match(calendar,/openPrimaryIncomeForm/);
   assert.match(calendar,/goto\?\.\('calendario'\)/);
 });
