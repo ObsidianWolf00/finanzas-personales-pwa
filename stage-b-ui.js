@@ -922,7 +922,7 @@
     } catch(error) { alert(error.message||'No se pudo confirmar el saldo migrado.'); }
   }
   function openGoalUseDialog(goal,balance){
-    $('goalUseId').value=goal.id;$('goalUseAmount').value=(balance/100).toFixed(2);$('goalUseAmount').max=(balance/100).toFixed(2);
+    $('goalUseId').value=goal.id;$('goalUseAmount').value=formatAmountInput(balance);$('goalUseAmount').max=(balance/100).toFixed(2);
     $('goalUseBalance').textContent=money(balance,goal.moneda);$('goalUseCurrency').textContent=goal.moneda;
     $('goalUseError').textContent='';$('goalUseDialog').showModal();
   }
@@ -1070,7 +1070,7 @@
     form.elements.currency.value=current?.moneda||'CUP';
     form.elements.type.value=current?.tipo||'otra';
     form.elements.classification.value=current?.operativa?'operativa':'reserva';
-    form.elements.opening.value=((current?.saldo_inicial_minor||0)/100).toFixed(2);
+    form.elements.opening.value=formatAmountInput(current?.saldo_inicial_minor||0);
     form.elements.openingDate.value=current?.fecha_saldo_inicial||todayLocal();
     const hasMovements=current&&(data.movimientos.some(m=>m.cuenta_id===current.id||m.cuenta_origen_id===current.id||m.cuenta_destino_id===current.id)||(current.historial_conciliaciones||[]).length>0);
     const currencyLocked=!!current&&(hasMovements||Number(current.saldo_inicial_minor||0)!==0);
@@ -1133,14 +1133,14 @@
       dlg.innerHTML='<form id="v2ReconciliationForm" novalidate><div class="dialog-head"><h2>Conciliar cuenta</h2><button type="button" class="close" data-reconcile-close>×</button></div><label>Cuenta<select id="v2ReconcileAccount"></select></label><div class="reconcile-summary"><div><span>Saldo registrado</span><strong id="v2ReconcileRegistered">—</strong></div><div><span>Diferencia</span><strong id="v2ReconcileDifference">—</strong></div></div><label>Saldo real que tienes<input id="v2ReconcileActual" type="text" inputmode="decimal" required></label><p id="v2ReconcileExplanation" class="muted">Introduce el saldo real para calcular la diferencia.</p><label>Cómo registrar la diferencia<select id="v2ReconcileOutcome"></select></label><div id="v2ReconcileExpenseFields" class="hidden"><label>Categoría<select id="v2ReconcileCategory"></select></label><label>Naturaleza<select id="v2ReconcileNature"><option value="esencial">Esencial</option><option value="importante">Importante</option><option value="discrecional">Discrecional</option><option value="extraordinario" selected>Extraordinario</option></select></label></div><label>Fecha de conciliación<input id="v2ReconcileDate" type="date" required></label><label>Motivo o nota (opcional)<input id="v2ReconcileReason" maxlength="160"></label><p class="muted">La conciliación no convierte monedas. Un ajuste no se considera ingreso ni gasto de consumo. Si clasificas una diferencia como ingreso o gasto, se registrará en su historial habitual.</p><p id="v2ReconcileError" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="button button-outline" data-reconcile-close>Cancelar</button><button type="submit" class="button button-primary">Confirmar conciliación</button></div></form>';
       document.body.appendChild(dlg);
       dlg.querySelectorAll('[data-reconcile-close]').forEach(x=>x.addEventListener('click',()=>dlg.close()));
-      $('v2ReconcileAccount').addEventListener('change',()=>{const selected=data.cuentas.find(a=>a.id===$('v2ReconcileAccount').value);if(selected){const balance=window.FinanzasEngineV2.calculateBalances(data).cuentas[selected.id]||0;$('v2ReconcileActual').value=(balance/100).toFixed(2);}updateReconciliationPreview();});
+      $('v2ReconcileAccount').addEventListener('change',()=>{const selected=data.cuentas.find(a=>a.id===$('v2ReconcileAccount').value);if(selected){const balance=window.FinanzasEngineV2.calculateBalances(data).cuentas[selected.id]||0;$('v2ReconcileActual').value=formatAmountInput(balance);}updateReconciliationPreview();});
       $('v2ReconcileActual').addEventListener('input',()=>updateReconciliationPreview());
       $('v2ReconcileOutcome').addEventListener('change',()=>updateReconciliationOutcomeFields());
       $('v2ReconciliationForm').addEventListener('submit',submitReconciliation);
     }
     $('v2ReconcileAccount').innerHTML=options(active,a=>a.id,a=>a.nombre+' ('+a.moneda+')');
     $('v2ReconcileAccount').value=selected.id;
-    $('v2ReconcileActual').value=((window.FinanzasEngineV2.calculateBalances(data).cuentas[selected.id]||0)/100).toFixed(2);
+    $('v2ReconcileActual').value=formatAmountInput(window.FinanzasEngineV2.calculateBalances(data).cuentas[selected.id]||0);
     $('v2ReconcileDate').value=new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0');
     $('v2ReconcileReason').value='';
     $('v2ReconcileError').textContent='';
