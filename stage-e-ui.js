@@ -271,7 +271,7 @@ function acceptProposal(){
   const householdTotal=selected.filter(x=>x.destino==='aporte_hogar').reduce((n,x)=>n+x.importe_minor,0);
   if(contributionTotal+debtTotal+householdTotal>proposal.dinero_flexible_minor)throw new Error('Las líneas de la propuesta superan el dinero flexible disponible.');
   const flexibleLine=selected.find(x=>x.destino==='flexible');
-  if(flexibleLine)flexibleLine.importe_minor=Math.max(0,proposal.dinero_flexible_minor-contributionTotal-debtTotal);
+  if(flexibleLine)flexibleLine.importe_minor=Math.max(0,proposal.dinero_flexible_minor-contributionTotal);
   if(contributionTotal>Math.max(0,plan.dinero_operativo_minor))throw new Error('Las aportaciones superan el dinero operativo disponible.');
   if(!root.confirm('Se registrarán aportaciones por '+money(contributionTotal)+'. El aporte al hogar ('+money(householdTotal)+') abrirá un gasto para que lo confirmes; no se registrará automáticamente. No se pagará ninguna deuda automáticamente. ¿Confirmas?'))return;
   let next=data;const movementIds=[];
