@@ -510,7 +510,7 @@
         ||activeAccounts().find(a=>a.moneda===recurrent.moneda&&a.operativa)
         ||activeAccounts().find(a=>a.moneda===recurrent.moneda);
       if(account)$('v2Account').value=account.id;
-      if($('v2Category')&&data.categorias.some(c=>c.id===recurrent.categoria_id&&c.estado==='activa'))$('v2Category').value=recurrent.categoria_id;
+      if($('v2Category')&&data.categorias.some(c=>c.id===recurrent.categoria_id&&c.estado==='activa')){$('v2Category').value=recurrent.categoria_id;$('v2Category').dispatchEvent(new Event('change',{bubbles:true}));}
       if($('v2Nature')){$('v2Nature').disabled=false;$('v2Nature').value=recurrent.naturaleza;}
       if($('v2Amount'))$('v2Amount').value=(recurrent.importe_minor/100).toFixed(2);
       if(!$('v2Description').value.trim())$('v2Description').value=recurrent.nombre;
@@ -657,7 +657,7 @@
       if($('v2Subtype')&&defaults.subtipo)$('v2Subtype').value=defaults.subtipo;
       if($('v2PayMonth'))$('v2PayMonth').value=defaults.mes_cobro||window.FinanzasStageCEngine?.suggestPayMonth($('v2Date').value)||$('v2Date').value.slice(0,7);
       if($('v2PrimaryIncome'))$('v2PrimaryIncome').checked=Boolean(defaults.es_cobro_principal);
-      if($('v2Category')&&defaults.categoria_id)$('v2Category').value=defaults.categoria_id;
+      if($('v2Category')&&defaults.categoria_id){$('v2Category').value=defaults.categoria_id;$('v2Category').dispatchEvent(new Event('change',{bubbles:true}));}
       if($('v2Nature')){$('v2Nature').disabled=!Boolean($('v2Category')?.value);if(defaults.naturaleza&&$('v2Category')?.value)$('v2Nature').value=defaults.naturaleza;}
       if($('v2Recurring')&&defaults.recurrente_id){
         const date=defaults.ocurrencia_fecha||defaults.fecha||today();
