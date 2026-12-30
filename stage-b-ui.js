@@ -707,6 +707,40 @@
     if(currency&&account.moneda!==currency)throw new Error('La '+label+' debe estar en '+currency+'.');
     return account;
   }
+  let movementUndoTimer=null;
+  function showMovementUndoToast(movementId){
+    const toast=document.getElementById('toast');
+    if(!toast)return;
+    if(movementUndoTimer)clearTimeout(movementUndoTimer);
+    toast.replaceChildren();
+    const message=document.createElement('span');
+    message.textContent='Movimiento guardado';
+    const action=document.createElement('button');
+    action.type='button';
+    action.className='toast-undo-action';
+    action.textContent='Deshacer';
+    action.setAttribute('aria-label','Deshacer el movimiento guardado');
+    action.onclick=()=>{
+      if(movementUndoTimer)clearTimeout(movementUndoTimer);
+      movementUndoTimer=null;
+      try{
+        const current=data.movimientos.find(item=>item.id===movementId);
+        if(!current||current.estado==='anulado'){toast.classList.remove('show');return;}
+        data=window.FinanzasEngineV2.cancelMovement(data,movementId,'Deshecho al instante');
+        persist();
+        toast.replaceChildren(document.createTextNode('Movimiento deshecho'));
+        toast.classList.add('show');
+        movementUndoTimer=setTimeout(()=>{toast.classList.remove('show');movementUndoTimer=null;},2300);
+      }catch(error){
+        toast.replaceChildren(document.createTextNode(error.message||'No se pudo deshacer el movimiento'));
+        toast.classList.add('show');
+        movementUndoTimer=setTimeout(()=>{toast.classList.remove('show');movementUndoTimer=null;},3500);
+      }
+    };
+    toast.append(message,action);
+    toast.classList.add('show','toast-with-action');
+    movementUndoTimer=setTimeout(()=>{toast.classList.remove('show','toast-with-action');toast.replaceChildren();movementUndoTimer=null;},6000);
+  }
   function showExtraordinaryIncomeOffer(amount){
     let offer=document.getElementById('v2ExtraordinaryIncomeOffer');
     if(offer)offer.remove();
@@ -842,11 +876,13 @@
         }
       }
       const extraordinaryAmount=type==='ingreso'&&m.subtipo==='extraordinario'&&m.moneda==='CUP'&&m.importe_minor>=1000?m.importe_minor:0;
+      const undoMovementId=!id&&['gasto','ingreso'].includes(type)?m.id:null;
       persist();
       if(movementDraftActive)clearMovementDraft(id||null);
       movementDraftActive=false;
       dialog.close();
-      if (window.showToast) window.showToast('Movimiento guardado');
+      if(undoMovementId)showMovementUndoToast(undoMovementId);
+      else if(window.showToast)window.showToast('Movimiento guardado');
       if(extraordinaryAmount>0)showExtraordinaryIncomeOffer(extraordinaryAmount);
     } catch (error) {
       $('v2Error').textContent = error.message || 'No se pudo guardar el movimiento.';
