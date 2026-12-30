@@ -279,7 +279,7 @@ function acceptProposal(){
   const record={id:uuid(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision:'aceptado',origen:proposal.origen||'periodo',lineas:selected,protegido_gasto_minor:proposal.protegido_minor||0,movimientos_aportacion:movementIds,pagos_deuda_minor:{},creado_en:new Date().toISOString()};
   next={...next,planes:[...(next.planes||[]),record]};persist(next);
   if(householdTotal>0){
-   const family=next.categorias.find(x=>String(x.nombre||'').trim().toLowerCase()==='familia');
+   const family=next.categorias.find(x=>String(x.nombre||'').trim().toLowerCase()==='familia y relaciones');
    const account=next.cuentas.find(x=>x.estado==='activa'&&x.moneda==='CUP'&&x.operativa)||next.cuentas.find(x=>x.estado==='activa'&&x.moneda==='CUP');
    root.openMovementV2?.(null,{tipo:'gasto',fecha:today(),moneda:'CUP',importe_minor:householdTotal,categoria_id:family?.id||'',naturaleza:'importante',descripcion:'Aporte al hogar',cuenta_id:account?.id||'',origen_reparto:'hogar'});
   }
