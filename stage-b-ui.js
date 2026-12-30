@@ -342,7 +342,7 @@
         const debtPaymentLocked=m.tipo==='pago_deuda'&&Boolean(m.cuota_proxima_fecha_previa);
         const allocationAdjustmentLocked=['aportacion','retirada','ajuste_conciliacion','ajuste_legacy'].includes(m.tipo);const actions=m.estado==='anulado'?'':'<div class="v2-actions">'+(!alreadyReversed&&!debtPaymentLocked&&!allocationAdjustmentLocked?'<button class="text-button" data-v2-edit="'+esc(m.id)+'">Editar</button>':'')+(!alreadyReversed?'<button class="text-button" data-v2-cancel="'+esc(m.id)+'">Anular</button>':'')+(m.tipo!=='reversion'&&!alreadyReversed&&!debtPaymentLocked&&!allocationAdjustmentLocked?'<button class="text-button" data-v2-reverse="'+esc(m.id)+'">Revertir</button>':'')+'</div>';
         const destinationCurrency=m.tipo==='cambio_divisa'?(data.cuentas.find(a=>a.id===m.cuenta_destino_id)?.moneda||''):'';
-        const exchangeRate=m.tipo==='cambio_divisa'&&m.importe_entregado_minor>(m.comision_minor||0)?' · Tasa 1 '+m.moneda+' = '+(m.importe_recibido_minor/(m.importe_entregado_minor-(m.comision_minor||0))).toFixed(4)+' '+destinationCurrency:'';
+        const exchangeRate=m.tipo==='cambio_divisa'&&m.importe_entregado_minor>(m.comision_minor||0)?' · Tasa 1 '+m.moneda+' = '+new Intl.NumberFormat('es-ES',{useGrouping:'always',minimumFractionDigits:4,maximumFractionDigits:4}).format(m.importe_recibido_minor/(m.importe_entregado_minor-(m.comision_minor||0)))+' '+destinationCurrency:'';
         const amountLabel=m.tipo==='cambio_divisa'?money(m.importe_entregado_minor,m.moneda)+' → '+money(m.importe_recibido_minor,destinationCurrency):money(m.importe_minor,m.moneda);
         const signedTypes={ingreso:1,recuperacion_adelanto:1,gasto:-1,pago_deuda:-1,adelanto:-1};
         let sign=signedTypes[m.tipo]||0;if(m.tipo==='reversion'){const original=movementById.get(m.reversa_de);sign=-(signedTypes[original?.tipo]||0);}
@@ -599,7 +599,7 @@
       const fee=Number($('v2Fee')?.value||0);
       const received=Number($('v2Received')?.value||0);
       const net=given-fee;
-      $('v2ExchangeRate').textContent=net>0&&received>0&&from&&to?'Tasa implícita informativa: 1 '+from.moneda+' = '+(received/net).toFixed(4)+' '+to.moneda:'Introduce los importes para calcular la tasa implícita.';
+      $('v2ExchangeRate').textContent=net>0&&received>0&&from&&to?'Tasa implícita informativa: 1 '+from.moneda+' = '+new Intl.NumberFormat('es-ES',{useGrouping:'always',minimumFractionDigits:4,maximumFractionDigits:4}).format(received/net)+' '+to.moneda:'Introduce los importes para calcular la tasa implícita.';
     };
     for (const id of ['v2Given','v2Fee','v2Received','v2From','v2To']) if ($(id)) $(id).addEventListener('input',updateExchangeRate);
     if ($('v2From')) $('v2From').addEventListener('change',updateExchangeRate);
