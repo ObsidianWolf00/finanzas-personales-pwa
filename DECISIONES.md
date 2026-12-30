@@ -227,3 +227,10 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - La auditoría posterior detectó que el flujo de guardado aún no ofrecía la acción «Deshacer» exigida por v2.2 §2.9. Se añade una notificación accionable durante seis segundos exclusivamente para gastos e ingresos nuevos (no ediciones ni otros tipos de movimiento).
 - «Deshacer» anula el movimiento con el motivo exacto «Deshecho al instante», reutilizando el motor de cancelación para conservar la trazabilidad y recalcular saldos. Si el movimiento ya no está vigente, la acción no lo altera.
 - Se añade prueba de regresión A9 y estilos accesibles para la acción.
+
+## 2026-12-30 — Restauración de ocurrencias recurrentes por período
+
+- La auditoría de A9 encontró un caso límite: al anular un pago recurrente de frecuencia `cada_periodo`, un pago posterior vigente podía impedir restaurar la ocurrencia anulada, porque la lógica general conservaba el cursor más reciente.
+- Se separa esta frecuencia de la regla temporal de los demás recurrentes: al anular, se restaura el cursor anterior más temprano. Las ocurrencias posteriores que sigan pagadas continúan suprimidas por su vínculo al movimiento vigente, por lo que no se duplican.
+- Se añade una prueba de regresión con dos períodos, ambos pagados, y anulación del primero. Debe reaparecer solo el primer período como pendiente y conservar vigente el segundo pago.
+- La creación de «Aporte al hogar» sigue limitada en la interfaz a una base activa con ese nombre; al crearla, su fecha inicial se fija después del período en curso. El motor deriva una ocurrencia por cada período posterior y omite los períodos ya pagados.
