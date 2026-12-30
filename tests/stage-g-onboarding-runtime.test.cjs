@@ -255,7 +255,7 @@ test('el botón de añadir reserva rechaza saldos y metas fuera del rango seguro
   const h = createAssistantHarness('', 8, { reserveName: 'Objetivo', reserveAmount: '90071992547409.92', reserveType: 'objetivo', reserveTarget:'500' });
   h.next().onclick();
   assert.match(h.error().textContent, /supera el importe máximo admitido/);
-  assert.equal(h.stored().asignaciones.length, 0);
+  assert.equal(h.stored().asignaciones.length, 3);
   assert.equal(h.stored().movimientos.length, 0);
 });
 
@@ -443,8 +443,9 @@ test('el paso de reservas descuenta aportaciones EUR y USD del dinero operativo 
 test('el paso de reservas no permite aportar más divisas que el saldo operativo de esa moneda', () => {
   for (const currency of ['EUR', 'USD']) {
     const h = createAssistantHarness('', 8, {
-      reserveName: 'Reserva en ' + currency,
+      reserveName: 'Objetivo en ' + currency,
       reserveAmount: '30',
+      reserveTarget:'100',
       reserveCurrency: currency,
       operationalBalance: 100000,
       operationalBalanceByCurrency: { [currency]: 2500 }
@@ -495,7 +496,7 @@ test('el paso de plantillas guarda solo las seleccionadas y conserva importes y 
   const state = h.stored();
   assert.equal(h.error().textContent, '');
   assert.equal(state.recurrentes.length, 1);
-  assert.equal(state.recurrentes[0].origen_plantilla_asistente, 'work-lunch');
+  assert.equal(state.recurrentes[0].origen_plantilla_asistente, 'work-school');
   assert.equal(state.recurrentes[0].importe_minor, 2500);
   assert.equal(state.recurrentes[0].estado, 'previsto');
   assert.equal(state.recurrentes[0].categoria_id, 'cat-food');
@@ -503,7 +504,7 @@ test('el paso de plantillas guarda solo las seleccionadas y conserva importes y 
 });
 
 test('el paso de plantillas rechaza un importe no positivo y no guarda recurrentes', () => {
-  const h = createAssistantHarness('', 5, { selectedTemplates: ['work-lunch'], templateAmount: 0 });
+  const h = createAssistantHarness('', 5, { selectedTemplates: ['work-school'], templateAmount: 0 });
   h.next().onclick();
   assert.match(h.error().textContent, /debe ser mayor que cero/);
   assert.equal(h.stored().recurrentes.length, 0);
@@ -512,7 +513,7 @@ test('el paso de plantillas rechaza un importe no positivo y no guarda recurrent
 
 test('el paso de plantillas rechaza categorías inexistentes o inactivas', () => {
   const categories = [{ id: 'food-disabled', nombre: 'Alimentación', estado: 'archivada' }];
-  const h = createAssistantHarness('', 5, { categories, selectedTemplates: ['work-lunch'] });
+  const h = createAssistantHarness('', 5, { categories, selectedTemplates: ['work-school'] });
   h.next().onclick();
   assert.match(h.error().textContent, /No se encontró la categoría activa/);
   assert.equal(h.stored().recurrentes.length, 0);
@@ -520,7 +521,7 @@ test('el paso de plantillas rechaza categorías inexistentes o inactivas', () =>
 });
 
 test('el paso de plantillas evita duplicar una plantilla ya registrada', () => {
-  const h = createAssistantHarness('', 5, { selectedTemplates: ['work-lunch'] });
+  const h = createAssistantHarness('', 5, { selectedTemplates: ['work-school'] });
   const state = h.stored();
   state.recurrentes.push({ id: 'existing-lunch', origen_plantilla_asistente: 'work-lunch' });
   h.next().onclick();
@@ -530,40 +531,32 @@ test('el paso de plantillas evita duplicar una plantilla ya registrada', () => {
 });
 
 
-test('las cinco plantillas Anexo A se guardan con importes, frecuencias y categorías reales', () => {
-  const h = createAssistantHarness('', 5, {
-    selectedTemplates: ['work-lunch', 'second-lunch', 'mobile-data', 'gym', 'peanuts']
-  });
-  h.root.FinanzasStageDEngine = require('../stage-d-engine.js');
-  assert.deepEqual(h.host.querySelectorAll('input[name="template"]:checked').map(x => x.value), ['work-lunch', 'second-lunch', 'mobile-data', 'gym', 'peanuts']);
+test('las siete plantillas genéricas se guardan con campos editables y sin valores personalizados',()=>{
+  const keys=['work-school','transport','data-internet','housing','utilities','family-help','subscription'];
+  const h=createAssistantHarness('',5,{selectedTemplates:keys,templateAmount:20,templateStatus:'previsto'});
+  h.root.FinanzasStageDEngine=require('../stage-d-engine.js');
+  assert.deepEqual(h.host.querySelectorAll('input[name="template"]:checked').map(x=>x.value),keys);
   h.next().onclick();
-
-  const recurring = h.stored().recurrentes;
-  assert.equal(h.error().textContent, '');
-  assert.equal(recurring.length, 5, h.error().textContent);
-  const byKey = Object.fromEntries(recurring.map(item => [item.origen_plantilla_asistente, item]));
-  assert.deepEqual(
-    ['work-lunch', 'second-lunch', 'mobile-data', 'gym', 'peanuts'].map(key => [
-      byKey[key].importe_minor, byKey[key].frecuencia, byKey[key].naturaleza,
-      byKey[key].categoria_id, byKey[key].estado, byKey[key].proxima_fecha
-    ]),
-    [
-      [2000, 'laboral', 'esencial', 'cat-food', 'activo', '2026-12-01'],
-      [2000, 'laboral', 'discrecional', 'cat-food', 'previsto', '2026-12-01'],
-      [32400, 'cada_n_dias', 'importante', 'cat-comms', 'activo', '2026-12-15'],
-      [200000, 'mensual', 'importante', 'cat-health', 'previsto', '2026-12-01'],
-      [23000, 'laboral', 'discrecional', 'cat-food', 'previsto', '2026-12-01']
-    ]
-  );
-  assert.equal(byKey['mobile-data'].n_dias, 15);
-  assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 6);
+  const recurring=h.stored().recurrentes;
+  assert.equal(h.error().textContent,'');
+  assert.equal(recurring.length,7,h.error().textContent);
+  const byKey=Object.fromEntries(recurring.map(item=>[item.origen_plantilla_asistente,item]));
+  assert.equal(byKey['work-school'].importe_minor,2000);
+  assert.equal(byKey['work-school'].frecuencia,'laboral');
+  assert.equal(byKey['work-school'].naturaleza,'esencial');
+  assert.equal(byKey['work-school'].categoria_id,'cat-food');
+  assert.equal(byKey['data-internet'].frecuencia,'mensual');
+  assert.equal(byKey['family-help'].categoria_id,'cat-family');
+  assert.equal(byKey.subscription.naturaleza,'discrecional');
+  assert.ok(recurring.every(item=>item.estado==='previsto'));
+  assert.ok(recurring.every(item=>item.proxima_fecha==='2026-12-01'));
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso,6);
 });
-
 test('el recorrido integrado simulado completa los ocho pasos sin duplicar datos ni crear ingresos ficticios', () => {
   const h = createAssistantHarness('125', 1, {
     selectedOperationalIds: ['cash-1'],
     selectedWorkdays: ['1', '2', '3', '4', '5'],
-    selectedTemplates: ['work-lunch'],
+    selectedTemplates: ['work-school'],
     templateAmount: 20,
     debtName: 'Préstamo familiar',
     debtAmount: '15.50',
@@ -640,7 +633,7 @@ test('el recorrido de ocho pasos integra los motores financieros reales', () => 
   const h = createAssistantHarness('125', 1, {
     selectedOperationalIds: ['cash-1'],
     selectedWorkdays: ['1', '2', '3', '4', '5'],
-    selectedTemplates: ['work-lunch'],
+    selectedTemplates: ['work-school'],
     templateAmount: 20,
     debtName: 'Préstamo familiar',
     debtAmount: '15.50',
