@@ -41,7 +41,7 @@
   const e=window.FinanzasStageCEngine,c=data.config,period=current(),now=today();
   const latestIncome=[...(data.movimientos||[])].filter(m=>m.tipo==='ingreso'&&m.moneda==='CUP'&&m.estado!=='anulado').sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
   const suggestedDate=latestIncome?.fecha||data.metadatos?.periodo_inicial_pendiente?.fecha_candidata||now;
-  const suggestedMonth=e.suggestPayMonth(suggestedDate);
+  const suggestedMonth=e.suggestPayMonth(suggestedDate,period?.mes_cobro);
   const wi=period?e.calculatePayWindow(period,now,c):null;
   const accountOptions=(data.cuentas||[]).filter(a=>a.moneda==='CUP'&&a.estado==='activa').map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nombre)+'</option>').join('');
   const days=e.DAYS.map((day,i)=>'<label class="checkline"><input type="checkbox" name="workday" value="'+(i+1)+'" '+(c.dias_laborales.includes(i+1)?'checked':'')+'> '+day[0].toUpperCase()+day.slice(1)+'</label>').join('');
