@@ -46,3 +46,13 @@ test('ningún formulario genérico preselecciona categoría y naturaleza espera 
  assert.match(recurring,/name="categoria_id" required><option value="" selected>Selecciona una categoría/);
  assert.match(recurring,/name="naturaleza" required disabled/);
 });
+
+test('el formulario de ingreso no permite marcar cobro principal y enlaza al formulario único',()=>{
+ const movement=fs.readFileSync('stage-b-ui.js','utf8');
+ const calendar=fs.readFileSync('stage-c-ui.js','utf8');
+ assert.doesNotMatch(movement,/v2PrimaryIncome|v2PayMonth/);
+ assert.match(movement,/v2HabitualNote/);
+ assert.match(movement,/v2OpenPrimaryIncome/);
+ assert.match(calendar,/openPrimaryIncomeForm/);
+ assert.match(calendar,/goto\?\.\('calendario'\)/);
+});
