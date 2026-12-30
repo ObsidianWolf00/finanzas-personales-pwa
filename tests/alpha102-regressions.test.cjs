@@ -135,3 +135,23 @@ test('el aporte al hogar no se reserva: permanece flexible hasta guardar el gast
  assert.match(planner,/lineas:selected\.filter\(line=>line\.destino!=='aporte_hogar'\)/);
  assert.match(planner,/if\(householdTotal>0\)[\s\S]*openMovementV2\?\.\(null,\{tipo:'gasto'[\s\S]*origen_reparto:'hogar'/);
 });
+
+
+test('el pago sugerido desde reparto abre el formulario común y solo se registra al confirmar',()=>{
+ const planner=fs.readFileSync('stage-e-ui.js','utf8');
+ const debt=fs.readFileSync('stage-d-debt-ui.js','utf8');
+ const pay=planner.slice(planner.indexOf('function paySuggestedDebt'),planner.indexOf('root.offerExtraordinaryIncomeDistribution'));
+ assert.match(pay,/showStageDDebtFromPlan\(id,planId\|\|null\)/);
+ assert.doesNotMatch(pay,/registerPayment/);
+ assert.match(debt,/window\.showStageDDebtFromPlan=\(id,planId=null\)/);
+ assert.match(debt,/action=planId\?\{type:'pay',id,planId\}:null/);
+ assert.match(debt,/p\.pagos_deuda_minor\?\?\{\},\[d\.id\]/);
+});
+
+test('el historial distingue los pagos de deuda sugeridos de los pagos realmente confirmados',()=>{
+ const planner=fs.readFileSync('stage-e-ui.js','utf8');
+ assert.match(planner,/Pago sugerido · pendiente de registrar/);
+ assert.match(planner,/Pago confirmado: '\+money\(paid\)/);
+ assert.match(planner,/Asignaciones de la propuesta/);
+ assert.match(planner,/Aceptar una propuesta no paga deudas/);
+});
