@@ -216,21 +216,33 @@ function renderDistribution(el,tabs){
  const householdWarning=proposal.aporte_hogar_aviso?'<p class="muted">'+(proposal.aporte_hogar_estimado?'~ ':'')+esc(proposal.aporte_hogar_aviso)+'</p>':'';
  const lines=proposal.lineas.map((x,i)=>'<div class="e-proposal-row"><div><strong>'+esc(labelFor(x.destino))+'</strong><small>'+esc(x.nombre||x.razon)+'</small></div>'+(x.destino==='flexible'?'<strong data-e-flexible-line>'+money(x.importe_minor)+'</strong>':'<label class="e-amount-edit"><input type="text" inputmode="numeric" value="'+formatWholeCup(x.importe_minor/100)+'" data-e-line-amount="'+i+'"> CUP'+(x.destino==='aporte_hogar'&&proposal.aporte_hogar_estimado?' · ~ estimado':'')+'</label>')+'</div>').join('');
  const householdPercent=proposal.aporte_hogar_porcentaje_ingreso!==null&&proposal.aporte_hogar_porcentaje_ingreso!==undefined?'<p class="muted">Equivale al '+proposal.aporte_hogar_porcentaje_ingreso+' % del cobro principal neto registrado.</p>':'';
- el.innerHTML=tabs+'<article class="e-card"><h3>Propuesta de reparto</h3><p>Importes redondeados a CUP entero. Puedes reducir o ajustar cada línea antes de aceptar; las aportaciones son voluntarias.</p>'+protectedMarkup+householdWarning+householdPercent+lines+'<div class="e-proposal-total"><span>Dinero flexible inicial</span><strong>'+money(proposal.dinero_flexible_minor)+'</strong></div><div class="e-proposal-total"><span>Dinero flexible final</span><strong id="eFlexibleFinal">'+money(proposal.dinero_flexible_minor)+'</strong></div><p id="eProposalWarning" class="error" role="alert"></p><p class="muted">'+esc(proposal.explicacion)+'</p><div class="button-row"><button class="button button-primary" id="eAcceptProposal">Aceptar aportaciones</button><button class="button button-outline" id="eRejectProposal">Rechazar</button></div>'+historyButton+'</article>';
+ const hasHouseholdBase=(data.recurrentes||[]).some(r=>r.estado==='activo'&&r.frecuencia==='cada_periodo'&&String(r.nombre||'').trim().toLowerCase()==='aporte al hogar');
+ const householdBaseNote=proposal.aporte_hogar_base_recurrente?'<p class="muted">La base de '+money(proposal.capacidad_hogar_minor)+' ya está reservada como gasto recurrente; esta propuesta solo distribuye el excedente.</p>':'';
+ const householdBaseButton=data.config?.reparto?.hogar?.activo&&proposal.historial_periodos?.length>=2&&proposal.capacidad_hogar_minor>0&&!hasHouseholdBase?'<button type="button" class="button button-outline" id="eSetHouseholdBase">Establecer base segura como recurrente ('+money(proposal.capacidad_hogar_minor)+')</button>':'';
+ el.innerHTML=tabs+'<article class="e-card"><h3>Propuesta de reparto</h3><p>Importes redondeados a CUP entero. Puedes reducir o ajustar cada línea antes de aceptar; las aportaciones son voluntarias.</p>'+protectedMarkup+householdWarning+householdPercent+householdBaseNote+householdBaseButton+lines+'<div class="e-proposal-total"><span>Dinero flexible inicial</span><strong>'+money(proposal.dinero_flexible_minor)+'</strong></div><div class="e-proposal-total"><span>Dinero flexible final</span><strong id="eFlexibleFinal">'+money(proposal.dinero_flexible_minor)+'</strong></div><p id="eProposalWarning" class="error" role="alert"></p><p class="muted">'+esc(proposal.explicacion)+'</p><div class="button-row"><button class="button button-primary" id="eAcceptProposal">Aceptar aportaciones</button><button class="button button-outline" id="eRejectProposal">Rechazar</button></div>'+historyButton+'</article>';
  const updateFlexible=()=>{
-  const values=proposal.lineas.map((line,i)=>{const input=el.querySelector('[data-e-line-amount="'+i+'"]');return line.destino==='flexible'?0:Math.max(0,Math.floor(parseWholeCup(input?.value||'0')*100))});
-  const consumed=proposal.lineas.reduce((sum,line,i)=>sum+(line.destino==='flexible'?0:values[i]),0);
+  const values=proposal.lineas.map((line,i)=>{const input=el.querySelector('[data-e-line-amount="'+i+'"]');if(line.destino==='flexible')return 0;const parsed=parseWholeCup(input?.value||'0');return Number.isSafeInteger(parsed)&&parsed>=0?parsed*100:NaN});
+  const invalid=values.some(value=>!Number.isSafeInteger(value));
+  const consumed=proposal.lineas.reduce((sum,line,i)=>sum+(line.destino==='flexible'?0:(Number.isSafeInteger(values[i])?values[i]:0)),0);
   const remaining=proposal.dinero_flexible_minor-consumed;
-  const valid=remaining>=0;
+  const valid=!invalid&&remaining>=0;
   const display=money(Math.max(0,remaining));
   const total=el.querySelector('#eFlexibleFinal'),line=el.querySelector('[data-e-flexible-line]'),warning=el.querySelector('#eProposalWarning'),accept=el.querySelector('#eAcceptProposal');
   if(total)total.textContent=display;
   if(line)line.textContent=display;
-  if(warning)warning.textContent=valid?'':'Las partidas editadas superan el dinero flexible inicial por '+money(-remaining)+'. Reduce algún importe para continuar.';
+  if(warning)warning.textContent=invalid?'Introduce importes enteros en CUP.':valid?'':'Las partidas editadas superan el dinero flexible inicial por '+money(-remaining)+'. Reduce algún importe para continuar.';
   if(accept)accept.disabled=!valid;
  };
  el.querySelectorAll('[data-e-line-amount]').forEach(input=>input.addEventListener('input',updateFlexible));
  updateFlexible();
+ $('eSetHouseholdBase')?.addEventListener('click',()=>{
+  try{
+   const category=data.categorias.find(x=>x.estado==='activa'&&String(x.nombre||'').trim().toLowerCase()==='familia y relaciones');
+   if(!category)throw new Error('No existe una categoría activa Familia y relaciones.');
+   const next=window.FinanzasStageDEngine.saveRecurring(data,{id:uuid(),nombre:'Aporte al hogar',importe_minor:proposal.capacidad_hogar_minor,moneda:'CUP',categoria_id:category.id,naturaleza:'importante',frecuencia:'cada_periodo',proxima_fecha:window.FinanzasStageCEngine.addDays(today(),1),n_dias:1,dia_semana:1,dia_mes:1,variabilidad_pct:0,estado:'activo',notas:'Base segura recurrente de aporte al hogar.'});
+   persist(next);renderPlan();root.showToast?.('Base segura del hogar configurada como recurrente.');
+  }catch(error){root.alert(error.message)}
+ });
  $('eAcceptProposal').onclick=acceptProposal;
  $('eRejectProposal').onclick=()=>recordDecision('rechazado',[]);bindHistory();
 }
@@ -245,7 +257,7 @@ function acceptProposal(){
   const selected=proposal.lineas.map((line,i)=>{
    if(line.destino==='flexible')return {...line};
    const input=document.querySelector('[data-e-line-amount="'+i+'"]');
-   const value=Number(input?.value??Math.floor(line.importe_minor/100));
+   const value=parseWholeCup(input?.value??formatWholeCup(line.importe_minor/100));
    if(!Number.isSafeInteger(value)||value<0||value>Math.floor(line.importe_minor/100))throw new Error('Revisa los importes de la propuesta.');
    return {...line,importe_minor:value*100};
   });
