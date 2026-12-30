@@ -75,8 +75,9 @@
     }
     return {mes:month,dias_laborales:workingDays,dias_no_laborales:daysInMonth-workingDays,excepciones_trabajadas:workingExceptions,excepciones_no_trabajadas:nonWorkingExceptions,days:cells};
   }
-  function suggestPayMonth(date){
+  function suggestPayMonth(date,currentPeriodMonth=null){
     const {y,m,d}=parseDate(date);const ym=y+'-'+pad(m);
+    if(currentPeriodMonth&&currentPeriodMonth>=ym)return monthAdd(currentPeriodMonth,1);
     return d>=20?monthAdd(ym,1):ym;
   }
   function calculatePayWindow(period,today,config){
