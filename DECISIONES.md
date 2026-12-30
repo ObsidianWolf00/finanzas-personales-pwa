@@ -256,3 +256,10 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - La auditoría detectó que cada_periodo se mensualizaba con factor 2, aunque el período financiero de la especificación va de un cobro principal al siguiente. Los ingresos por resultados no abren un período adicional.
 - Se corrige el equivalente mensual a una ocurrencia por período financiero (factor 1). Esto evita duplicar el gasto mensual esencial y la base recurrente de aporte al hogar.
 - Se añade una prueba específica con importe de 125 CUP: su equivalente mensual debe seguir siendo 125 CUP.
+
+
+## 2026-12-30 — Las sugerencias de deuda no reservan dinero
+
+- La auditoría detectó que aceptar el reparto descontaba del dinero flexible los importes sugeridos para pagar deudas, aunque no se hubiera confirmado ningún pago.
+- Ahora solo se descuenta lo que se registra como aportación real al aceptar. Las sugerencias de deuda y hogar siguen dentro del dinero flexible hasta que el usuario confirma el pago o gasto en su formulario común.
+- El historial conserva las líneas de deuda como recomendaciones pendientes, diferenciadas de los pagos confirmados.
