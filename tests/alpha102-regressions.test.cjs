@@ -108,3 +108,15 @@ test('el horizonte prudente usa la fecha calculada de hoy más seis días y no s
  assert.match(ui,/fecha:x\.fecha_compromiso\|\|x\.fecha_limite\|\|null/);
  assert.doesNotMatch(ui,/fecha:x\.fecha_compromiso\|\|x\.fecha_limite\|\|plan\.horizonte/);
 });
+
+test('la propuesta permite fijar la base segura del hogar como recurrente por período',()=>{
+ const ui=fs.readFileSync('stage-e-ui.js','utf8');
+ const recurring=fs.readFileSync('stage-d-ui.js','utf8');
+ const engine=fs.readFileSync('stage-d-engine.js','utf8');
+ assert.match(ui,/id="eSetHouseholdBase"/);
+ assert.match(ui,/nombre:'Aporte al hogar'/);
+ assert.match(ui,/frecuencia:'cada_periodo'/);
+ assert.match(ui,/categoria_id:category\.id,naturaleza:'importante'/);
+ assert.match(recurring,/Cada período de cobro/);
+ assert.match(engine,/cada_periodo/);
+});
