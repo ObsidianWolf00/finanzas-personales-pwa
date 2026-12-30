@@ -86,7 +86,7 @@
         const movement=data?.movimientos?.find(m=>m.id===start.id);
         const reversed=movement&&data.movimientos.some(m=>m.tipo==='reversion'&&m.estado!=='anulado'&&m.reversa_de===movement.id);
         if(!movement||movement.estado==='anulado'||reversed)return;
-        openCancelMovementDialog(movement);
+        openCancelMovementDialog(movement,movementCancellationEffect(movement));
       },{passive:true});
     }
     const contentTop=content.getBoundingClientRect().top+window.scrollY;
@@ -1305,7 +1305,7 @@
         if (m) openMovement(m);
       } else if (cancel) {
         const m=data.movimientos.find(x=>x.id===cancel.dataset.v2Cancel);
-        if(m)openCancelMovementDialog(m);
+        if(m)openCancelMovementDialog(m,movementCancellationEffect(m));
       } else if (reverse) {
         const m=data.movimientos.find(x=>x.id===reverse.dataset.v2Reverse);
         if (m && confirm('¿Registrar una reversión de «'+m.descripcion+'»? Se añadirá un contramovimiento, sin borrar el original.')) {
@@ -1353,7 +1353,7 @@
     const recurrent=m.recurrente_id?data.recurrentes.find(r=>r.id===m.recurrente_id):null;
     return movementEffect(m)+(recurrent?' También se restaurará la próxima fecha del recurrente «'+recurrent.nombre+'».':'');
   }
-  function openCancelMovementDialog(m){
+  function openCancelMovementDialog(m,effectDescription=''){
     let preview;
     try{preview=window.FinanzasEngineV2.cancelMovement(data,m.id,'')}
     catch(error){window.showToast?.(error.message);return}
@@ -1369,7 +1369,7 @@
     if(!dlg){dlg=document.createElement('dialog');dlg.id='v2CancelMovementDialog';dlg.className='dialog movement-cancel-dialog';document.body.appendChild(dlg);}
     const title=m.tipo==='adelanto'?'Anular adelanto y recuperaciones':'Anular movimiento';
     dlg.innerHTML='<div class="dialog-head"><h2>'+title+'</h2><button type="button" class="close" data-cancel-dialog-close aria-label="Cerrar">×</button></div>'+
-      '<p>Esta acción anulará los siguientes registros. Se conservarán en el historial.</p><ul class="movement-cancel-list">'+cancelled.map(x=>'<li><strong>'+esc(typeNames[x.tipo]||x.tipo)+'</strong> · '+esc(x.descripcion||x.persona||'Movimiento')+' · '+money(x.importe_minor,x.moneda)+' · '+esc(formatDate(x.fecha))+'</li>').join('')+'</ul>'+
+      '<p>Esta acción anulará los siguientes registros. Se conservarán en el historial.</p>'+(effectDescription?'<p>'+esc(effectDescription)+'</p>':'')+'<ul class="movement-cancel-list">'+cancelled.map(x=>'<li><strong>'+esc(typeNames[x.tipo]||x.tipo)+'</strong> · '+esc(x.descripcion||x.persona||'Movimiento')+' · '+money(x.importe_minor,x.moneda)+' · '+esc(formatDate(x.fecha))+'</li>').join('')+'</ul>'+
       (m.tipo==='adelanto'?'<p class="muted">Las recuperaciones que ya fueron revertidas no se modificarán y no bloquean la anulación.</p>':'')+
       '<h3>Efecto sobre las cuentas</h3><ul class="movement-cancel-effects">'+(accountEffects||'<li>Sin cambios en las cuentas.</li>')+'</ul>'+
       '<label>Motivo (opcional)<textarea id="v2CancelReason" rows="2" maxlength="300"></textarea></label><p id="v2CancelError" class="error" role="alert"></p>'+
