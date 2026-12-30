@@ -5,6 +5,9 @@ const E=()=>root.FinanzasStageEEngine;
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const displayDate=value=>root.formatDisplayDate?.(value)||String(value||'');
 const money=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{useGrouping:'always',minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' '+c;
+const formatWholeCup=value=>new Intl.NumberFormat('es-ES',{useGrouping:'always',maximumFractionDigits:0}).format(Math.max(0,Math.floor(value||0)));
+const parseWholeCup=raw=>{const value=String(raw??'').trim().replace(/\s/g,'').replace(/\./g,'');return value===''?NaN:Number(value)};
+const parseLocalizedAmount=raw=>{let value=String(raw??'').trim().replace(/\s/g,'');if(!value)return NaN;if(value.includes(',')&&value.includes('.'))value=value.replace(/\./g,'').replace(',','.');else if(value.includes(','))value=value.replace(',','.');return Number(value)};
 const uuid=()=>root.crypto?.randomUUID?.()||'v2-'+Date.now()+'-'+Math.random().toString(36).slice(2);
 const whole=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{useGrouping:'always',maximumFractionDigits:0}).format(Math.floor((n||0)/100))+' '+c;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -211,11 +214,11 @@ function renderDistribution(el,tabs){
  }
  const protectedMarkup=proposal.protegido_minor>0?'<div class="e-proposal-protected"><strong>Protegido para gastar: '+money(proposal.protegido_minor)+'</strong><small>No editable. Este importe permanece disponible para gastos del período.</small></div>':'';
  const householdWarning=proposal.aporte_hogar_aviso?'<p class="muted">'+(proposal.aporte_hogar_estimado?'~ ':'')+esc(proposal.aporte_hogar_aviso)+'</p>':'';
- const lines=proposal.lineas.map((x,i)=>'<div class="e-proposal-row"><div><strong>'+esc(labelFor(x.destino))+'</strong><small>'+esc(x.nombre||x.razon)+'</small></div>'+(x.destino==='flexible'?'<strong data-e-flexible-line>'+money(x.importe_minor)+'</strong>':'<label class="e-amount-edit"><input type="number" min="0" max="'+Math.floor(x.importe_minor/100)+'" step="1" value="'+Math.floor(x.importe_minor/100)+'" data-e-line-amount="'+i+'"> CUP'+(x.destino==='aporte_hogar'&&proposal.aporte_hogar_estimado?' · ~ estimado':'')+'</label>')+'</div>').join('');
+ const lines=proposal.lineas.map((x,i)=>'<div class="e-proposal-row"><div><strong>'+esc(labelFor(x.destino))+'</strong><small>'+esc(x.nombre||x.razon)+'</small></div>'+(x.destino==='flexible'?'<strong data-e-flexible-line>'+money(x.importe_minor)+'</strong>':'<label class="e-amount-edit"><input type="text" inputmode="numeric" value="'+formatWholeCup(x.importe_minor/100)+'" data-e-line-amount="'+i+'"> CUP'+(x.destino==='aporte_hogar'&&proposal.aporte_hogar_estimado?' · ~ estimado':'')+'</label>')+'</div>').join('');
  const householdPercent=proposal.aporte_hogar_porcentaje_ingreso!==null&&proposal.aporte_hogar_porcentaje_ingreso!==undefined?'<p class="muted">Equivale al '+proposal.aporte_hogar_porcentaje_ingreso+' % del cobro principal neto registrado.</p>':'';
  el.innerHTML=tabs+'<article class="e-card"><h3>Propuesta de reparto</h3><p>Importes redondeados a CUP entero. Puedes reducir o ajustar cada línea antes de aceptar; las aportaciones son voluntarias.</p>'+protectedMarkup+householdWarning+householdPercent+lines+'<div class="e-proposal-total"><span>Dinero flexible inicial</span><strong>'+money(proposal.dinero_flexible_minor)+'</strong></div><div class="e-proposal-total"><span>Dinero flexible final</span><strong id="eFlexibleFinal">'+money(proposal.dinero_flexible_minor)+'</strong></div><p id="eProposalWarning" class="error" role="alert"></p><p class="muted">'+esc(proposal.explicacion)+'</p><div class="button-row"><button class="button button-primary" id="eAcceptProposal">Aceptar aportaciones</button><button class="button button-outline" id="eRejectProposal">Rechazar</button></div>'+historyButton+'</article>';
  const updateFlexible=()=>{
-  const values=proposal.lineas.map((line,i)=>{const input=el.querySelector('[data-e-line-amount="'+i+'"]');return line.destino==='flexible'?0:Math.max(0,Math.floor(Number(input?.value||0)*100))});
+  const values=proposal.lineas.map((line,i)=>{const input=el.querySelector('[data-e-line-amount="'+i+'"]');return line.destino==='flexible'?0:Math.max(0,Math.floor(parseWholeCup(input?.value||'0')*100))});
   const consumed=proposal.lineas.reduce((sum,line,i)=>sum+(line.destino==='flexible'?0:values[i]),0);
   const remaining=proposal.dinero_flexible_minor-consumed;
   const valid=remaining>=0;
@@ -290,7 +293,7 @@ function paySuggestedDebt(id,amount,planId){
  const accounts=data.cuentas.filter(a=>a.estado==='activa'&&a.operativa&&a.moneda==='CUP');
  if(!accounts.length){root.alert('No hay una cuenta CUP operativa activa.');return}
  const value=root.prompt('Importe a pagar a '+debt.acreedor+' (máximo sugerido '+money(amount)+'):',String(Math.floor(amount/100)));
- if(value===null)return;const minor=Math.round(Number(value)*100);if(!Number.isSafeInteger(minor)||minor<=0||minor>amount){root.alert('Importe no válido.');return}
+ if(value===null)return;const minor=Math.round(parseLocalizedAmount(value)*100);if(!Number.isSafeInteger(minor)||minor<=0||minor>amount){root.alert('Importe no válido.');return}
  const accountChoice=root.prompt('Cuenta de pago:\n'+accounts.map((a,i)=>(i+1)+'. '+a.nombre).join('\n')+'\nEscribe el número:','1');
  if(accountChoice===null)return;const account=accounts[Number(accountChoice)-1];if(!account){root.alert('Cuenta no válida.');return}
  try{
