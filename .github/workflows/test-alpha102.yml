@@ -1,0 +1,31 @@
+name: Tests alpha.102
+
+on:
+  push:
+    branches:
+      - fix/alpha102-v2.2-interface-v1.2
+    paths:
+      - '**.js'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/test-alpha102.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Suite automatizada (sin generar APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar dependencias
+        run: npm install
+      - name: Ejecutar pruebas
+        run: npm test
