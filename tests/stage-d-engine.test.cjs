@@ -213,3 +213,9 @@ test('anular un pago por período devuelve solo esa ocurrencia a pendiente sin d
  assert.deepEqual(stage.calculateOccurrences(undone,'2026-12-16','2027-01-10').map(x=>x.fecha),['2026-12-15']);
  assert.equal(undone.movimientos.find(x=>x.id==='pay-period-2').estado,'vigente');
 });
+
+test('cada período de cobro equivale a un período financiero entre cobros principales',()=>{
+ const s=fixture();
+ const r=recurring(s,{frecuencia:'cada_periodo',importe_minor:12500,proxima_fecha:'2026-12-05'});
+ assert.equal(stage.monthlyEstimate(r,s.config),12500);
+});
