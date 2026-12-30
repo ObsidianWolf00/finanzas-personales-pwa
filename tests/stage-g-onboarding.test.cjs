@@ -147,9 +147,11 @@ test('la versión de los metadatos coincide con el paquete instalado', () => {
 });
 
 
-test('el paso de reservas usa el tipo seleccionado al crear asignaciones', () => {
-  assert.equal((settings.match(/moneda:currency,tipo:type,estado:'activa'/g) || []).length, 2);
-  assert.doesNotMatch(settings, /moneda:currency,tipo,estado:'activa'/);
+test('el paso de reservas solo crea objetivos y mantiene los tres fondos predefinidos',()=>{
+  assert.match(settings,/tipo:'objetivo'/);
+  assert.match(settings,/initial_reserve_/);
+  assert.doesNotMatch(settings,/name="reserve_type"/);
+  assert.doesNotMatch(settings,/gWizardAddReserve/);
 });
 
 test('crear una cuenta desde el asistente usa un identificador compatible y guarda el estado',()=>{
@@ -181,7 +183,8 @@ test('los borradores excluyen campos sensibles y se limpian tras guardar o añad
   assert.match(settings,/clearWizardDraft\(step\)/);
   assert.match(settings,/function clearWizardDraft\(stepNo\)/);
   assert.match(settings,/clearWizardDraft\(step\);renderWizard\(\);toast\('Deuda añadida/);
-  assert.match(settings,/clearWizardDraft\(step\);renderWizard\(\);toast\('Reserva añadida/);
+  assert.match(settings,/clearWizardDraft\(step\)/);
+  assert.doesNotMatch(settings,/toast\('Reserva añadida/);
 });
 
 
