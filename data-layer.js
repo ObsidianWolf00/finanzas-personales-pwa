@@ -331,25 +331,24 @@
       if (!groups.has(fund.moneda)) groups.set(fund.moneda, []);
       groups.get(fund.moneda).push(fund);
     }
-    const replacements = new Map(), archived = new Set();
+    const replacements = new Map(), archived = new Set(), mergedHistories = new Map();
     for (const funds of groups.values()) {
       if (funds.length < 2) continue;
-      funds.sort((a,b) => String(a.creado_en || '').localeCompare(String(b.creado_en || '')));
-      const keeper = funds[0];
-      const mergedHistory = funds.flatMap(f => (f.historial_estado || []).map(event => ({...event})))
-        .sort((a,b) => String(a.fecha || '').localeCompare(String(b.fecha || '')));
-      for (const duplicate of funds.slice(1)) {
+      const ordered = [...funds].sort((a,b) => String(a.creado_en || '').localeCompare(String(b.creado_en || '')));
+      const keeper = ordered[0];
+      for (const duplicate of ordered.slice(1)) {
         replacements.set(duplicate.id, keeper.id);
         archived.add(duplicate.id);
       }
-      replacements.set(keeper.id, keeper.id);
-      keeper.historial_estado = mergedHistory;
-      keeper.actualizado_en = nowIso();
+      mergedHistories.set(keeper.id, ordered.flatMap(f => (f.historial_estado || []).map(event => ({...event})))
+        .sort((a,b) => String(a.fecha || '').localeCompare(String(b.fecha || ''))));
     }
     if (!replacements.size) return {state:data,changed:false};
-    const asignaciones = (data.asignaciones || []).map(a => archived.has(a.id)
-      ? {...a,estado:'archivada',fusionada_en:replacements.get(a.id),actualizado_en:nowIso()}
-      : replacements.has(a.id) ? {...a,historial_estado:groups.get(a.moneda).sort((x,y)=>String(x.creado_en||'').localeCompare(String(y.creado_en||''))).flatMap(x=>(x.historial_estado||[]).map(event=>({...event}))).sort((x,y)=>String(x.fecha||'').localeCompare(String(y.fecha||''))),actualizado_en:nowIso()} : a);
+    const asignaciones = (data.asignaciones || []).map(a => {
+      if (archived.has(a.id)) return {...a,estado:'archivada',fusionada_en:replacements.get(a.id),actualizado_en:nowIso()};
+      if (mergedHistories.has(a.id)) return {...a,historial_estado:mergedHistories.get(a.id),actualizado_en:nowIso()};
+      return a;
+    });
     const movimientos = (data.movimientos || []).map(m => {
       if (!['aportacion','retirada'].includes(m.tipo) || !replacements.has(m.asignacion_id)) return m;
       return {...m,asignacion_id:replacements.get(m.asignacion_id)};
