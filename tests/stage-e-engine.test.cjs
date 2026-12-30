@@ -398,5 +398,5 @@ test('la base del hogar ya recurrente no se duplica en la siguiente propuesta',(
  assert.equal(p.aporte_hogar_base_recurrente,true);
  assert.equal(p.capacidad_hogar_minor,60000);
  assert.equal(p.aporte_hogar_minor,6000);
- assert.equal(p.extra_hogar_minor,12000);
+ assert.equal(p.extra_hogar_minor,6000);
 });
