@@ -374,7 +374,7 @@
       // Solo conservar el avance si queda vigente un pago realizado después
       // del movimiento anulado. Un anticipo realizado antes para una fecha futura
       // no debe impedir restaurar una ocurrencia actual que quedó pendiente.
-      const hasLaterActivePayment = linkedPayments.some(m =>
+      const hasLaterActivePayment = recurrent?.frecuencia !== 'cada_periodo' && linkedPayments.some(m =>
         m.id !== id && m.estado !== 'anulado' && m.fecha > target.fecha
       );
       const earliest = linkedPayments.map(m => m.proxima_fecha_previa).sort()[0] || target.proxima_fecha_previa;
