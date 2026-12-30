@@ -19,6 +19,24 @@ const legacy = {
   createdAt: '2026-11-01T10:00:00.000Z'
 };
 
+test('C18: fusiona fondos de emergencia duplicados por moneda y reapunta aportaciones y retiradas',()=>{
+ const state=storage.baseState('2026-12-01');
+ const keeper=state.asignaciones.find(a=>a.tipo==='fondo_emergencia');
+ keeper.creado_en='2026-01-01T00:00:00.000Z';
+ state.asignaciones.push({id:'emergency-second',nombre:'Fondo duplicado',tipo:'fondo_emergencia',moneda:'CUP',estado:'activa',creado_en:'2026-02-01T00:00:00.000Z',historial_estado:[{id:'h2',tipo:'aportado',fecha:'2026-02-02'}]});
+ state.movimientos.push(
+  {id:'fund-a',tipo:'aportacion',fecha:'2026-02-01',importe_minor:20000,moneda:'CUP',descripcion:'Aporte uno',asignacion_id:keeper.id,estado:'vigente'},
+  {id:'fund-b',tipo:'aportacion',fecha:'2026-02-02',importe_minor:30000,moneda:'CUP',descripcion:'Aporte dos',asignacion_id:'emergency-second',estado:'vigente'}
+ );
+ const merged=storage.mergeDuplicateEmergencyFunds(state);
+ assert.equal(merged.changed,true);
+ assert.equal(merged.state.asignaciones.filter(a=>a.tipo==='fondo_emergencia'&&a.moneda==='CUP'&&a.estado==='activa').length,1);
+ assert.equal(merged.state.movimientos.find(m=>m.id==='fund-b').asignacion_id,keeper.id);
+ assert.equal(merged.state.asignaciones.find(a=>a.id==='emergency-second').fusionada_en,keeper.id);
+ assert.equal(merged.state.asignaciones.find(a=>a.id===keeper.id).historial_estado.length,1);
+ assert.equal(merged.state.movimientos.reduce((sum,m)=>sum+m.importe_minor,0),50000);
+});
+
 test('una instalación nueva no crea cuentas automáticamente y la migración antigua conserva sus cuatro cuentas', () => {
   const fresh = storage.baseState('2026-12-01');
   assert.deepEqual(fresh.cuentas, []);
