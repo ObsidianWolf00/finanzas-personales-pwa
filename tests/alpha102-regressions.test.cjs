@@ -140,7 +140,8 @@ test('el aporte al hogar no se reserva: permanece flexible hasta guardar el gast
 test('el pago sugerido desde reparto abre el formulario común y solo se registra al confirmar',()=>{
  const planner=fs.readFileSync('stage-e-ui.js','utf8');
  const debt=fs.readFileSync('stage-d-debt-ui.js','utf8');
- const pay=planner.slice(planner.indexOf('function paySuggestedDebt'),planner.indexOf('root.offerExtraordinaryIncomeDistribution'));
+ const start=planner.indexOf('function paySuggestedDebt'),end=planner.indexOf('\nroot.offerExtraordinaryIncomeDistribution',start);
+ const pay=planner.slice(start,end);
  assert.match(pay,/showStageDDebtFromPlan\(id,planId\|\|null\)/);
  assert.doesNotMatch(pay,/registerPayment/);
  assert.match(debt,/window\.showStageDDebtFromPlan=\(id,planId=null\)/);
