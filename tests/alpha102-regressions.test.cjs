@@ -120,3 +120,11 @@ test('la propuesta permite fijar la base segura del hogar como recurrente por pe
  assert.match(recurring,/Cada período de cobro/);
  assert.match(engine,/cada_periodo/);
 });
+
+test('A9: gasto e ingreso muestran Deshacer durante seis segundos y anulan con el motivo requerido',()=>{
+ const movement=fs.readFileSync('stage-b-ui.js','utf8');
+ assert.match(movement,/function showMovementUndoToast\(movementId\)/);
+ assert.match(movement,/movementUndoTimer=setTimeout\(\(\)=>\{toast\.classList\.remove\('show','toast-with-action'\)/);
+ assert.match(movement,/cancelMovement\(data,movementId,'Deshecho al instante'\)/);
+ assert.match(movement,/const undoMovementId=!id&&\['gasto','ingreso'\]\.includes\(type\)\?m\.id:null/);
+});
