@@ -8,8 +8,10 @@ const finance=fs.readFileSync('finance-engine.js','utf8');
 
 test('A1: el selector de pago recurrente incluye todos los recurrentes activos',()=>{
  assert.match(movement,/data\.recurrentes\|\|\[\]\)\.filter\(r=>r\.estado==='activo'\)/);
- assert.match(recurring,/id="stageDActionDialog" class="dialog recurring-action-dialog"/);
- assert.match(recurring,/actionDialog\.showModal\(\)/);
+ assert.match(recurring,/root\.openMovementV2\(null,\{tipo:'gasto'/);
+ assert.match(movement,/defaults\.recurrente_id/);
+ assert.match(movement,/v2Recurring/);
+ assert.match(fs.readFileSync('styles.css','utf8'),/\.movement-entry-dialog[\s\S]*height: 100%/);
 });
 
 test('A4: una transferencia filtra origen y destino por moneda y bloquea guardar sin dos cuentas',()=>{
