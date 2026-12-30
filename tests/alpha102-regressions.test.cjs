@@ -89,7 +89,7 @@ test('la transferencia solo permite cuentas del mismo tipo de moneda y bloquea s
  const movement=fs.readFileSync('stage-b-ui.js','utf8');
  assert.match(movement,/const refreshTransferAvailability=/);
  assert.match(movement,/destinationCount/);
- assert.match(movement,/transferSubmit\)disabled/);
+ assert.match(movement,/if\(transferSubmit\)transferSubmit\.disabled=/);
  assert.match(movement,/a\.moneda===currency/);
 });
 test('la anulación de adelanto muestra la cadena y el efecto de cuentas',()=>{
