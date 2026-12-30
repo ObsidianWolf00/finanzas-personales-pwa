@@ -1396,14 +1396,14 @@
     const after=window.FinanzasEngineV2.calculateBalances(preview).cuentas;
     const accountEffects=data.cuentas.filter(a=>(before[a.id]||0)!==(after[a.id]||0)).map(a=>{
       const delta=(after[a.id]||0)-(before[a.id]||0);
-      return '<li>'+esc(a.nombre)+' ('+a.moneda+'): <strong>'+(delta>0?'+':'−')+money(Math.abs(delta),a.moneda)+'</strong></li>';
+      return '<li>'+esc(a.nombre)+' ('+a.moneda+'): saldo anterior <strong>'+money(before[a.id]||0,a.moneda)+'</strong>; saldo posterior <strong>'+money(after[a.id]||0,a.moneda)+'</strong> (variación '+(delta>0?'+':'−')+money(Math.abs(delta),a.moneda)+')</li>';
     }).join('');
     let dlg=document.getElementById('v2CancelMovementDialog');
     if(!dlg){dlg=document.createElement('dialog');dlg.id='v2CancelMovementDialog';dlg.className='dialog movement-cancel-dialog';document.body.appendChild(dlg);}
-    const title=m.tipo==='adelanto'?'Anular adelanto y recuperaciones':'Anular movimiento';
+    const title=m.tipo==='adelanto'?'Anular adelanto y cadena de recuperaciones':'Anular movimiento';
     dlg.innerHTML='<div class="dialog-head"><h2>'+title+'</h2><button type="button" class="close" data-cancel-dialog-close aria-label="Cerrar">×</button></div>'+
       '<p>Esta acción anulará los siguientes registros. Se conservarán en el historial.</p>'+(effectDescription?'<p>'+esc(effectDescription)+'</p>':'')+'<ul class="movement-cancel-list">'+cancelled.map(x=>'<li><strong>'+esc(typeNames[x.tipo]||x.tipo)+'</strong> · '+esc(x.descripcion||x.persona||'Movimiento')+' · '+money(x.importe_minor,x.moneda)+' · '+esc(formatDate(x.fecha))+'</li>').join('')+'</ul>'+
-      (m.tipo==='adelanto'?'<p class="muted">Las recuperaciones que ya fueron revertidas no se modificarán y no bloquean la anulación.</p>':'')+
+      (m.tipo==='adelanto'?'<p class="muted">Las recuperaciones ya revertidas no bloquean la anulación; se anularán junto con sus reversiones para cerrar la cadena completa.</p>':'')+
       '<h3>Efecto sobre las cuentas</h3><ul class="movement-cancel-effects">'+(accountEffects||'<li>Sin cambios en las cuentas.</li>')+'</ul>'+
       '<label>Motivo (opcional)<textarea id="v2CancelReason" rows="2" maxlength="300"></textarea></label><p id="v2CancelError" class="error" role="alert"></p>'+
       '<div class="dialog-actions"><button type="button" class="button button-outline" data-cancel-dialog-close>Volver</button><button type="button" class="button button-danger" id="v2ConfirmCancel">Anular</button></div>';
