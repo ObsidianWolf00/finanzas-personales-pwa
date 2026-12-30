@@ -14,6 +14,7 @@ function renderRecurringPreview(form){
  const host=$('stageDRecurringPreview');if(!host||!form)return;
  const start=form.elements.proxima_fecha.value,amount=Math.round(parseLocalizedAmount(form.elements.importe.value)*100),frequency=form.elements.frecuencia.value,currency=form.elements.moneda.value;
  if(!start||!Number.isSafeInteger(amount)||amount<=0){host.innerHTML='<p class="muted">Completa el importe y la próxima fecha para ver las ocurrencias.</p>';return}
+ if(frequency==='cada_periodo'){host.innerHTML='<p class="muted">Se generará una ocurrencia al inicio de cada nuevo período de cobro, cuando registres el siguiente cobro principal.</p>';return}
  try{
   const candidate={id:editing||'preview-recurring',nombre:form.elements.nombre.value.trim()||'Este gasto',importe_minor:amount,moneda:currency,frecuencia:frequency,proxima_fecha:start,n_dias:Number(form.elements.n_dias.value),dia_semana:Number(form.elements.dia_semana.value),dia_mes:Number(form.elements.dia_mes.value),variabilidad_pct:Number(form.elements.variabilidad_pct.value)||0,naturaleza:form.elements.naturaleza.value,estado:'activo',categoria_id:form.elements.categoria_id.value};
   const days=frequency==='anual'?1100:frequency==='mensual'?100:frequency==='cada_n_dias'?Math.max(30,candidate.n_dias*3+10):frequency==='semanal'?35:14;
