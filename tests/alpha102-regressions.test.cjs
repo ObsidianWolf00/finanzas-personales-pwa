@@ -87,7 +87,7 @@ test('los importes visibles y editables usan miles y coma decimal',()=>{
 });
 test('la transferencia solo permite cuentas del mismo tipo de moneda y bloquea si no hay destino',()=>{
  const movement=fs.readFileSync('stage-b-ui.js','utf8');
- assert.match(movement,/function updateTransferAccounts/);
+ assert.match(movement,/const refreshTransferAvailability=/);
  assert.match(movement,/destinationCount/);
  assert.match(movement,/transferSubmit\.disabled/);
  assert.match(movement,/a\.moneda===currency/);
@@ -104,7 +104,7 @@ test('la anulación de adelanto muestra la cadena y el efecto de cuentas',()=>{
 test('el horizonte prudente usa la fecha calculada de hoy más seis días y no sustituye vencimientos ausentes',()=>{
  const planner=fs.readFileSync('stage-e-engine.js','utf8');
  const ui=fs.readFileSync('stage-e-ui.js','utf8');
- assert.match(planner,/addDays\(today,6\)/);
+ assert.match(planner,/addDays\(today,\s*6\)/);
  assert.match(ui,/fecha:x\.fecha_compromiso\|\|x\.fecha_limite\|\|null/);
  assert.doesNotMatch(ui,/fecha:x\.fecha_compromiso\|\|x\.fecha_limite\|\|plan\.horizonte/);
 });
