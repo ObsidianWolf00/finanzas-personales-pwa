@@ -347,6 +347,17 @@ test('C16: gasto no modelado histórico establece el mínimo protegido según la
  assert.equal(p.dinero_flexible_minor-p.protegido_minor,115000);
 });
 
+test('un ingreso extraordinario usa su propio importe como base del reparto y conserva su origen',()=>{
+ const s=fixture({cash:100000});
+ const plan=planner.calculatePlan(s,'2026-12-01');
+ plan.dinero_flexible_minor=100000;
+ const proposal=planner.buildDistributionPlan(s,plan,{base_minor:10000,origen:'extraordinario'});
+ assert.equal(proposal.disponible,true);
+ assert.equal(proposal.dinero_flexible_minor,10000);
+ assert.equal(proposal.origen,'extraordinario');
+ assert.equal(proposal.protegido_minor,4000);
+});
+
 test('C17: el gasto esencial calculado se redondea al múltiplo de 5 CUP y el manual se respeta',()=>{
  const s=fixture({cash:0});
  s.recurrentes.push({id:'essential-calc',nombre:'Esencial calculado',importe_minor:86667,moneda:'CUP',categoria_id:s.categorias[0].id,naturaleza:'esencial',frecuencia:'mensual',proxima_fecha:'2026-12-05',variabilidad_pct:0,estado:'activo'});
