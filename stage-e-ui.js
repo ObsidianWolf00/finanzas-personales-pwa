@@ -124,11 +124,15 @@ function renderPlanHistory(el,tabs){
   const period=periods.find(p=>p.id===record.periodo_id);
   const periodLabel=period?displayDate(period.inicio)+' → '+(period.cierre?displayDate(period.cierre):'abierto'):'Período no disponible';
   const decision=record.decision==='aceptado'?'Aceptado':record.decision==='rechazado'?'Rechazado':'Propuesta registrada';
-  const lines=(record.lineas||[]).map(line=>'<div class="e-due-row"><strong>'+esc(labelFor(line.destino))+'</strong><span>'+esc(line.nombre||line.razon||'')+'</span><b>'+money(line.importe_minor||0)+'</b></div>').join('');
+  const lines=(record.lineas||[]).map(line=>{
+   const paid=line.destino==='pago_deuda'?(record.pagos_deuda_minor?.[line.referencia_id]||0):0;
+   const status=line.destino==='pago_deuda'?(paid>0?'Pago confirmado: '+money(paid)+' · resto pendiente':'Pago sugerido · pendiente de registrar'):'';
+   return '<div class="e-due-row"><strong>'+esc(labelFor(line.destino))+'</strong><span>'+esc(line.nombre||line.razon||'')+(status?' · '+esc(status):'')+'</span><b>'+money(line.importe_minor||0)+'</b></div>';
+  }).join('');
   const contributions=(record.movimientos_aportacion||[]).map(id=>data.movimientos.find(m=>m.id===id)).filter(Boolean);
   const contributionHtml=contributions.length?'<h4>Aportaciones registradas</h4>'+contributions.map(m=>'<div class="e-due-row"><span>'+esc(displayDate(m.fecha))+' · '+esc(m.descripcion||'Aportación')+'</span><b>'+money(m.importe_minor,m.moneda)+'</b></div>').join(''):'';
   const debtRows=Object.entries(record.pagos_deuda_minor||{}).filter(([,amount])=>amount>0).map(([id,amount])=>{const debt=data.deudas.find(d=>d.id===id);return '<div class="e-due-row"><span>'+esc(debt?.acreedor||'Deuda no disponible')+' · pagos confirmados</span><b>'+money(amount,debt?.moneda||'CUP')+'</b></div>'}).join('');
-  return '<article class="e-card e-plan-history-card"><div class="section-head"><div><h3>'+decision+'</h3><p class="muted">'+esc(displayDate(record.fecha)||'Fecha no disponible')+' · '+esc(periodLabel)+'</p></div><span class="e-mode">'+(record.decision==='aceptado'?'Registrado':'Sin aportaciones')+'</span></div>'+(lines?'<h4>Distribución decidida</h4>'+lines:'<p class="muted">No se aceptaron aportaciones en esta propuesta.</p>')+contributionHtml+(debtRows?'<h4>Pagos de deuda confirmados</h4>'+debtRows:'')+'</article>';
+  return '<article class="e-card e-plan-history-card"><div class="section-head"><div><h3>'+decision+'</h3><p class="muted">'+esc(displayDate(record.fecha)||'Fecha no disponible')+' · '+esc(periodLabel)+'</p></div><span class="e-mode">'+(record.decision==='aceptado'?'Registrado':'Sin aportaciones')+'</span></div>'+(lines?'<h4>Asignaciones de la propuesta</h4>'+lines:'<p class="muted">No se aceptaron aportaciones en esta propuesta.</p>')+contributionHtml+(debtRows?'<h4>Pagos de deuda confirmados</h4>'+debtRows:'')+'</article>';
  }).join('');
  el.innerHTML=tabs+'<button type="button" class="text-button" data-e-back-reparto>Volver a Reparto</button><article class="e-card"><h3>Historial de decisiones de reparto</h3><p class="muted">Aquí aparecen las propuestas aceptadas o rechazadas por período. Las aportaciones solo figuran como ejecutadas cuando existe un movimiento real vinculado; los pagos de deuda se registran por separado.</p></article>'+(cards||'<div class="empty">Todavía no hay decisiones de reparto guardadas.</div>');
  bindTabs(el);el.querySelector('[data-e-back-reparto]')?.addEventListener('click',()=>{historyVisible=false;renderPlan()});
