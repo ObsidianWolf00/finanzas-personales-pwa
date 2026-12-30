@@ -738,6 +738,17 @@ test('omitir Reservas abre el resumen y no marca el asistente como completado ha
   assert.equal(h.stored().metadatos.asistente_primer_uso.completado,true);
   assert.equal(h.stored().metadatos.asistente_primer_uso.resumen_pendiente,false);
 });
+test('reanudar manualmente el asistente elimina la marca de salida voluntaria',()=>{
+  const h=createAssistantHarness('',4);
+  const state=h.stored();
+  state.metadatos.asistente_primer_uso.salida_pendiente=true;
+  h.root.FinanzasStorageV2.saveState(state);
+  h.root.startStageGAssistant();
+  assert.equal(h.stored().metadatos.asistente_primer_uso.salida_pendiente,false);
+  assert.equal(h.stored().metadatos.asistente_primer_uso.paso,4);
+  assert.match(h.host.innerHTML,/PASO 3 DE 7/);
+});
+
 test('el asistente reanuda directamente el resumen final pendiente',()=>{
   const h=createAssistantHarness('',8);
   const state=h.stored();
