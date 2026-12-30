@@ -241,3 +241,11 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Antes, el snapshot del reparto descontaba ese importe de la línea flexible y guardaba la línea de hogar como aceptada antes de que el usuario confirmara el gasto. Si cancelaba el formulario, el saldo real no cambiaba, pero el snapshot histórico mostraba menos dinero flexible.
 - Ahora el importe de hogar no se resta del flexible ni se guarda como línea ejecutada del reparto. El gasto real, si se confirma, queda registrado por el formulario común con `origen_reparto: 'hogar'`; si se cancela, el importe permanece flexible.
 - Se añade regresión estática para impedir que el flujo vuelva a reservarlo anticipadamente.
+
+
+## 2026-12-30 — Pagos de deuda desde el reparto e historial
+
+- La acción «Registrar pago» de una propuesta aceptada ya no utiliza ventanas emergentes ni registra un pago directamente. Abre el formulario común de deuda, donde se introduce el importe realmente pagado, se selecciona la cuenta y la fecha, y se confirma expresamente si un pago inferior a la cuota cuenta como cuota pagada.
+- El pago solo modifica el historial del reparto después de que el formulario común lo registra correctamente. La propuesta aceptada por sí sola no crea pagos ni reduce el saldo de la deuda.
+- El historial identifica cada importe de deuda como sugerido y pendiente de registrar, o muestra el importe confirmado cuando existe un pago real. Las aportaciones se siguen identificando por sus movimientos vinculados.
+- Se añaden pruebas de regresión para impedir el registro directo desde el reparto y evitar presentar recomendaciones como ejecuciones.
