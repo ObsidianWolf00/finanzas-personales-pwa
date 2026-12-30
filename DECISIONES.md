@@ -196,3 +196,12 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - `fecha_inicio_real` se fija al completar el asistente de primer uso. No debe adelantarse por la fecha de instalación ni modificarse en posteriores aperturas del asistente.
 - El calendario laboral parte de lunes a viernes como días laborables. No se presume ningún feriado nacional o local: el usuario añade excepciones cuando confirma que no trabaja esos días. Esta base es conservadora porque puede reservar más compromisos, pero evita asumir días libres no confirmados.
 - En el asistente de primer uso, los importes se introducen con separador decimal español (coma). La fecha del último cobro no se propone automáticamente en una instalación nueva: debe elegirse explícitamente antes de crear el período inicial.
+
+
+## alpha.102 — correcciones iniciales sobre alpha.101
+
+- **Esp. v2.2 §2.2 / Prueba integral A3:** el campo manual de gasto esencial queda vacío mientras no exista un valor introducido por el usuario. El valor calculado se presenta por separado y se redondea hacia arriba a múltiplos de 5 CUP; el motor usa el mismo cálculo para los hitos.
+- **Esp. v2.2 §2.8 / Prueba integral A12:** el mes propuesto al registrar un cobro considera también el mes del período abierto. Si este ya corresponde al mes de recepción o a uno posterior, se propone el mes siguiente al período.
+- **Prueba integral A7:** en modo prudente Inicio presenta el horizonte real del cálculo (hoy + 6), no la fecha máxima conservadora de cobro.
+- **Esp. v2.2 §2.6 / Prueba integral A8:** la lista de comprometido utiliza la fecha de la próxima cuota cuando la deuda tiene cuotas; si no, utiliza su fecha límite.
+- Se añadieron pruebas numéricas para C17 y C20.
