@@ -59,6 +59,8 @@ test('las acciones del plan usan UUID compatible con WebView sin crypto.randomUU
   assert.doesNotMatch(source,/crypto\.randomUUID\(\)/);
   assert.match(source,/id:uuid\(\)/);
 });
-test('los pagos sugeridos de deudas solo pueden salir de cuentas CUP operativas',()=>{
-  assert.match(source,/data\.cuentas\.filter\(a=>a\.estado==='activa'&&a\.operativa&&a\.moneda==='CUP'\)/);
+test('el formulario común de deuda permite cuentas activas de la moneda de la obligación',()=>{
+  const debtUi=fs.readFileSync(path.join(root,'stage-d-debt-ui.js'),'utf8');
+  assert.match(debtUi,/data\.cuentas\.filter\(a=>a\.estado==='activa'&&a\.moneda===d\.moneda\)/);
+  assert.match(debtUi,/if\(!paymentAccount\.operativa&&!confirm\(/);
 });
