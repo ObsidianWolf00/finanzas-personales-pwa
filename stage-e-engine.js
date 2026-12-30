@@ -235,7 +235,7 @@ function buildDistributionPlan(state,plan,options={}){
    householdWarning='Estimación prudente: mejorará con más períodos';
   }
   if(Number.isSafeInteger(householdConfig.tope_minor)&&householdConfig.tope_minor>0)household=Math.min(household,householdConfig.tope_minor);
-  household=floorCup(household);
+  household=Math.floor(Math.max(0,household)/500)*500;
  }
  const r3=Math.max(0,k-household);
  const debtList=(state.deudas||[]).map(d=>root.FinanzasStageDDebtEngine.deriveDebt(state,d,plan.fecha_hoy,plan.horizonte)).filter(d=>d.moneda==='CUP'&&d.tipo!=='compromiso_condicionado'&&['pendiente','parcial'].includes(d.estado_derivado)&&!d.urgente&&d.saldo_pendiente_minor>0).map(d=>({id:d.id,nombre:d.acreedor,prioridad:d.prioridad,fecha_limite:d.fecha_limite,saldo_pendiente_minor:d.saldo_pendiente_minor,necesidad_minor:d.saldo_pendiente_minor,destino:'pago_deuda'}));
