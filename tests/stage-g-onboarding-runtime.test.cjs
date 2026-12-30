@@ -330,7 +330,8 @@ test('salir del asistente conserva el paso actual para continuar después', () =
   h.root.goto = view => { destination = view; };
   h.exit().onclick();
   const progress = h.stored().metadatos.asistente_primer_uso;
-  assert.equal(destination, 'configuracion');
+  assert.equal(destination, 'inicio');
+  assert.equal(progress.salida_pendiente, true);
   assert.equal(progress.paso, 4);
   assert.equal(progress.iniciado, true);
   assert.equal(progress.completado, false);
