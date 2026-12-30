@@ -20,11 +20,13 @@ const ACCOUNT_TEMPLATES=[
   {key:'usd',name:'Reserva USD',currency:'USD',type:'divisas',operational:false}
  ];
 const TEMPLATES=[
- {key:'work-lunch',name:'Almuerzo en el trabajo',frequency:'laboral',nature:'esencial',status:'activo',category:'Alimentación',notes:'Un ticket diario',amount:20},
- {key:'second-lunch',name:'Segundo ticket de almuerzo',frequency:'laboral',nature:'discrecional',status:'previsto',category:'Alimentación',notes:'Mejora opcional',amount:20},
- {key:'mobile-data',name:'Paquete de datos',frequency:'cada_n_dias',nature:'importante',status:'activo',category:'Comunicaciones',notes:'Precio original 360 CUP con 10 % de descuento; unos dos al mes',amount:324,nDays:15},
- {key:'gym',name:'Gimnasio',frequency:'mensual',nature:'importante',status:'previsto',category:'Salud y bienestar',notes:'Evaluar antes de activarlo',amount:2000},
- {key:'peanuts',name:'Maní',frequency:'laboral',nature:'discrecional',status:'previsto',category:'Alimentación',notes:'Disponibilidad variable; no asumir que siempre habrá',amount:230}
+ {key:'work-school',name:'Comida trabajo/escuela',frequency:'laboral',nature:'esencial',status:'previsto',category:'Alimentación'},
+ {key:'transport',name:'Transporte',frequency:'laboral',nature:'esencial',status:'previsto',category:'Transporte'},
+ {key:'data-internet',name:'Datos/internet',frequency:'mensual',nature:'importante',status:'previsto',category:'Comunicaciones',nDays:30},
+ {key:'housing',name:'Vivienda/alquiler',frequency:'mensual',nature:'esencial',status:'previsto',category:'Vivienda'},
+ {key:'utilities',name:'Electricidad/agua/gas',frequency:'mensual',nature:'esencial',status:'previsto',category:'Hogar y vida cotidiana'},
+ {key:'family-help',name:'Ayuda familiares',frequency:'mensual',nature:'importante',status:'previsto',category:'Familia y relaciones'},
+ {key:'subscription',name:'Membresía/suscripción',frequency:'mensual',nature:'discrecional',status:'previsto',category:'Ocio y entretenimiento'}
 ];
 let data=null,step=1,returnTo='configuracion';
 function toast(s){if(root.showToast)root.showToast(s);else console.info(s)}
@@ -239,8 +241,8 @@ function renderWizard(){
   const names=root.FinanzasStageCEngine.DAYS;
   body='<p>Selecciona los días que normalmente trabajas. Podrás añadir vacaciones, feriados y excepciones después en Calendario laboral.</p><div class="form-grid">'+names.map((name,i)=>'<label class="checkline"><input type="checkbox" name="workday" value="'+(i+1)+'" '+(data.config.dias_laborales.includes(i+1)?'checked':'')+'> '+name[0].toUpperCase()+name.slice(1)+'</label>').join('')+'</div>';
  }else if(step===5){
-  body='<p>Plantillas opcionales del Anexo A. Todas aparecen sin marcar. Al seleccionar una, confirma el importe, estado y próxima fecha; ninguna se incorpora sin tu decisión.</p>'+
-   TEMPLATES.map(t=>'<article class="goal-card"><label class="checkline"><input type="checkbox" name="template" value="'+t.key+'"> <strong>'+esc(t.name)+'</strong></label><div class="form-grid"><label>Importe (CUP)<input name="amount_'+t.key+'" type="text" inputmode="decimal" placeholder="0,00" value="'+String(t.amount).replace('.',',')+'" required></label><label>Estado<select name="status_'+t.key+'"><option value="activo" '+(t.status==='activo'?'selected':'')+'>Activo</option><option value="previsto" '+(t.status==='previsto'?'selected':'')+'>Previsto</option></select></label></div>'+'<label>Próxima fecha<input name="date_'+t.key+'" type="date" value="'+today()+'" required></label><small class="muted">'+esc(t.frequency)+' · '+esc(t.nature)+' · '+esc(t.notes)+'</small></article>').join('')+
+  body='<p>Plantillas genéricas y opcionales. Todas aparecen sin marcar. Puedes editar nombre, categoría, naturaleza y frecuencia. Para activar un recurrente tendrás que introducir su importe y próxima fecha.</p>'+
+   TEMPLATES.map(t=>'<article class="goal-card"><label class="checkline"><input type="checkbox" name="template" value="'+t.key+'"> <strong>'+esc(t.name)+'</strong></label><div class="form-grid"><label>Nombre<input name="name_'+t.key+'" value="'+esc(t.name)+'" maxlength="100" required></label><label>Importe (CUP)<input name="amount_'+t.key+'" type="text" inputmode="decimal" placeholder="0,00" required></label><label>Categoría<select name="category_'+t.key+'">'+opts(data.categorias.filter(x=>x.estado==='activa'),x=>'<option value="'+esc(x.id)+'" '+(x.nombre===t.category?'selected':'')+'>'+esc(x.nombre)+'</option>')+'</select></label><label>Naturaleza<select name="nature_'+t.key+'">'+[['esencial','Esencial'],['importante','Importante'],['discrecional','Discrecional']].map(([v,l])=>'<option value="'+v+'" '+(t.nature===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Frecuencia<select name="frequency_'+t.key+'">'+[['diaria','Diaria'],['laboral','Cada laborable'],['semanal','Semanal'],['mensual','Mensual'],['anual','Anual'],['cada_n_dias','Cada N días']].map(([v,l])=>'<option value="'+v+'" '+(t.frequency===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Estado<select name="status_'+t.key+'"><option value="previsto" selected>Previsto</option><option value="activo">Activo</option></select></label><label>Próxima fecha<input name="date_'+t.key+'" type="date" value="'+today()+'" required></label><label>Cada N días (si aplica)<input name="ndays_'+t.key+'" type="number" min="1" max="365" value="'+(t.nDays||30)+'"></label></div></article>').join('')+
    '<button type="button" class="button button-outline" id="gWizardAddRecurring">+ Añadir mi propio recurrente</button>';
  }else if(step===6){
   const value=data.config.gasto_esencial_mensual_manual_minor;
@@ -370,12 +372,15 @@ function advanceWizard(host){
    const selected=[...host.querySelectorAll('input[name="template"]:checked')].map(x=>x.value);
    let next=data;
    for(const key of selected){
-    const t=TEMPLATES.find(x=>x.key===key),category=categoryId(t.category);
-    if(!category)throw new Error('No se encontró la categoría activa «'+t.category+'».');
-    const amountMinor=wizardMinorAmount(host.querySelector('[name="amount_'+key+'"]').value,'El importe de «'+t.name+'»');
-    const status=host.querySelector('[name="status_'+key+'"]').value;
+    const t=TEMPLATES.find(x=>x.key===key);
     if(next.recurrentes.some(x=>x.origen_plantilla_asistente===t.key))continue;
-    const nextDate=host.querySelector('[name="date_'+key+'"]')?.value||today();const recurring={id:uuid(),origen_plantilla_asistente:t.key,nombre:t.name,importe_minor:amountMinor,moneda:'CUP',categoria_id:category,naturaleza:t.nature,frecuencia:t.frequency,proxima_fecha:nextDate,n_dias:t.nDays||null,dia_semana:1,dia_mes:Number(nextDate.slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:t.notes};
+    const name=String(f.elements['name_'+key].value||'').trim(),category=f.elements['category_'+key].value;
+    const amountMinor=wizardMinorAmount(f.elements['amount_'+key].value,'El importe de «'+name+'»');
+    const status=f.elements['status_'+key].value,nature=f.elements['nature_'+key].value,frequency=f.elements['frequency_'+key].value;
+    const nextDate=String(f.elements['date_'+key].value||'').trim();
+    if(!name||!category||!nextDate)throw new Error('Completa nombre, categoría y próxima fecha para «'+t.name+'».');
+    const nDays=frequency==='cada_n_dias'?Number(f.elements['ndays_'+key].value):null;
+    const recurring={id:uuid(),origen_plantilla_asistente:t.key,nombre:name,importe_minor:amountMinor,moneda:'CUP',categoria_id:category,naturaleza:nature,frecuencia:frequency,proxima_fecha:nextDate,n_dias:nDays,dia_semana:1,dia_mes:Number(nextDate.slice(8,10)),variabilidad_pct:0,cuenta_habitual_id:null,estado:status,notas:'Plantilla genérica editable del asistente.'};
     next=root.FinanzasStageDEngine.saveRecurring(next,recurring);
    }
    data=next;
