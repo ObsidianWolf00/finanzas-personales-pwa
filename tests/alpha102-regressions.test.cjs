@@ -25,3 +25,13 @@ test('A5: el diálogo de anulación muestra registros y efectos de cuenta',()=>{
  assert.match(movement,/movement-cancel-effects/);
  assert.match(finance,/const cancelledIds = new Set\(\[id\]\)/);
 });
+
+test('el ingreso extraordinario ofrece abrir la cascada con el importe recibido',()=>{
+ const movement=fs.readFileSync('stage-b-ui.js','utf8');
+ const planner=fs.readFileSync('stage-e-ui.js','utf8');
+ assert.match(movement,/showExtraordinaryIncomeOffer/);
+ assert.match(movement,/Ver cómo repartirlo/);
+ assert.match(movement,/m\.subtipo==='extraordinario'&&m\.moneda==='CUP'&&m\.importe_minor>=1000/);
+ assert.match(planner,/buildDistributionPlan\(data,plan,\{base_minor:amount,origen:'extraordinario'\}\)/);
+ assert.match(planner,/origen:proposal\.origen\|\|'periodo'/);
+});
