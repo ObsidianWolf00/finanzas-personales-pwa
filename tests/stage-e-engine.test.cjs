@@ -297,6 +297,25 @@ test('las reservas descubiertas en EUR y USD generan alerta sin mezclar monedas'
 });
 
 
+test('C17: el gasto esencial calculado se redondea al múltiplo de 5 CUP y el manual se respeta',()=>{
+ const s=fixture({cash:0});
+ s.recurrentes.push({id:'essential-calc',nombre:'Esencial calculado',importe_minor:86667,moneda:'CUP',categoria_id:s.categorias[0].id,naturaleza:'esencial',frecuencia:'mensual',proxima_fecha:'2026-12-05',variabilidad_pct:0,estado:'activo'});
+ s.asignaciones.push({id:'allocation-emergency',nombre:'Fondo',tipo:'fondo_emergencia',moneda:'CUP',estado:'activa'});
+ let fund=planner.emergencyFund(s,finance.calculateBalances(s));
+ assert.equal(fund.gasto_esencial_mensual_minor,87000);
+ assert.deepEqual(fund.hitos_minor,[87000,261000,522000]);
+ s.config.gasto_esencial_mensual_manual_minor=86667;
+ fund=planner.emergencyFund(s,finance.calculateBalances(s));
+ assert.equal(fund.gasto_esencial_mensual_minor,86667);
+ assert.deepEqual(fund.hitos_minor,[86700,260100,520100]);
+});
+
+test('C20: si el período vigente es posterior al mes del cobro, propone el mes siguiente al período',()=>{
+ assert.equal(stageC.suggestPayMonth('2026-12-23','2027-01'),'2027-02');
+ assert.equal(stageC.suggestPayMonth('2026-12-10','2026-11'),'2026-12');
+ assert.equal(stageC.suggestPayMonth('2026-12-23','2026-11'),'2027-01');
+});
+
 test('los hitos del fondo de emergencia se redondean hacia arriba al CUP entero',()=>{
  const s=fixture({cash:0});
  s.config.gasto_esencial_mensual_manual_minor=200067;
