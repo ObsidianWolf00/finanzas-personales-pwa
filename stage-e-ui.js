@@ -11,6 +11,14 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const defaultOperationalAccount=(currency='CUP')=>data?.cuentas?.find(a=>a.estado==='activa'&&a.operativa&&a.moneda===currency)?.id||null;
 let data=null,plan=null,tab='presupuesto',proposal=null,simulation=null,historyVisible=false;
 function current(){data=root.FinanzasStorageV2.readCurrent();return data}
+function offerExtraordinaryIncomeDistribution(amount){
+ current();if(!data)return false;
+ plan=E().calculatePlan(data,today());tab='reparto';historyVisible=false;
+ const next=E().buildDistributionPlan(data,plan,{base_minor:amount,origen:'extraordinario'});
+ proposal=next.disponible?next:null;
+ renderHome();renderPlan();
+ return Boolean(proposal);
+}
 function refresh(){
  try{
   current();if(!data)return;
@@ -184,7 +192,7 @@ function renderDistribution(el,tabs){
  const historyButton='<button type="button" class="text-button" data-e-plan-history>Ver historial de planes</button>';
  const bindHistory=()=>el.querySelector('[data-e-plan-history]')?.addEventListener('click',()=>{historyVisible=true;renderPlan()});
  const hasDecision=data.planes.some(p=>p.tipo==='reparto'&&p.periodo_id===plan.periodo_id);
- if(!plan.permite_reparto){
+ if(!plan.permite_reparto&&proposal?.origen!=='extraordinario'){
   el.innerHTML=tabs+'<article class="e-card"><h3>Reparto no disponible</h3><p>'+(plan.estado==='deficit'?'Existe un déficit: primero hay que cubrir los compromisos y necesidades.':plan.modo==='prudente'?'Durante el modo prudente no se recomiendan aportaciones.':'El dinero flexible es inferior a 10 CUP.')+'</p>'+historyButton+'</article>';bindHistory();return;
  }
  if(hasDecision&&!proposal){
@@ -242,9 +250,9 @@ function acceptProposal(){
   const contributionTotal=contributionLines.reduce((n,x)=>n+x.importe_minor,0);
   const debtTotal=selected.filter(x=>x.destino==='pago_deuda').reduce((n,x)=>n+x.importe_minor,0);
   const householdTotal=selected.filter(x=>x.destino==='aporte_hogar').reduce((n,x)=>n+x.importe_minor,0);
-  if(contributionTotal+debtTotal+householdTotal>plan.dinero_flexible_minor)throw new Error('Las líneas de la propuesta superan el dinero flexible disponible.');
+  if(contributionTotal+debtTotal+householdTotal>proposal.dinero_flexible_minor)throw new Error('Las líneas de la propuesta superan el dinero flexible disponible.');
   const flexibleLine=selected.find(x=>x.destino==='flexible');
-  if(flexibleLine)flexibleLine.importe_minor=Math.max(0,plan.dinero_flexible_minor-contributionTotal-debtTotal-householdTotal);
+  if(flexibleLine)flexibleLine.importe_minor=Math.max(0,proposal.dinero_flexible_minor-contributionTotal-debtTotal-householdTotal);
   if(contributionTotal>Math.max(0,plan.dinero_operativo_minor))throw new Error('Las aportaciones superan el dinero operativo disponible.');
   if(!root.confirm('Se registrarán aportaciones por '+money(contributionTotal)+'. El aporte al hogar ('+money(householdTotal)+') abrirá un gasto para que lo confirmes; no se registrará automáticamente. No se pagará ninguna deuda automáticamente. ¿Confirmas?'))return;
   let next=data;const movementIds=[];
@@ -268,7 +276,7 @@ function acceptProposal(){
    const movement={id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:line.importe_minor,moneda:allocation.moneda,descripcion:line.destino==='financiacion_objetivo_divisa'?'Apartado CUP para comprar '+(line.moneda_objetivo||'divisa')+': '+line.nombre:'Aportación desde plan de reparto: '+(line.nombre||labelFor(line.destino)),asignacion_id:allocationId,estado:'vigente'};
    next=root.FinanzasEngineV2.appendMovement(next,movement);movementIds.push(movement.id);
   }
-  const record={id:uuid(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision:'aceptado',lineas:selected,protegido_gasto_minor:proposal.protegido_minor||0,movimientos_aportacion:movementIds,pagos_deuda_minor:{},creado_en:new Date().toISOString()};
+  const record={id:uuid(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision:'aceptado',origen:proposal.origen||'periodo',lineas:selected,protegido_gasto_minor:proposal.protegido_minor||0,movimientos_aportacion:movementIds,pagos_deuda_minor:{},creado_en:new Date().toISOString()};
   next={...next,planes:[...(next.planes||[]),record]};persist(next);
   if(householdTotal>0){
    const family=next.categorias.find(x=>String(x.nombre||'').trim().toLowerCase()==='familia');
@@ -294,6 +302,7 @@ function paySuggestedDebt(id,amount,planId){
   persist(next);
  }catch(error){root.alert(error.message)}
 }
+root.offerExtraordinaryIncomeDistribution=offerExtraordinaryIncomeDistribution;
 root.showPlanTab=showPlanTab;
 root.refreshStageE=refresh;
 root.initStageE=refresh;
