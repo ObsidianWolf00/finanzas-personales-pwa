@@ -56,3 +56,12 @@ test('el formulario de ingreso no permite marcar cobro principal y enlaza al for
  assert.match(calendar,/openPrimaryIncomeForm/);
  assert.match(calendar,/goto\?\.\('calendario'\)/);
 });
+
+test('el tema oscuro conserva contraste en hojas, calendarios y estados pulsados',()=>{
+ const css=fs.readFileSync('styles.css','utf8');
+ assert.match(css,/:root\[data-theme="oscuro"\] \.dialog/);
+ assert.match(css,/:root\[data-theme="oscuro"\] \.button-primary:active/);
+ assert.match(css,/:root\[data-theme="oscuro"\] \.calendar-day/);
+ assert.match(css,/:root\[data-theme="oscuro"\] \.button-danger/);
+ assert.match(css,/prefers-color-scheme:dark[\s\S]*\.dialog/);
+});
