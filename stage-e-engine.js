@@ -19,7 +19,8 @@ function emergencyFund(state,balances){
  const balance=allocation?(balances.asignaciones[allocation.id]||0):0;
  const manual=state.config?.gasto_esencial_mensual_manual_minor;
  const essentials=(state.recurrentes||[]).filter(r=>r.estado==='activo'&&r.moneda==='CUP'&&r.naturaleza==='esencial');
- const monthly=Number.isSafeInteger(manual)&&manual>=0?manual:sum(essentials,r=>root.FinanzasStageDEngine.monthlyEstimate(r,state.config||{}));
+ const calculated=sum(essentials,r=>root.FinanzasStageDEngine.monthlyEstimate(r,state.config||{}));
+ const monthly=Number.isSafeInteger(manual)&&manual>=0?manual:(calculated>0?Math.ceil(calculated/500)*500:0);
  const ceilWholeCup=amount=>Math.ceil(amount/100)*100;
  const milestones=monthly>0?[ceilWholeCup(monthly),ceilWholeCup(monthly*3),ceilWholeCup(monthly*6)]:[];
  const current=milestones.findIndex(target=>balance<target);
@@ -52,7 +53,7 @@ function debtCommitments(state,today,horizon,prudent){
    reason='Cuotas dentro del horizonte';
   }
   if(prudent&&debt.prioridad==='baja'&&!isOverdue&&!derived.urgente){if(amount>0)excluded.push({deuda_id:debt.id,acreedor:debt.acreedor,importe_minor:amount,motivo:'No comprometido por modo prudente'});continue;}
-  if(amount>0)items.push({deuda_id:debt.id,acreedor:debt.acreedor,importe_minor:Math.min(amount,derived.saldo_pendiente_minor),urgente:derived.urgente,vencida:isOverdue,prioridad:debt.prioridad,fecha_limite:debt.fecha_limite||null,razon:reason});
+  if(amount>0)items.push({deuda_id:debt.id,acreedor:debt.acreedor,importe_minor:Math.min(amount,derived.saldo_pendiente_minor),urgente:derived.urgente,vencida:isOverdue,prioridad:debt.prioridad,fecha_limite:debt.fecha_limite||null,fecha_compromiso:debt.cuota_minor?(debt.cuota_proxima_fecha||null):(debt.fecha_limite||null),razon:reason});
  }
  return {total_minor:sum(items,x=>x.importe_minor),items,excluded};
 }
