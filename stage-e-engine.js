@@ -191,6 +191,7 @@ function buildDistributionPlan(state,plan,options={}){
  const base=Number.isSafeInteger(options.base_minor)&&options.base_minor>=0?options.base_minor:plan.dinero_flexible_minor;
  if(plan.estado==='deficit'||plan.modo==='prudente'||base<1000)return {disponible:false,motivo:plan.estado==='deficit'?'Existe un déficit.':plan.modo==='prudente'?'No se recomienda repartir durante el modo prudente.':'El importe disponible es inferior a 10 CUP.',flexible_minor:Math.max(0,base||0),lineas:[]};
  const floorCup=value=>Math.floor(Math.max(0,value)/100)*100;
+ const advanced={gasto_protegido_min_pct:40,gasto_protegido_max_pct:80,fondo_tasa_bajo_pct:40,fondo_tasa_alto_pct:25,hogar_extra_pct:50,deuda_pct:35,objetivos_pct:35,largo_plazo_pct:30,...(state.config?.reparto?.avanzado||{})};
  const balances=plan.balances||root.FinanzasEngineV2.calculateBalances(state),fund=plan.fondo_emergencia||emergencyFund(state,balances);
  const period=root.FinanzasStageCEngine.currentPeriod(state);
  const closed=(state.periodos||[]).filter(p=>p.cierre).sort((a,b)=>(b.cierre||b.inicio).localeCompare(a.cierre||a.inicio)).slice(0,3);
@@ -213,10 +214,10 @@ function buildDistributionPlan(state,plan,options={}){
  const median=values=>{if(!values.length)return null;const sorted=[...values].sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2};
  const medianDaily=median(daily);
  const gh=medianDaily==null?null:medianDaily*currentDays;
- const protectedSpend=floorCup(Math.min(base*.8,Math.max(gh??0,base*.4)));
+ const protectedSpend=floorCup(Math.min(base*advanced.gasto_protegido_max_pct/100,Math.max(gh??0,base*advanced.gasto_protegido_min_pct/100)));
  const r1=Math.max(0,base-protectedSpend);
  const milestone=fund.hito_vigente_minor||0;
- const rate=fund.completo?0:fund.necesidad_minor>0&&milestone>0?(fund.saldo_minor<milestone/2?.40:.25):0;
+ const rate=fund.completo?0:fund.necesidad_minor>0&&milestone>0?(fund.saldo_minor<milestone/2?advanced.fondo_tasa_bajo_pct/100:advanced.fondo_tasa_alto_pct/100):0;
  const fundContribution=floorCup(Math.min(Math.max(0,fund.necesidad_minor||0),r1*rate));
  const k=Math.max(0,r1-fundContribution);
  const householdConfig=state.config?.reparto?.hogar||{activo:false,importe_fijo_minor:null,tope_minor:null};
@@ -226,12 +227,12 @@ function buildDistributionPlan(state,plan,options={}){
    household=Math.min(k,householdConfig.importe_fijo_minor);
   }else if(history.length>=2){
    householdBase=Math.min(...history.map(x=>x.capacidad_real_minor));
-   householdExtra=Math.floor(Math.max(0,k-householdBase)*.5);
+   householdExtra=Math.floor(Math.max(0,k-householdBase)*advanced.hogar_extra_pct/100);
    household=Math.min(k,householdBase+householdExtra);
    if(k<householdBase)householdWarning='Este mes solo alcanza para '+(Math.floor(k/100))+' CUP';
   }else{
    householdEstimated=true;
-   household=Math.floor(k*.5);
+   household=Math.floor(k*advanced.hogar_extra_pct/100);
    householdWarning='Estimación prudente: mejorará con más períodos';
   }
   if(Number.isSafeInteger(householdConfig.tope_minor)&&householdConfig.tope_minor>0)household=Math.min(household,householdConfig.tope_minor);
@@ -247,9 +248,9 @@ function buildDistributionPlan(state,plan,options={}){
  const longTerm=(state.asignaciones||[]).find(a=>a.tipo==='ahorro_largo_plazo'&&a.moneda==='CUP'&&!['cancelada','archivada'].includes(a.estado));
  const free=(state.asignaciones||[]).find(a=>a.tipo==='ahorro_libre'&&a.moneda==='CUP'&&!['cancelada','archivada'].includes(a.estado));
  const categoryEntries=[
-  {key:'deudas',weight:debtDestinations.length?35:0,cap:debtDestinations.some(x=>x.reparto_sin_tope)?null:sum(debtDestinations,x=>x.necesidad_minor)},
-  {key:'objetivos',weight:objectiveDestinations.length?35:0,cap:objectiveDestinations.some(x=>x.reparto_sin_tope)?null:sum(objectiveDestinations,x=>x.necesidad_minor)},
-  {key:'largo_plazo',weight:longTerm?30:0,cap:null}
+  {key:'deudas',weight:debtDestinations.length?advanced.deuda_pct:0,cap:debtDestinations.some(x=>x.reparto_sin_tope)?null:sum(debtDestinations,x=>x.necesidad_minor)},
+  {key:'objetivos',weight:objectiveDestinations.length?advanced.objetivos_pct:0,cap:objectiveDestinations.some(x=>x.reparto_sin_tope)?null:sum(objectiveDestinations,x=>x.necesidad_minor)},
+  {key:'largo_plazo',weight:longTerm?advanced.largo_plazo_pct:0,cap:null}
  ];
  const categorySplit=weightedSplit(r3,categoryEntries);
  const categoryAmount=key=>floorCup(categorySplit.alloc[key]||0);
@@ -276,7 +277,7 @@ function buildDistributionPlan(state,plan,options={}){
  const flexible=Math.max(0,base-allocated);
  if(flexible>0)lines.push({destino:'flexible',importe_minor:flexible,razon:'Importe que queda disponible para gastos y ocio.'});
  const mainIncome=sum((state.movimientos||[]).filter(m=>m.estado!=='anulado'&&m.tipo==='ingreso'&&m.es_cobro_principal&&m.moneda==='CUP'&&(!period||m.fecha>=period.inicio)),m=>m.importe_minor||0);
- return {disponible:true,fecha:plan.fecha_hoy,periodo_id:plan.periodo_id,dinero_flexible_minor:base,lineas:lines,flexible_minor:flexible,protegido_minor:protectedSpend,gh_minor:gh==null?null:Math.round(gh),historial_periodos:history,capacidad_hogar_minor:householdBase,extra_hogar_minor:householdExtra,aporte_hogar_minor:household,aporte_hogar_estimado:householdEstimated,aporte_hogar_aviso:householdWarning,aporte_hogar_porcentaje_ingreso:mainIncome>0?Math.round(household/mainIncome*10000)/100:null,origen:options.origen||'periodo',explicacion:'La propuesta usa una cascada automática. No se mueve dinero ni se paga ninguna deuda hasta que confirmes cada acción.'};
+ return {disponible:true,fecha:plan.fecha_hoy,periodo_id:plan.periodo_id,dinero_flexible_minor:base,lineas:lines,flexible_minor:flexible,protegido_minor:protectedSpend,gh_minor:gh==null?null:Math.round(gh),historial_periodos:history,capacidad_hogar_minor:householdBase,extra_hogar_minor:householdExtra,aporte_hogar_minor:household,aporte_hogar_estimado:householdEstimated,aporte_hogar_aviso:householdWarning,aporte_hogar_porcentaje_ingreso:mainIncome>0?Math.round(household/mainIncome*10000)/100:null,ajustes_avanzados:advanced,origen:options.origen||'periodo',explicacion:'La propuesta usa una cascada automática. No se mueve dinero ni se paga ninguna deuda hasta que confirmes cada acción.'};
 }
 function simulateDelay(state,today,days){
  assertState(state);if(!Number.isInteger(days)||days<0||days>60)throw new Error('El retraso simulado debe estar entre 0 y 60 días.');
