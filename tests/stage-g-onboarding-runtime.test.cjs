@@ -683,7 +683,7 @@ test('el recorrido de ocho pasos integra los motores financieros reales', () => 
   assert.equal(state.movimientos[0].tipo, 'aportacion');
   assert.equal(state.movimientos[0].asignacion_id, 'allocation-emergency');
   assert.equal(state.movimientos[0].importe_minor, 2500);
-  assert.equal(balances.cuentas['cash-1'], 10000);
+  assert.equal(balances.cuentas['cash-1'], 12500);
   assert.equal(balances.asignaciones['allocation-emergency'], 2500);
   assert.equal(balances.dinero_operativo_CUP, 10000);
   assert.equal(balances.patrimonio_neto.CUP, 10950); // 12500 CUP menos 15,50 CUP de deuda pendiente.
