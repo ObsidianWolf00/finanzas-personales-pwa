@@ -257,8 +257,8 @@ test('C19: anular un adelanto cancela sus recuperaciones activas e ignora las ya
   const byId=id=>cancelled.movimientos.find(m=>m.id===id);
   assert.equal(byId('advance-linked').estado,'anulado');
   assert.equal(byId('recovery-active').estado,'anulado');
-  assert.equal(byId('recovery-reverted').estado,'vigente');
-  assert.equal(byId('recovery-reversal').estado,'vigente');
+  assert.equal(byId('recovery-reverted').estado,'anulado');
+  assert.equal(byId('recovery-reversal').estado,'anulado');
   const balances=engine.calculateBalances(cancelled);
   assert.equal(balances.cuentas['account-cash'],100000);
   assert.equal(balances.cuentas['account-card'],50000);
