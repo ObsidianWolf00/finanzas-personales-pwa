@@ -297,6 +297,93 @@ test('las reservas descubiertas en EUR y USD generan alerta sin mezclar monedas'
 });
 
 
+function closedHistory(state,capacities,unmodeled=0){
+ capacities.forEach((capacity,index)=>state.periodos.push({
+  id:'closed-'+index,inicio:'2026-08-'+String(index+1).padStart(2,'0'),cierre:'2026-08-'+String(index+31).padStart(2,'0'),
+  resumen:{dias:30,gasto_no_modelado_minor:unmodeled,capacidad_real_minor:capacity}
+ }));
+}
+function fullEmergencyFund(state,cash=850000){
+ state.cuentas.find(a=>a.id==='account-cash').saldo_inicial_minor=cash;
+ state.config.gasto_esencial_mensual_manual_minor=100000;
+ state=contribution(state,600000);
+ return state;
+}
+function proposalFor(state,today='2026-12-01',flexible=null){
+ const plan=planner.calculatePlan(state,today);
+ if(flexible!==null)plan.dinero_flexible_minor=flexible;
+ return planner.buildDistributionPlan(state,plan);
+}
+
+test('C11: cascada automática protege gasto, prioriza fondo y redistribuye deuda/largo plazo',()=>{
+ let s=fixture({cash:224360});
+ s.config.gasto_esencial_mensual_manual_minor=87000;
+ s.deudas.push({id:'debt-low',acreedor:'Deuda B',tipo:'deuda_real',moneda:'CUP',importe_original_minor:120000,fecha_registro:'2026-11-01',prioridad:'baja',estado:'pendiente'});
+ const p=proposalFor(s);
+ assert.equal(p.protegido_minor,89700);
+ assert.equal(p.lineas.find(x=>x.destino==='fondo_emergencia').importe_minor,53800);
+ assert.equal(p.lineas.find(x=>x.destino==='pago_deuda').importe_minor,43500);
+ assert.equal(p.lineas.find(x=>x.destino==='ahorro_largo_plazo').importe_minor,37300);
+ assert.equal(p.flexible_minor,89760);
+});
+
+test('C12: aporte hogar usa base mínima histórica y distribuye el excedente',()=>{
+ let s=fullEmergencyFund(fixture({cash:850000}));
+ closedHistory(s,[90000,140000,60000]);
+ s.config.reparto={hogar:{activo:true,importe_fijo_minor:null,tope_minor:null}};
+ const p=proposalFor(s);
+ assert.equal(p.protegido_minor,100000);
+ assert.equal(p.aporte_hogar_minor,105000);
+ assert.equal(p.capacidad_hogar_minor,60000);
+ assert.equal(p.extra_hogar_minor,45000);
+ assert.equal(p.lineas.find(x=>x.destino==='ahorro_largo_plazo').importe_minor,45000);
+ assert.equal(p.flexible_minor,100000);
+});
+
+test('C13: el aporte hogar se ajusta al remanente cuando baja el dinero flexible',()=>{
+ let s=fullEmergencyFund(fixture({cash:720000}));
+ closedHistory(s,[90000,140000,60000]);
+ s.config.reparto={hogar:{activo:true,importe_fijo_minor:null,tope_minor:null}};
+ const p=proposalFor(s,'2026-12-01',120000);
+ assert.equal(p.protegido_minor,48000);
+ assert.equal(p.aporte_hogar_minor,66000);
+ assert.equal(p.extra_hogar_minor,6000);
+ assert.equal(p.flexible_minor,48000);
+});
+
+test('C14: si el remanente no cubre la base segura, aporta solo lo disponible y avisa',()=>{
+ let s=fullEmergencyFund(fixture({cash:690000}));
+ closedHistory(s,[90000,140000,60000]);
+ s.config.reparto={hogar:{activo:true,importe_fijo_minor:null,tope_minor:null}};
+ const p=proposalFor(s,'2026-12-01',90000);
+ assert.equal(p.protegido_minor,36000);
+ assert.equal(p.aporte_hogar_minor,54000);
+ assert.equal(p.aporte_hogar_aviso,'Este mes solo alcanza para 540 CUP');
+ assert.equal(p.flexible_minor,36000);
+});
+
+test('C15: sin historial, el aporte hogar se estima al 50 % y se redondea hacia abajo a 5 CUP',()=>{
+ let s=fixture({cash:224360});
+ s.config.gasto_esencial_mensual_manual_minor=87000;
+ s.config.reparto={hogar:{activo:true,importe_fijo_minor:null,tope_minor:null}};
+ s.deudas.push({id:'debt-low',acreedor:'Deuda B',tipo:'deuda_real',moneda:'CUP',importe_original_minor:120000,fecha_registro:'2026-11-01',prioridad:'baja',estado:'pendiente'});
+ const p=proposalFor(s);
+ assert.equal(p.aporte_hogar_minor,40000);
+ assert.equal(p.aporte_hogar_estimado,true);
+ assert.equal(p.lineas.find(x=>x.destino==='pago_deuda').importe_minor,22000);
+ assert.equal(p.lineas.find(x=>x.destino==='ahorro_largo_plazo').importe_minor,18800);
+ assert.equal(p.flexible_minor,89760);
+});
+
+test('C16: gasto no modelado histórico establece el mínimo protegido según la mediana diaria',()=>{
+ let s=fullEmergencyFund(fixture({cash:850000}));
+ closedHistory(s,[0,0,0],135000);
+ const p=proposalFor(s,'2026-12-01',250000);
+ assert.equal(p.gh_minor,135000);
+ assert.equal(p.protegido_minor,135000);
+ assert.equal(p.dinero_flexible_minor-p.protegido_minor,115000);
+});
+
 test('C17: el gasto esencial calculado se redondea al múltiplo de 5 CUP y el manual se respeta',()=>{
  const s=fixture({cash:0});
  s.recurrentes.push({id:'essential-calc',nombre:'Esencial calculado',importe_minor:86667,moneda:'CUP',categoria_id:s.categorias[0].id,naturaleza:'esencial',frecuencia:'mensual',proxima_fecha:'2026-12-05',variabilidad_pct:0,estado:'activo'});
