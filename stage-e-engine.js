@@ -268,7 +268,10 @@ function buildDistributionPlan(state,plan,options={}){
  remaining+=distributeItems('objetivo',categoryAmount('objetivos'),objectiveDestinations);
  const longAmount=categoryAmount('largo_plazo')+remaining;
  if(longAmount>0&&longTerm)lines.push({destino:'ahorro_largo_plazo',asignacion_id:longTerm.id,importe_minor:longAmount,razon:'Ahorro patrimonial de largo plazo, sin meta fija.'});
- else if(longAmount>0&&free)lines.push({destino:'ahorro_libre',asignacion_id:free.id,importe_minor:longAmount,razon:'No hay otros destinos con necesidad; el remanente pasa a ahorro libre.'});
+ else {
+  const freeAmount=remaining+(longTerm?0:categorySplit.remaining);
+  if(freeAmount>0&&free)lines.push({destino:'ahorro_libre',asignacion_id:free.id,importe_minor:freeAmount,razon:'No hay otros destinos con necesidad; el remanente pasa a ahorro libre.'});
+ }
  const allocated=lines.reduce((n,x)=>n+x.importe_minor,0);
  const flexible=Math.max(0,base-allocated);
  if(flexible>0)lines.push({destino:'flexible',importe_minor:flexible,razon:'Importe que queda disponible para gastos y ocio.'});
