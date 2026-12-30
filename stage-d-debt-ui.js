@@ -50,7 +50,7 @@ function derived(){return (data.deudas||[]).map(d=>E().deriveDebt(data,d,today()
 function open(d){
  editing=d?.id||null;const f=$('stageDDebtForm');f.classList.remove('hidden');
  for(const k of ['acreedor','tipo','moneda','fecha_registro','fecha_limite','prioridad','cuota_frecuencia','cuota_proxima_fecha','cuota_n_dias','notas'])if(f.elements[k])f.elements[k].value=d?.[k]??({tipo:'deuda_real',moneda:'CUP',fecha_registro:today(),prioridad:'media',cuota_frecuencia:'mensual',cuota_n_dias:15}[k]??'');
- f.elements.importe.value=d?(d.importe_original_minor/100):'';f.elements.cuota.value=d?.cuota_minor?(d.cuota_minor/100):'';
+ f.elements.importe.value=d?formatAmountInput(d.importe_original_minor):'';f.elements.cuota.value=d?.cuota_minor?formatAmountInput(d.cuota_minor):'';
  restoreDebtDraft(f,d||null);
  $('stageDDebtError').textContent='';$('stageDDebtFormTitle').textContent=d?'Editar deuda u obligación':'Nueva deuda u obligación';$('stageDDebtFormTitle').scrollIntoView({behavior:'smooth'});
 }
