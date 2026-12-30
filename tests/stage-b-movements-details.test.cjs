@@ -38,7 +38,7 @@ test('deslizar un movimiento a la izquierda permite anularlo con explicación de
  assert.match(source,/start\.x-p\.clientX<80\|\|Math\.abs\(p\.clientY-start\.y\)>=35/);
  assert.match(source,/host\.addEventListener\('touchstart'/);
  assert.match(source,/host\.addEventListener\('touchend'/);
- assert.match(source,/openCancelMovementDialog\(movement\)/);
+ assert.match(source,/openCancelMovementDialog\(movement,/);
 });
 
 test('el historial de cambios muestra fecha, campo y valores anteriores y nuevos',()=>{
