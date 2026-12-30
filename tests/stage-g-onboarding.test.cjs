@@ -124,7 +124,7 @@ test('alpha102 sincroniza nombre, caché y versionCode Android', () => {
   const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'android-apk.yml'), 'utf8');
   assert.equal(pkg.version, '0.2.0-alpha.102');
   assert.match(sw, /finanzas-pwa-v93/);
-  assert.match(workflow, /previous_version_code = 110/);
+  assert.match(workflow, /previous_version_code = 109/);
   assert.match(workflow, /version_code = 110/);
 });
 
