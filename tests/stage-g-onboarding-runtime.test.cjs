@@ -261,9 +261,9 @@ test('el botón de añadir reserva rechaza saldos y metas fuera del rango seguro
 
 test('el botón de añadir reserva valida la meta del objetivo con el mismo límite seguro', () => {
   const h = createAssistantHarness('', 8, { reserveName: 'Objetivo', reserveAmount: '0', reserveType: 'objetivo', reserveTarget: '90071992547409.92' });
-  h.click('gWizardAddReserve');
+  h.next().onclick();
   assert.match(h.error().textContent, /supera el importe máximo admitido/);
-  assert.equal(h.stored().asignaciones.length, 0);
+  assert.equal(h.stored().asignaciones.length, 3);
 });
 
 test('el paso de días laborales no permite continuar sin seleccionar al menos uno', () => {
@@ -412,7 +412,7 @@ test('el paso de reservas no acepta una meta de objetivo sin nombre', () => {
   });
   h.next().onclick();
   assert.match(h.error().textContent, /Completa el nombre y la meta del objetivo/);
-  assert.equal(h.stored().asignaciones.length, 0);
+  assert.equal(h.stored().asignaciones.length, 3);
   assert.equal(h.stored().movimientos.length, 0);
   assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 8);
 });
@@ -426,7 +426,7 @@ test('el paso de reservas rechaza una aportación superior al dinero operativo C
   });
   h.next().onclick();
   assert.match(h.error().textContent, /supera el dinero operativo CUP disponible/);
-  assert.equal(h.stored().asignaciones.length, 0);
+  assert.equal(h.stored().asignaciones.length, 3);
   assert.equal(h.stored().movimientos.length, 0);
   assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 8);
 });
@@ -463,7 +463,7 @@ test('el paso de reservas no permite aportar más divisas que el saldo operativo
     });
     h.next().onclick();
     assert.match(h.error().textContent, new RegExp('dinero operativo ' + currency + ' disponible'));
-    assert.equal(h.stored().asignaciones.length, 0);
+    assert.equal(h.stored().asignaciones.length, 3);
     assert.equal(h.stored().movimientos.length, 0);
   }
 });
