@@ -143,13 +143,14 @@ test('el detalle de cada movimiento tiene un control de botón accesible e indep
  assert.match(styles,/\.movement-main-trigger:focus-visible\s*\{[^}]*outline:/s);
 });
 
-test('el ingreso permite marcar cobro principal y registra el cierre del período mediante Stage C',()=>{
- assert.match(source,/id="v2PrimaryIncome" type="checkbox"/);
- assert.match(source,/FinanzasStageCEngine\.registerPrimaryIncome\(data/);
- assert.match(source,/window\.showPeriodTransition\?\.\(result\)/);
- assert.match(source,/defaults\.es_cobro_principal/);
+test('el ingreso habitual dirige al formulario único de cobro principal',()=>{
+  assert.doesNotMatch(ui,/v2PrimaryIncome|v2PayMonth/);
+  assert.match(ui,/v2HabitualNote/);
+  assert.match(ui,/v2OpenPrimaryIncome/);
+  const calendar=fs.readFileSync('stage-c-ui.js','utf8');
+  assert.match(calendar,/openPrimaryIncomeForm/);
+  assert.match(calendar,/goto\?\.\('calendario'\)/);
 });
-
 test('el formulario de gasto ofrece categorías frecuentes, búsqueda y acceso a crear categoría',()=>{
  assert.match(source,/v2-category-quick/);
  assert.match(source,/data-v2-category/);
