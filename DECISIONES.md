@@ -268,6 +268,6 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 ## 2026-12-30 — Recuperación del asistente tras cierre inesperado
 
 - Al iniciar la aplicación, cualquier asistente incompleto que no tenga marcada una salida voluntaria se reanuda automáticamente en el último paso persistido, incluido el resumen final pendiente.
-- «Salir y continuar después» marca explícitamente `salida_pendiente`; así evita la reapertura automática y deja disponible el aviso para continuar desde Inicio.
+- «Salir y continuar después» marca explícitamente `salida_pendiente`, regresa a Inicio y deja disponible el aviso para continuar; así evita la reapertura automática.
 - Al reanudar manualmente, se elimina la marca de salida voluntaria. Completar el asistente sigue siendo definitivo y no se ofrece repetirlo.
 - Se añaden pruebas para distinguir el cierre inesperado de la salida voluntaria.
