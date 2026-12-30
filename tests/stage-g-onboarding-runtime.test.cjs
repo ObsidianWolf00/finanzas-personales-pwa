@@ -225,7 +225,7 @@ test('el paso de saldos rechaza importes que exceden los enteros seguros sin gua
 
 test('el paso de plantillas rechaza importes fuera del rango seguro sin guardar recurrentes', () => {
   const h = createAssistantHarness('', 5, {
-    selectedTemplates: ['work-lunch'],
+    selectedTemplates: ['work-school'],
     templateAmount: '90071992547409.92'
   });
   h.next().onclick();
@@ -252,8 +252,8 @@ test('el botón de añadir deuda rechaza importes fuera del rango seguro', () =>
 });
 
 test('el botón de añadir reserva rechaza saldos y metas fuera del rango seguro', () => {
-  const h = createAssistantHarness('', 8, { reserveName: 'Objetivo', reserveAmount: '90071992547409.92', reserveType: 'objetivo' });
-  h.click('gWizardAddReserve');
+  const h = createAssistantHarness('', 8, { reserveName: 'Objetivo', reserveAmount: '90071992547409.92', reserveType: 'objetivo', reserveTarget:'500' });
+  h.next().onclick();
   assert.match(h.error().textContent, /supera el importe máximo admitido/);
   assert.equal(h.stored().asignaciones.length, 0);
   assert.equal(h.stored().movimientos.length, 0);
@@ -373,8 +373,9 @@ test('el paso de deudas guarda el saldo pendiente actual sin crear pagos histór
 
 test('el paso de reservas crea asignación y aportación CUP sin convertirla en ingreso', () => {
   const h = createAssistantHarness('', 8, {
-    reserveName: 'Fondo de emergencia',
+    reserveName: 'Meta de ahorro',
     reserveAmount: '100',
+    reserveTarget:'500',
     operationalBalance: 20000
   });
   h.next().onclick();
@@ -382,8 +383,9 @@ test('el paso de reservas crea asignación y aportación CUP sin convertirla en 
   assert.match(h.host.innerHTML,/Tu punto de partida está listo/);
   h.finish().onclick();
   const state = h.stored();
-  assert.equal(state.asignaciones.length, 1);
-  assert.equal(state.asignaciones[0].nombre, 'Fondo de emergencia');
+  assert.equal(state.asignaciones.length, 4);
+  assert.equal(state.asignaciones[3].nombre, 'Meta de ahorro');
+  assert.equal(state.asignaciones[3].tipo, 'objetivo');
   assert.equal(state.movimientos.length, 1);
   assert.equal(state.movimientos[0].tipo, 'aportacion');
   assert.equal(state.movimientos[0].importe_minor, 10000);
@@ -398,7 +400,7 @@ test('el paso de reservas no acepta una meta de objetivo sin nombre', () => {
     reserveTarget: '500'
   });
   h.next().onclick();
-  assert.match(h.error().textContent, /Completa el nombre y un saldo reservado válido/);
+  assert.match(h.error().textContent, /Completa el nombre y la meta del objetivo/);
   assert.equal(h.stored().asignaciones.length, 0);
   assert.equal(h.stored().movimientos.length, 0);
   assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 8);
@@ -406,8 +408,9 @@ test('el paso de reservas no acepta una meta de objetivo sin nombre', () => {
 
 test('el paso de reservas rechaza una aportación superior al dinero operativo CUP', () => {
   const h = createAssistantHarness('', 8, {
-    reserveName: 'Fondo',
+    reserveName: 'Meta',
     reserveAmount: '250',
+    reserveTarget:'500',
     operationalBalance: 10000
   });
   h.next().onclick();
@@ -420,15 +423,16 @@ test('el paso de reservas rechaza una aportación superior al dinero operativo C
 test('el paso de reservas descuenta aportaciones EUR y USD del dinero operativo de su propia moneda', () => {
   for (const currency of ['EUR', 'USD']) {
     const h = createAssistantHarness('', 8, {
-      reserveName: 'Reserva en ' + currency,
+      reserveName: 'Objetivo en ' + currency,
       reserveAmount: '10',
+      reserveTarget:'20',
       reserveCurrency: currency,
       operationalBalance: 100000,
       operationalBalanceByCurrency: { [currency]: 2500 }
     });
     h.next().onclick();
     assert.equal(h.error().textContent, '');
-    assert.equal(h.stored().asignaciones.length, 1);
+    assert.equal(h.stored().asignaciones.length, 4);
     assert.equal(h.stored().movimientos.length, 1);
     assert.equal(h.stored().movimientos[0].moneda, currency);
     assert.equal(h.stored().movimientos[0].importe_minor, 1000);
@@ -486,7 +490,7 @@ test('el paso de cobro rechaza días mínimo, habitual y máximo incoherentes si
 });
 
 test('el paso de plantillas guarda solo las seleccionadas y conserva importes y estados', () => {
-  const h = createAssistantHarness('', 5, { selectedTemplates: ['work-lunch'], templateAmount: 25, templateStatus: 'previsto' });
+  const h = createAssistantHarness('', 5, { selectedTemplates: ['work-school'], templateAmount: 25, templateStatus: 'previsto' });
   h.next().onclick();
   const state = h.stored();
   assert.equal(h.error().textContent, '');
@@ -563,8 +567,9 @@ test('el recorrido integrado simulado completa los ocho pasos sin duplicar datos
     templateAmount: 20,
     debtName: 'Préstamo familiar',
     debtAmount: '15.50',
-    reserveName: 'Fondo de emergencia',
+    reserveName: 'Meta inicial',
     reserveAmount: '25',
+    reserveTarget:'100',
     operationalBalance: 12500,
     payDate: '2026-12-01',
     payMonth: '2026-12'
@@ -591,7 +596,7 @@ test('el recorrido integrado simulado completa los ocho pasos sin duplicar datos
   assert.equal(finalState.periodos.length, 1);
   assert.equal(finalState.recurrentes.length, 1);
   assert.equal(finalState.deudas.length, 1);
-  assert.equal(finalState.asignaciones.length, 1);
+  assert.equal(finalState.asignaciones.length, 4);
   assert.equal(finalState.movimientos.length, 1);
   assert.equal(finalState.movimientos[0].tipo, 'aportacion');
   assert.equal(finalState.movimientos[0].importe_minor, 2500);
