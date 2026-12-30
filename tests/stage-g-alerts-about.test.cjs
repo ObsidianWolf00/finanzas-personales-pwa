@@ -35,12 +35,12 @@ test('Acerca de está disponible desde Más y explica privacidad y planificació
   assert.match(index, /Esquema de datos/);
   assert.match(index, /Fecha de compilación/);
   assert.match(index, /Registro de cambios/);
-  for(const version of ['alpha.101','alpha.100','alpha.99','alpha.98','alpha.97'])assert.ok(index.includes(version));
+  for(const version of ['alpha.102','alpha.101','alpha.100','alpha.99','alpha.98'])assert.ok(index.includes(version));
 });
 
-test('alpha101 incrementa versionCode Android respecto a alpha100', () => {
-  assert.ok(workflow.includes('previous_version_code = 108'));
-  assert.ok(workflow.includes('version_code = 109'));
+test('alpha102 incrementa versionCode Android respecto a alpha101', () => {
+  assert.ok(workflow.includes('previous_version_code = 110'));
+  assert.ok(workflow.includes('version_code = 110'));
   assert.match(alerts, /case 'capacidad_mensual_negativa':[\s\S]*root\.showPlanTab\?\.\('recurrentes'\)/);
   assert.match(alerts, /case 'plan_reparto_disponible':[\s\S]*root\.showPlanTab\?\.\('reparto'\)/);
   assert.match(alerts, /function actionLabel\(alert\)/);
