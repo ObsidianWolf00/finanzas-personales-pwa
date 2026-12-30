@@ -128,3 +128,10 @@ test('A9: gasto e ingreso muestran Deshacer durante seis segundos y anulan con e
  assert.match(movement,/cancelMovement\(data,movementId,'Deshecho al instante'\)/);
  assert.match(movement,/const undoMovementId=!id&&\['gasto','ingreso'\]\.includes\(type\)\?m\.id:null/);
 });
+
+test('el aporte al hogar no se reserva: permanece flexible hasta guardar el gasto',()=>{
+ const planner=fs.readFileSync('stage-e-ui.js','utf8');
+ assert.match(planner,/flexibleLine\.importe_minor=Math\.max\(0,proposal\.dinero_flexible_minor-contributionTotal-debtTotal\)/);
+ assert.match(planner,/lineas:selected\.filter\(line=>line\.destino!=='aporte_hogar'\)/);
+ assert.match(planner,/if\(householdTotal>0\)[\s\S]*openMovementV2\?\.\(null,\{tipo:'gasto'[\s\S]*origen_reparto:'hogar'/);
+});
