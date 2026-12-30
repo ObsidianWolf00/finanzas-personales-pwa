@@ -371,6 +371,17 @@ test('el paso de deudas guarda el saldo pendiente actual sin crear pagos histór
   assert.equal(state.metadatos.asistente_primer_uso.paso, 8);
 });
 
+test('el paso de reservas registra el importe declarado en el fondo predefinido sin crear otra asignación',()=>{
+ const h=createAssistantHarness('',8,{initialEmergency:'50',operationalBalance:10000});
+ h.next().onclick();
+ assert.equal(h.error().textContent,'');
+ assert.equal(h.stored().asignaciones.length,3);
+ assert.equal(h.stored().movimientos.length,1);
+ assert.equal(h.stored().movimientos[0].asignacion_id,'allocation-emergency');
+ assert.equal(h.stored().movimientos[0].importe_minor,5000);
+ assert.equal(h.stored().movimientos[0].tipo,'aportacion');
+});
+
 test('el paso de reservas crea asignación y aportación CUP sin convertirla en ingreso', () => {
   const h = createAssistantHarness('', 8, {
     reserveName: 'Meta de ahorro',
