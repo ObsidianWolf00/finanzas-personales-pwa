@@ -482,7 +482,7 @@
       html += '<details class="v2-optional-pricing"><summary>Precio original y descuento (opcional)</summary><div class="form-grid"><label>Precio original<input id="v2OriginalPrice" type="text" inputmode="decimal" placeholder="0,00"></label><label>Descuento<input id="v2Discount" type="text" inputmode="decimal" placeholder="0,00"></label></div></details>';
       html += '<label>Naturaleza<select id="v2Nature" required disabled><option value="" selected>Selecciona una categoría primero</option><option value="esencial">Esencial</option><option value="importante">Importante</option><option value="discrecional">Discrecional</option><option value="extraordinario">Extraordinario</option></select></label>';
     } else if (type === 'ingreso') {
-      html += '<label>Importe<input id="v2Amount" type="text" inputmode="decimal" placeholder="0,00" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta<select id="v2Account">'+accountOptions("CUP")+'</select></label><label>Tipo de ingreso<select id="v2Subtype"><option value="habitual">Habitual</option><option value="extraordinario">Extraordinario</option></select></label><label>Mes al que corresponde<input id="v2PayMonth" type="month"></label><label class="v2-primary-income-toggle"><input id="v2PrimaryIncome" type="checkbox"> Es mi cobro principal</label><p class="muted">Al registrar el cobro principal se cierra el período anterior y se abre el nuevo.</p>';
+      html += '<label>Importe<input id="v2Amount" type="text" inputmode="decimal" placeholder="0,00" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta<select id="v2Account">'+accountOptions("CUP")+'</select></label><label>Tipo de ingreso<select id="v2Subtype"><option value="habitual">Habitual</option><option value="extraordinario">Extraordinario</option></select></label><p id="v2HabitualNote" class="muted">Para tu cobro principal usa <button type="button" class="text-button" id="v2OpenPrimaryIncome">Registrar cobro</button>.</p>';
     } else if (type === 'transferencia') {
       html += '<label>Importe<input id="v2Amount" type="text" inputmode="decimal" placeholder="0,00" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label><p id="v2TransferAvailability" class="muted" aria-live="polite"></p>';
     } else if (type === 'cambio_divisa') {
@@ -648,15 +648,17 @@
     if($('v2OriginReparto'))$('v2OriginReparto').value=existing?.origen_reparto||defaults?.origen_reparto||'';
     $('v2Error').textContent = '';
     renderFields(existing);
-    if($('v2PayMonth')&&!$('v2PayMonth').value)$('v2PayMonth').value=window.FinanzasStageCEngine?.suggestPayMonth($('v2Date').value)||$('v2Date').value.slice(0,7);
+    $('v2Subtype')?.addEventListener('change',updateHabitualIncomeNote);
+    $('v2OpenPrimaryIncome')?.addEventListener('click',()=>window.openPrimaryIncomeForm?.());
+    updateHabitualIncomeNote();
     if(draft)restoreMovementDraft(draft);
     if(defaults&&!existing){
       if($('v2Currency')&&defaults.moneda){$('v2Currency').value=defaults.moneda;$('v2Currency').onchange?.();}
       if($('v2Amount')&&Number.isSafeInteger(defaults.importe_minor))$('v2Amount').value=formatAmountInput(defaults.importe_minor);
       if($('v2Account')&&defaults.cuenta_id)$('v2Account').value=defaults.cuenta_id;
       if($('v2Subtype')&&defaults.subtipo)$('v2Subtype').value=defaults.subtipo;
-      if($('v2PayMonth'))$('v2PayMonth').value=defaults.mes_cobro||window.FinanzasStageCEngine?.suggestPayMonth($('v2Date').value)||$('v2Date').value.slice(0,7);
-      if($('v2PrimaryIncome'))$('v2PrimaryIncome').checked=Boolean(defaults.es_cobro_principal);
+      updateHabitualIncomeNote();
+      updateHabitualIncomeNote();
       if($('v2Category')&&defaults.categoria_id){$('v2Category').value=defaults.categoria_id;$('v2Category').dispatchEvent(new Event('change',{bubbles:true}));}
       if($('v2Nature')){$('v2Nature').disabled=!Boolean($('v2Category')?.value);if(defaults.naturaleza&&$('v2Category')?.value)$('v2Nature').value=defaults.naturaleza;}
       if($('v2Recurring')&&defaults.recurrente_id){
@@ -670,7 +672,7 @@
       }
       if($('v2Allocation')&&defaults.asignacion_id)$('v2Allocation').value=defaults.asignacion_id;
       if($('v2Advance')&&defaults.adelanto_id)$('v2Advance').value=defaults.adelanto_id;
-      const fields={v2From:defaults.cuenta_origen_id,v2To:defaults.cuenta_destino_id,v2Given:defaults.importe_entregado_minor,v2Received:defaults.importe_recibido_minor,v2Fee:defaults.comision_minor,v2Debt:defaults.deuda_id,v2Person:defaults.persona,v2Receivable:defaults.importe_por_cobrar_minor,v2Subtype:defaults.subtipo,v2PayMonth:defaults.mes_cobro};
+      const fields={v2From:defaults.cuenta_origen_id,v2To:defaults.cuenta_destino_id,v2Given:defaults.importe_entregado_minor,v2Received:defaults.importe_recibido_minor,v2Fee:defaults.comision_minor,v2Debt:defaults.deuda_id,v2Person:defaults.persona,v2Receivable:defaults.importe_por_cobrar_minor,v2Subtype:defaults.subtipo};
       Object.entries(fields).forEach(([id,value])=>{if($(id)&&value!==undefined&&value!==null)$(id).value=['v2Given','v2Received','v2Fee','v2Receivable','v2Actual'].includes(id)?formatAmountInput(value):value;});
       if($('v2From')?.onchange)$('v2From').onchange();
       if($('v2To')&&defaults.cuenta_destino_id)$('v2To').value=defaults.cuenta_destino_id;
@@ -720,6 +722,7 @@
     offer.addEventListener('close',()=>offer.remove(),{once:true});
     offer.showModal();
   }
+  function updateHabitualIncomeNote(){const note=$('v2HabitualNote');if(note)note.hidden=$('v2Subtype')?.value!=='habitual';}
   function submitMovement(event) {
     event.preventDefault();
     const type = $('v2Type').value;
@@ -727,16 +730,6 @@
     const currentPeriod=window.FinanzasStageCEngine?.currentPeriod(data),movementDate=$('v2Date').value;
     if(currentPeriod&&movementDate<currentPeriod.inicio&&!confirm('La fecha elegida es anterior al inicio del período actual ('+formatDate(currentPeriod.inicio)+'). Los resúmenes de períodos ya cerrados no cambiarán. ¿Quieres continuar?'))return;
     try {
-      if (!id && type==='ingreso' && $('v2PrimaryIncome')?.checked) {
-        if($('v2Subtype').value!=='habitual')throw new Error('El cobro principal debe ser un ingreso habitual.');
-        const account=requireActiveAccount($('v2Account').value,'CUP','cuenta del cobro principal');
-        const result=window.FinanzasStageCEngine.registerPrimaryIncome(data,{fecha:movementDate,mes_cobro:$('v2PayMonth').value||movementDate.slice(0,7),hoy:(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(),importe_minor:minor('v2Amount'),cuenta_id:account.id,descripcion:$('v2Description').value.trim()||'Cobro principal'},window.FinanzasEngineV2);
-        data=result.state;persist();
-        if(movementDraftActive)clearMovementDraft(null);
-        movementDraftActive=false;dialog.close();
-        if(result.closed_period)window.showPeriodTransition?.(result);else if(window.showToast)window.showToast('Cobro principal registrado');
-        return;
-      }
       if (id) {
         const original = data.movimientos.find(m=>m.id===id);
         if(!original)throw new Error('El movimiento que intentas editar ya no existe. Actualiza la lista e inténtalo de nuevo.');
@@ -775,7 +768,7 @@
             Object.assign(m,{moneda:$('v2Currency').value,importe_minor:amount,cuenta_id:account.id,categoria_id:category.id,naturaleza:$('v2Nature').value,precio_original_minor:original,descuento_minor:discount,origen_reparto:$('v2OriginReparto')?.value||undefined});
           }
         }
-        if (type === 'ingreso') { const account=data.cuentas.find(a=>a.id===$('v2Account').value); if(!account||account.estado!=='activa'||account.moneda!==$('v2Currency').value) throw new Error('Selecciona una cuenta activa de la misma moneda.'); const subtype=$('v2Subtype').value; Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_id:account.id,subtipo:subtype,es_cobro_principal:false,mes_cobro:$('v2PayMonth').value || $('v2Date').value.slice(0,7)}); }
+        if (type === 'ingreso') { const account=data.cuentas.find(a=>a.id===$('v2Account').value); if(!account||account.estado!=='activa'||account.moneda!==$('v2Currency').value) throw new Error('Selecciona una cuenta activa de la misma moneda.'); const subtype=$('v2Subtype').value; Object.assign(m,{moneda:$('v2Currency').value,importe_minor:minor('v2Amount'),cuenta_id:account.id,subtipo:subtype,es_cobro_principal:false,mes_cobro:$('v2Date').value.slice(0,7)}); }
         if (type === 'transferencia') {
           const currency=$('v2Currency').value;
           const from=requireActiveAccount($('v2From').value,currency,'cuenta de origen');
