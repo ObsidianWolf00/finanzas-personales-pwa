@@ -1,5 +1,5 @@
 const OPENING={cash:0,card:0,eur:0,usd:0};
-const money=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n)||0)+' '+c;
+const money=(n,c='CUP')=>new Intl.NumberFormat('es-ES',{useGrouping:'always',minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n)||0)+' '+c;
 const formatDisplayDate=value=>{if(!value)return '';const raw=String(value).slice(0,10);const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);if(!match)return String(value);const [,y,m,d]=match;return new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short',year:'numeric'}).format(new Date(Number(y),Number(m)-1,Number(d)))};
 const formatDisplayMonth=value=>{if(!value)return '';const match=/^(\d{4})-(\d{2})$/.exec(String(value));if(!match)return String(value);return new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric'}).format(new Date(Number(match[1]),Number(match[2])-1,1))};
 const dateFmt=formatDisplayDate;
