@@ -457,7 +457,7 @@
     let html = '';
     if(editing&&!['cambio_divisa','adelanto'].includes(type)){$('v2DynamicFields').innerHTML='<p class="muted">En esta versión solo puedes modificar la fecha y la descripción. Para cambiar otros datos, anula el movimiento y registra uno nuevo.</p>';return;}
     if (type === 'gasto') {
-      html += '<label>Importe realmente pagado<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
+      html += '<label>Importe realmente pagado<input id="v2Amount" type="text" inputmode="decimal" placeholder="0,00" required></label>';
       html += '<label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label>';
       html += '<label>Cuenta<select id="v2Account">'+accountOptions("CUP")+'</select></label>';
       const activeCategories=data.categorias.filter(c=>c.estado==='activa');
@@ -479,24 +479,24 @@
       }
       const recurringOptions=(data.recurrentes||[]).filter(r=>r.estado==='activo').map(r=>{const occurrence=firstDueByRecurring.get(r.id),date=occurrence?.fecha||r.proxima_fecha,amount=occurrence?.importe_minor??r.importe_minor;return {r,date,amount}}).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).map(({r,date,amount})=>'<option value="'+esc(r.id+'|'+date)+'">'+esc(r.nombre)+' · '+esc(r.frecuencia)+' · '+formatDate(date)+' · '+money(amount,r.moneda)+'</option>').join('');
       html += '<label>¿Pago de un recurrente?<select id="v2Recurring"><option value="">No es un pago recurrente</option>'+recurringOptions+'</select></label>';
-      html += '<details class="v2-optional-pricing"><summary>Precio original y descuento (opcional)</summary><div class="form-grid"><label>Precio original<input id="v2OriginalPrice" type="number" min="0" step="0.01"></label><label>Descuento<input id="v2Discount" type="number" min="0" step="0.01"></label></div></details>';
+      html += '<details class="v2-optional-pricing"><summary>Precio original y descuento (opcional)</summary><div class="form-grid"><label>Precio original<input id="v2OriginalPrice" type="text" inputmode="decimal" placeholder="0,00"></label><label>Descuento<input id="v2Discount" type="text" inputmode="decimal" placeholder="0,00"></label></div></details>';
       html += '<label>Naturaleza<select id="v2Nature" required disabled><option value="" selected>Selecciona una categoría primero</option><option value="esencial">Esencial</option><option value="importante">Importante</option><option value="discrecional">Discrecional</option><option value="extraordinario">Extraordinario</option></select></label>';
     } else if (type === 'ingreso') {
-      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta<select id="v2Account">'+accountOptions("CUP")+'</select></label><label>Tipo de ingreso<select id="v2Subtype"><option value="habitual">Habitual</option><option value="extraordinario">Extraordinario</option></select></label><label>Mes al que corresponde<input id="v2PayMonth" type="month"></label><label class="v2-primary-income-toggle"><input id="v2PrimaryIncome" type="checkbox"> Es mi cobro principal</label><p class="muted">Al registrar el cobro principal se cierra el período anterior y se abre el nuevo.</p>';
+      html += '<label>Importe<input id="v2Amount" type="text" inputmode="decimal" placeholder="0,00" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta<select id="v2Account">'+accountOptions("CUP")+'</select></label><label>Tipo de ingreso<select id="v2Subtype"><option value="habitual">Habitual</option><option value="extraordinario">Extraordinario</option></select></label><label>Mes al que corresponde<input id="v2PayMonth" type="month"></label><label class="v2-primary-income-toggle"><input id="v2PrimaryIncome" type="checkbox"> Es mi cobro principal</label><p class="muted">Al registrar el cobro principal se cierra el período anterior y se abre el nuevo.</p>';
     } else if (type === 'transferencia') {
-      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label><p id="v2TransferAvailability" class="muted" aria-live="polite"></p>';
+      html += '<label>Importe<input id="v2Amount" type="text" inputmode="decimal" placeholder="0,00" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label><p id="v2TransferAvailability" class="muted" aria-live="polite"></p>';
     } else if (type === 'cambio_divisa') {
-      html += '<label>Importe entregado (incluye la comisión)<input id="v2Given" type="number" min="0.01" step="0.01" required></label><label>Comisión incluida en el importe entregado<input id="v2Fee" type="number" min="0" step="0.01" value="0"></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Importe recibido<input id="v2Received" type="number" min="0.01" step="0.01" required></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label><p id="v2ExchangeRate" class="muted">Introduce los importes para calcular la tasa implícita.</p>';
+      html += '<label>Importe entregado (incluye la comisión)<input id="v2Given" type="text" inputmode="decimal" placeholder="0,00" required></label><label>Comisión incluida en el importe entregado<input id="v2Fee" type="text" inputmode="decimal" value="0,00"></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Importe recibido<input id="v2Received" type="text" inputmode="decimal" placeholder="0,00" required></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label><p id="v2ExchangeRate" class="muted">Introduce los importes para calcular la tasa implícita.</p>';
     } else if (type === 'aportacion' || type === 'retirada') {
-      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Asignación<select id="v2Allocation">'+allocationOptions(type)+'</select></label>';
+      html += '<label>Importe<input id="v2Amount" type="text" inputmode="decimal" placeholder="0,00" required></label><label>Asignación<select id="v2Allocation">'+allocationOptions(type)+'</select></label>';
     } else if (type === 'pago_deuda') {
-      html += '<label>Deuda<select id="v2Debt">'+debtOptions()+'</select></label><label>Cuenta de pago<select id="v2Account">'+accountOptions()+'</select></label><label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
+      html += '<label>Deuda<select id="v2Debt">'+debtOptions()+'</select></label><label>Cuenta de pago<select id="v2Account">'+accountOptions()+'</select></label><label>Importe<input id="v2Amount" type="text" inputmode="decimal" placeholder="0,00" required></label>';
     } else if (type === 'adelanto') {
-      html += '<label>Importe entregado<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Importe por recuperar<input id="v2Receivable" type="number" min="0.01" step="0.01" required></label><label>Cuenta<select id="v2Account">'+accountOptions('CUP')+'</select></label><label>Persona<input id="v2Person" required maxlength="80"></label>';
+      html += '<label>Importe entregado<input id="v2Amount" type="text" inputmode="decimal" placeholder="0,00" required></label><label>Importe por recuperar<input id="v2Receivable" type="text" inputmode="decimal" placeholder="0,00" required></label><label>Cuenta<select id="v2Account">'+accountOptions('CUP')+'</select></label><label>Persona<input id="v2Person" required maxlength="80"></label>';
     } else if (type === 'recuperacion_adelanto') {
-      html += '<label>Adelanto<select id="v2Advance">'+advanceOptions()+'</select></label><label>Cuenta donde recibes el dinero<select id="v2Account">'+accountOptions()+'</select></label><label>Importe recuperado<input id="v2Amount" type="number" min="0.01" step="0.01" required></label>';
+      html += '<label>Adelanto<select id="v2Advance">'+advanceOptions()+'</select></label><label>Cuenta donde recibes el dinero<select id="v2Account">'+accountOptions()+'</select></label><label>Importe recuperado<input id="v2Amount" type="text" inputmode="decimal" placeholder="0,00" required></label>';
     } else if (type === 'ajuste_conciliacion') {
-      html += '<label>Cuenta a conciliar<select id="v2Account">'+accountOptions()+'</select></label><label>Saldo real que tienes<input id="v2Actual" type="number" min="0" step="0.01" required></label><label>Motivo<input id="v2Reason" maxlength="160"></label><p class="muted">Se calculará la diferencia con el saldo registrado y se pedirá confirmación antes de crear el ajuste.</p>';
+      html += '<label>Cuenta a conciliar<select id="v2Account">'+accountOptions()+'</select></label><label>Saldo real que tienes<input id="v2Actual" type="text" inputmode="decimal" placeholder="0,00" required></label><label>Motivo<input id="v2Reason" maxlength="160"></label><p class="muted">Se calculará la diferencia con el saldo registrado y se pedirá confirmación antes de crear el ajuste.</p>';
     }
     $('v2DynamicFields').innerHTML = html;
     const recurringSelect=$('v2Recurring');
@@ -512,7 +512,7 @@
       if(account)$('v2Account').value=account.id;
       if($('v2Category')&&data.categorias.some(c=>c.id===recurrent.categoria_id&&c.estado==='activa')){$('v2Category').value=recurrent.categoria_id;$('v2Category').dispatchEvent(new Event('change',{bubbles:true}));}
       if($('v2Nature')){$('v2Nature').disabled=false;$('v2Nature').value=recurrent.naturaleza;}
-      if($('v2Amount'))$('v2Amount').value=(recurrent.importe_minor/100).toFixed(2);
+      if($('v2Amount'))$('v2Amount').value=formatAmountInput(recurrent.importe_minor);
       if(!$('v2Description').value.trim())$('v2Description').value=recurrent.nombre;
       recurringSelect.dataset.occurrence=occurrenceDate;
     });
@@ -613,9 +613,9 @@
       if ($('v2Account')) $('v2Account').value = existing.cuenta_id || '';
       if ($('v2Category')) $('v2Category').value = existing.categoria_id || '';
       if ($('v2Nature')) {$('v2Nature').disabled=!Boolean(existing.categoria_id);$('v2Nature').value = existing.naturaleza || '';}
-      if ($('v2OriginalPrice')) $('v2OriginalPrice').value = existing.precio_original_minor == null ? '' : existing.precio_original_minor / 100;
-      if ($('v2Discount')) $('v2Discount').value = existing.descuento_minor == null ? '' : existing.descuento_minor / 100;
-      if ($('v2Given')) $('v2Given').value = (existing.importe_entregado_minor ?? existing.importe_minor ?? 0) / 100;
+      if ($('v2OriginalPrice')) $('v2OriginalPrice').value = existing.precio_original_minor == null ? '' : formatAmountInput(existing.precio_original_minor);
+      if ($('v2Discount')) $('v2Discount').value = existing.descuento_minor == null ? '' : formatAmountInput(existing.descuento_minor);
+      if ($('v2Given')) $('v2Given').value = formatAmountInput(existing.importe_entregado_minor ?? existing.importe_minor ?? 0);
       if ($('v2Fee')) $('v2Fee').value = (existing.comision_minor || 0) / 100;
       if ($('v2Received')) $('v2Received').value = (existing.importe_recibido_minor || 0) / 100;
       if ($('v2From')) $('v2From').value = existing.cuenta_origen_id || '';
@@ -652,7 +652,7 @@
     if(draft)restoreMovementDraft(draft);
     if(defaults&&!existing){
       if($('v2Currency')&&defaults.moneda){$('v2Currency').value=defaults.moneda;$('v2Currency').onchange?.();}
-      if($('v2Amount')&&Number.isSafeInteger(defaults.importe_minor))$('v2Amount').value=defaults.importe_minor/100;
+      if($('v2Amount')&&Number.isSafeInteger(defaults.importe_minor))$('v2Amount').value=formatAmountInput(defaults.importe_minor);
       if($('v2Account')&&defaults.cuenta_id)$('v2Account').value=defaults.cuenta_id;
       if($('v2Subtype')&&defaults.subtipo)$('v2Subtype').value=defaults.subtipo;
       if($('v2PayMonth'))$('v2PayMonth').value=defaults.mes_cobro||window.FinanzasStageCEngine?.suggestPayMonth($('v2Date').value)||$('v2Date').value.slice(0,7);
@@ -684,8 +684,18 @@
   // Compartir el formulario v2 con las acciones rápidas de Inicio.
   window.openMovement = openMovement;
   window.openMovementV2 = openMovement;
+  function parseLocalizedAmount(raw){
+    let value=String(raw??'').trim().replace(/\s/g,'');
+    if(!value)return NaN;
+    if(value.includes(',')&&value.includes('.'))value=value.replace(/\./g,'').replace(',','.');
+    else if(value.includes(','))value=value.replace(',','.');
+    return Number(value);
+  }
+  function formatAmountInput(minorValue){
+    return new Intl.NumberFormat('es-ES',{useGrouping:'always',minimumFractionDigits:2,maximumFractionDigits:2}).format((minorValue||0)/100);
+  }
   function minor(id) {
-    const value = Number($(id)?.value);
+    const value = parseLocalizedAmount($(id)?.value);
     if (!Number.isFinite(value) || value < 0) throw new Error('Introduce un importe válido.');
     return Math.round((value + Number.EPSILON) * 100);
   }
