@@ -338,11 +338,31 @@
     if ((state.movimientos || []).some(m => m.tipo === 'reversion' && m.estado !== 'anulado' && m.reversa_de === id)) {
       throw new Error('No se puede anular un movimiento que ya tiene una reversión vigente.');
     }
-    if (target.tipo === 'adelanto' && (state.movimientos || []).some(m =>
-      m.tipo === 'recuperacion_adelanto' && m.estado !== 'anulado' && m.adelanto_id === id)) {
-      throw new Error('Primero anula o revierte las recuperaciones vinculadas al adelanto.');
+    const now = new Date().toISOString();
+    const cancelledIds = new Set([id]);
+    if (target.tipo === 'adelanto') {
+      const revertedRecoveryIds = new Set((state.movimientos || [])
+        .filter(m => m.tipo === 'reversion' && m.estado !== 'anulado')
+        .map(m => m.reversa_de));
+      for (const recovery of (state.movimientos || [])) {
+        if (recovery.tipo === 'recuperacion_adelanto' && recovery.estado !== 'anulado' &&
+            recovery.adelanto_id === id && !revertedRecoveryIds.has(recovery.id)) {
+          cancelledIds.add(recovery.id);
+        }
+      }
     }
-    const updated = { ...target, estado: 'anulado', anulado_en: new Date().toISOString(), motivo_anulacion: String(reason || '').trim() };
+    const cancellationReason = String(reason || '').trim();
+    const updatedMovements = (state.movimientos || []).map(m => {
+      if (!cancelledIds.has(m.id)) return m;
+      const updated = {...m,estado:'anulado',anulado_en:now,
+        motivo_anulacion:m.id===id?cancellationReason:(cancellationReason||'Anulación en cadena del adelanto')};
+      if (updated.legacy_type) {
+        updated.legacy_origin_type = updated.legacy_type;
+        delete updated.legacy_type;
+      }
+      return updated;
+    });
+    const updated = updatedMovements.find(m => m.id === id);
     if (updated.legacy_type) {
       updated.legacy_origin_type = updated.legacy_type;
       delete updated.legacy_type;
@@ -358,7 +378,7 @@
         m.id !== id && m.estado !== 'anulado' && m.fecha > target.fecha
       );
       const earliest = linkedPayments.map(m => m.proxima_fecha_previa).sort()[0] || target.proxima_fecha_previa;
-      const stateAfterCancellation = { ...state, movimientos: state.movimientos.map(m => m.id === id ? updated : m) };
+      const stateAfterCancellation = { ...state, movimientos: updatedMovements };
       // Si se anula un pago antiguo mientras existe otro posterior vigente, no retroceder
       // el calendario: la próxima fecha ya refleja el avance del pago posterior.
       let restoredDate = hasLaterActivePayment ? recurrent?.proxima_fecha || earliest : earliest;
@@ -384,7 +404,7 @@
       deudas = (state.deudas || []).map(d => d.id === target.deuda_id
         ? { ...d, cuota_proxima_fecha: restoredDate, actualizado_en: new Date().toISOString() } : d);
     }
-    return { ...state, movimientos: state.movimientos.map(m => m.id === id ? updated : m), recurrentes, deudas };
+    return { ...state, movimientos: updatedMovements, recurrentes, deudas };
   }
 
   function reverseMovement(state, id, details = {}) {
