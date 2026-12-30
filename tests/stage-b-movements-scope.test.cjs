@@ -169,7 +169,7 @@ test('el formulario de gasto vincula la ocurrencia pendiente más antigua y solo
  assert.match(source,/const firstDueByRecurring=new Map\(\)/);
  assert.match(source,/\['diaria','laboral'\]\.includes\(recurring\.frecuencia\)&&occurrence\.fecha!==todayValue/);
  assert.match(source,/if\(!firstDueByRecurring\.has\(occurrence\.recurrente_id\)\)firstDueByRecurring\.set/);
- assert.match(source,/Array\.from\(firstDueByRecurring\.values\(\)\)/);
+ assert.match(source,/data\.recurrentes\|\|\[\]\)\.filter\(r=>r\.estado==='activo'\)/);
  assert.match(source,/recurrent\.cuenta_habitual_id/);
  assert.match(source,/recurrent\.categoria_id/);
  assert.match(source,/recurrent\.naturaleza/);
