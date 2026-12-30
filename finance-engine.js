@@ -341,13 +341,13 @@
     const now = new Date().toISOString();
     const cancelledIds = new Set([id]);
     if (target.tipo === 'adelanto') {
-      const revertedRecoveryIds = new Set((state.movimientos || [])
-        .filter(m => m.tipo === 'reversion' && m.estado !== 'anulado')
-        .map(m => m.reversa_de));
       for (const recovery of (state.movimientos || [])) {
-        if (recovery.tipo === 'recuperacion_adelanto' && recovery.estado !== 'anulado' &&
-            recovery.adelanto_id === id && !revertedRecoveryIds.has(recovery.id)) {
-          cancelledIds.add(recovery.id);
+        if (recovery.tipo !== 'recuperacion_adelanto' || recovery.estado === 'anulado' || recovery.adelanto_id !== id) continue;
+        cancelledIds.add(recovery.id);
+        for (const reversal of (state.movimientos || [])) {
+          if (reversal.tipo === 'reversion' && reversal.estado !== 'anulado' && reversal.reversa_de === recovery.id) {
+            cancelledIds.add(reversal.id);
+          }
         }
       }
     }
