@@ -378,6 +378,7 @@ test('C15: sin historial, el aporte hogar se estima al 50 % y se redondea hacia 
 test('C16: gasto no modelado histórico establece el mínimo protegido según la mediana diaria',()=>{
  let s=fullEmergencyFund(fixture({cash:850000}));
  closedHistory(s,[0,0,0],135000);
+ s.periodos.find(p=>!p.cierre).inicio='2026-11-11';
  const p=proposalFor(s,'2026-12-01',250000);
  assert.equal(p.gh_minor,135000);
  assert.equal(p.protegido_minor,135000);
