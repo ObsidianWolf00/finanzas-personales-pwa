@@ -171,3 +171,28 @@ test('vincular gasto laboral vencido conserva la ocurrencia cubierta aunque la f
  assert.equal(linked.movimientos[0].proxima_fecha_cubierta,'2026-12-02');
  assert.deepEqual(stage.calculateOccurrences(linked,'2026-12-04','2026-12-04').map(x=>x.fecha),['2026-12-01','2026-12-03','2026-12-04']);
 });
+
+test('cada período de cobro genera una ocurrencia al iniciar un período nuevo',()=>{
+ const s=fixture();
+ s.periodos=[{id:'p0',inicio:'2026-11-01',mes_cobro:'2026-10',cierre:'2026-11-30'},{id:'p1',inicio:'2026-12-15',mes_cobro:'2026-12',cierre:null},{id:'p2',inicio:'2027-01-05',mes_cobro:'2027-01',cierre:null}];
+ s.recurrentes=[recurring(s,{frecuencia:'cada_periodo',proxima_fecha:'2026-12-02',importe_minor:60000,naturaleza:'importante'})];
+ assert.deepEqual(stage.calculateOccurrences(s,'2026-12-16','2027-01-10').map(x=>x.fecha),['2026-12-15','2027-01-05']);
+ const paid=stage.applyPayment(s,'r1',{id:'pay-period',fecha:'2026-12-16',hoy:'2026-12-16',importe_minor:60000,cuenta_id:'account-cash',ocurrencia_fecha:'2026-12-15'});
+ assert.equal(paid.recurrentes[0].proxima_fecha,'2026-12-16');
+ assert.deepEqual(stage.calculateOccurrences(paid,'2026-12-16','2027-01-10').map(x=>x.fecha),['2027-01-05']);
+ assert.equal(stage.monthlyEstimate(s.recurrentes[0],s.config),120000);
+});
+test('cada período de cobro puede omitirse y vincularse a un gasto existente',()=>{
+ const s=fixture();
+ s.periodos=[{id:'p0',inicio:'2026-12-15',mes_cobro:'2026-12',cierre:null}];
+ s.recurrentes=[recurring(s,{frecuencia:'cada_periodo',proxima_fecha:'2026-12-02',importe_minor:60000,naturaleza:'importante'})];
+ const skipped=stage.skipOccurrence(s,'r1','2026-12-16','2026-12-15');
+ assert.equal(skipped.recurrentes[0].proxima_fecha,'2026-12-16');
+ const linkState=fixture();
+ linkState.periodos=s.periodos;
+ linkState.recurrentes=s.recurrentes;
+ linkState.movimientos.push({id:'expense-period',tipo:'gasto',fecha:'2026-12-15',importe_minor:60000,moneda:'CUP',cuenta_id:'account-cash',estado:'vigente'});
+ const linked=stage.linkExistingPayment(linkState,'r1','expense-period','2026-12-16','2026-12-15');
+ assert.equal(linked.movimientos[0].recurrente_id,'r1');
+ assert.equal(linked.recurrentes[0].proxima_fecha,'2026-12-16');
+});
