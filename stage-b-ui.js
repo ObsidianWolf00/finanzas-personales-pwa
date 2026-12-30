@@ -656,6 +656,15 @@
       if($('v2PrimaryIncome'))$('v2PrimaryIncome').checked=Boolean(defaults.es_cobro_principal);
       if($('v2Category')&&defaults.categoria_id)$('v2Category').value=defaults.categoria_id;
       if($('v2Nature')&&defaults.naturaleza)$('v2Nature').value=defaults.naturaleza;
+      if($('v2Recurring')&&defaults.recurrente_id){
+        const date=defaults.ocurrencia_fecha||defaults.fecha||today();
+        const value=defaults.recurrente_id+'|'+date;
+        if(![...$('v2Recurring').options].some(option=>option.value===value)){
+          const recurrent=data.recurrentes.find(x=>x.id===defaults.recurrente_id);
+          if(recurrent){const option=document.createElement('option');option.value=value;option.textContent=recurrent.nombre+' · '+formatDate(date)+' · '+money(defaults.importe_minor??recurrent.importe_minor,recurrent.moneda);$('v2Recurring').add(option);}
+        }
+        $('v2Recurring').value=value;
+      }
       if($('v2Allocation')&&defaults.asignacion_id)$('v2Allocation').value=defaults.asignacion_id;
       if($('v2Advance')&&defaults.adelanto_id)$('v2Advance').value=defaults.adelanto_id;
       const fields={v2From:defaults.cuenta_origen_id,v2To:defaults.cuenta_destino_id,v2Given:defaults.importe_entregado_minor,v2Received:defaults.importe_recibido_minor,v2Fee:defaults.comision_minor,v2Debt:defaults.deuda_id,v2Person:defaults.persona,v2Receivable:defaults.importe_por_cobrar_minor,v2Subtype:defaults.subtipo,v2PayMonth:defaults.mes_cobro};
