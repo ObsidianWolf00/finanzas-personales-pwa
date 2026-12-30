@@ -4,7 +4,7 @@
  const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
  let data=null,calendarMonth=today().slice(0,7),calendarSelected=today();
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const money=n=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' CUP';
+ const money=n=>new Intl.NumberFormat('es-ES',{useGrouping:'always',minimumFractionDigits:2,maximumFractionDigits:2}).format((n||0)/100)+' CUP';
  const displayDate=value=>window.formatDisplayDate?.(value)||String(value||'');
  const displayMonth=value=>window.formatDisplayMonth?.(value)||String(value||'');
  const monthOf=d=>d.slice(0,7);
