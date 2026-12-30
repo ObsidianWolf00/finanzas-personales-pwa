@@ -102,7 +102,7 @@ test('la anulación de adelanto muestra la cadena y el efecto de cuentas',()=>{
  assert.match(engine,/cancelledIds\.add\(reversal\.id\)/);
 });
 test('el horizonte prudente usa la fecha calculada de hoy más seis días y no sustituye vencimientos ausentes',()=>{
- const planner=fs.readFileSync('stage-e-engine.js','utf8');
+ const planner=fs.readFileSync('stage-c-engine.js','utf8');
  const ui=fs.readFileSync('stage-e-ui.js','utf8');
  assert.match(planner,/addDays\(today,\s*6\)/);
  assert.match(ui,/fecha:x\.fecha_compromiso\|\|x\.fecha_limite\|\|null/);
