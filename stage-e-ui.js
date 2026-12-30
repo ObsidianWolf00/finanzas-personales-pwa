@@ -267,7 +267,7 @@ function acceptProposal(){
   const householdTotal=selected.filter(x=>x.destino==='aporte_hogar').reduce((n,x)=>n+x.importe_minor,0);
   if(contributionTotal+debtTotal+householdTotal>proposal.dinero_flexible_minor)throw new Error('Las líneas de la propuesta superan el dinero flexible disponible.');
   const flexibleLine=selected.find(x=>x.destino==='flexible');
-  if(flexibleLine)flexibleLine.importe_minor=Math.max(0,proposal.dinero_flexible_minor-contributionTotal-debtTotal-householdTotal);
+  if(flexibleLine)flexibleLine.importe_minor=Math.max(0,proposal.dinero_flexible_minor-contributionTotal-debtTotal);
   if(contributionTotal>Math.max(0,plan.dinero_operativo_minor))throw new Error('Las aportaciones superan el dinero operativo disponible.');
   if(!root.confirm('Se registrarán aportaciones por '+money(contributionTotal)+'. El aporte al hogar ('+money(householdTotal)+') abrirá un gasto para que lo confirmes; no se registrará automáticamente. No se pagará ninguna deuda automáticamente. ¿Confirmas?'))return;
   let next=data;const movementIds=[];
@@ -291,7 +291,7 @@ function acceptProposal(){
    const movement={id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:line.importe_minor,moneda:allocation.moneda,descripcion:line.destino==='financiacion_objetivo_divisa'?'Apartado CUP para comprar '+(line.moneda_objetivo||'divisa')+': '+line.nombre:'Aportación desde plan de reparto: '+(line.nombre||labelFor(line.destino)),asignacion_id:allocationId,estado:'vigente'};
    next=root.FinanzasEngineV2.appendMovement(next,movement);movementIds.push(movement.id);
   }
-  const record={id:uuid(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision:'aceptado',origen:proposal.origen||'periodo',lineas:selected,protegido_gasto_minor:proposal.protegido_minor||0,movimientos_aportacion:movementIds,pagos_deuda_minor:{},creado_en:new Date().toISOString()};
+  const record={id:uuid(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision:'aceptado',origen:proposal.origen||'periodo',lineas:selected.filter(line=>line.destino!=='aporte_hogar'),protegido_gasto_minor:proposal.protegido_minor||0,movimientos_aportacion:movementIds,pagos_deuda_minor:{},creado_en:new Date().toISOString()};
   next={...next,planes:[...(next.planes||[]),record]};persist(next);
   if(householdTotal>0){
    const family=next.categorias.find(x=>String(x.nombre||'').trim().toLowerCase()==='familia y relaciones');
