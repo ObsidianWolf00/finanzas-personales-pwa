@@ -282,12 +282,7 @@ function renderWizard(){
   const form=$('gWizardForm');
   try{read();const next=wizardDebtFromForm(form);if(!next)throw new Error('Completa los datos de la deuda antes de guardarla.');data=next;save(data);clearWizardDraft(step);renderWizard();toast('Deuda añadida. Puedes registrar otra.')}catch(e){$('gWizardError').textContent=e.message}
  });
- $('gWizardAddReserve')?.addEventListener('click',()=>{
-  const form=$('gWizardForm'),name=String(form.elements.reserve_name.value||'').trim(),amountText=String(form.elements.reserve_amount.value||'').trim(),type=form.elements.reserve_type.value,currency=form.elements.reserve_currency.value,targetText=String(form.elements.reserve_target.value||'').trim();
-  let amount,target=0;try{amount=amountText===''?0:wizardMinorAmount(amountText,'El saldo reservado',{allowZero:true});if(type==='objetivo'&&targetText!=='')target=wizardMinorAmount(targetText,'La meta del objetivo',{allowZero:true})}catch(e){$('gWizardError').textContent=e.message;return}
-  if(!name){$('gWizardError').textContent='Completa el nombre y un saldo reservado válido.';return}
-  try{read();const balances=root.FinanzasEngineV2.calculateBalances(data),available=currency==='CUP'?balances.dinero_operativo_CUP:(balances.dinero_operativo_por_moneda?.[currency]||0);if(amount>available)throw new Error('La aportación supera el dinero operativo '+currency+' disponible ('+(available/100).toFixed(2)+').');const now=new Date().toISOString(),id=uuid(),allocation={id,nombre:name,moneda:currency,tipo:type,estado:'activa',meta_minor:type==='objetivo'?target:0,fecha_objetivo:null,prioridad:'media',notas:'Saldo reservado declarado durante el asistente.',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:today()}]};data={...data,asignaciones:[...data.asignaciones,allocation]};if(amount>0)data=root.FinanzasEngineV2.appendMovement(data,{id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:amount,moneda:currency,descripcion:'Aportación inicial declarada durante el asistente',estado:'vigente',asignacion_id:id});save(data);clearWizardDraft(step);renderWizard();toast('Reserva añadida. Puedes registrar otra.')}catch(e){$('gWizardError').textContent=e.message}
- });
+;
 
  $('gWizardSkip')?.addEventListener('click',()=>{persistDraft();skipWizardStep()});
  $('gWizardNext').onclick=()=>{persistDraft();advanceWizard(host)};
