@@ -27,7 +27,7 @@ test('el historial ordena decisiones y muestra período, estado y líneas de rep
   assert.match(source, /periods\.find\(p=>p\.id===record\.periodo_id\)/);
   assert.match(source, /record\.decision==='aceptado'\?'Aceptado'/);
   assert.match(source, /record\.lineas\|\|\[\]/);
-  assert.match(source, /Distribución decidida/);
+  assert.match(source, /Asignaciones de la propuesta/);
 });
 
 test('el historial diferencia aportaciones ejecutadas y pagos de deuda confirmados', () => {
