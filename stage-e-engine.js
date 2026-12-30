@@ -221,12 +221,20 @@ function buildDistributionPlan(state,plan,options={}){
  const fundContribution=floorCup(Math.min(Math.max(0,fund.necesidad_minor||0),r1*rate));
  const k=Math.max(0,r1-fundContribution);
  const householdConfig=state.config?.reparto?.hogar||{activo:false,importe_fijo_minor:null,tope_minor:null};
+ const householdBaseRecurring=(state.recurrentes||[]).find(r=>r.estado==='activo'&&r.frecuencia==='cada_periodo'&&(r.origen_reparto==='hogar'||String(r.nombre||'').trim().toLowerCase()==='aporte al hogar'))||null;
  let household=0,householdEstimated=false,householdWarning='',householdBase=0,householdExtra=0;
+ if(history.length>=2)householdBase=Math.min(...history.map(x=>x.capacidad_real_minor));
+ if(householdBaseRecurring)householdBase=householdBaseRecurring.importe_minor;
  if(householdConfig.activo){
-  if(Number.isSafeInteger(householdConfig.importe_fijo_minor)&&householdConfig.importe_fijo_minor>0){
-   household=Math.min(k,householdConfig.importe_fijo_minor);
+  const fixed=Number.isSafeInteger(householdConfig.importe_fijo_minor)&&householdConfig.importe_fijo_minor>0?householdConfig.importe_fijo_minor:null;
+  if(householdBaseRecurring){
+   const excess=Math.max(0,k-householdBase);
+   householdExtra=Math.floor(excess*advanced.hogar_extra_pct/100);
+   household=Math.min(excess,fixed??householdExtra);
+   if(k<householdBase)householdWarning='La base recurrente de '+(householdBase/100)+' CUP ya está reservada; este mes no hay excedente adicional.';
+  }else if(fixed){
+   household=Math.min(k,fixed);
   }else if(history.length>=2){
-   householdBase=Math.min(...history.map(x=>x.capacidad_real_minor));
    householdExtra=Math.floor(Math.max(0,k-householdBase)*advanced.hogar_extra_pct/100);
    household=Math.min(k,householdBase+householdExtra);
    if(k<householdBase)householdWarning='Este mes solo alcanza para '+(Math.floor(k/100))+' CUP';
@@ -237,7 +245,7 @@ function buildDistributionPlan(state,plan,options={}){
   }
   if(Number.isSafeInteger(householdConfig.tope_minor)&&householdConfig.tope_minor>0)household=Math.min(household,householdConfig.tope_minor);
   household=Math.floor(Math.max(0,household)/500)*500;
-  if(history.length>=2&&k<householdBase)householdWarning='Este mes solo alcanza para '+(household/100)+' CUP';
+  if(!householdBaseRecurring&&history.length>=2&&k<householdBase)householdWarning='Este mes solo alcanza para '+(household/100)+' CUP';
  }
  const r3=Math.max(0,k-household);
  const debtList=(state.deudas||[]).map(d=>root.FinanzasStageDDebtEngine.deriveDebt(state,d,plan.fecha_hoy,plan.horizonte)).filter(d=>d.moneda==='CUP'&&d.tipo!=='compromiso_condicionado'&&['pendiente','parcial'].includes(d.estado_derivado)&&!d.urgente&&d.saldo_pendiente_minor>0).map(d=>({id:d.id,nombre:d.acreedor,prioridad:d.prioridad,fecha_limite:d.fecha_limite,saldo_pendiente_minor:d.saldo_pendiente_minor,necesidad_minor:d.saldo_pendiente_minor,destino:'pago_deuda'}));
@@ -257,7 +265,7 @@ function buildDistributionPlan(state,plan,options={}){
  const categoryAmount=key=>floorCup(categorySplit.alloc[key]||0);
  const lines=[];
  if(fundContribution>0&&fund.asignacion_id)lines.push({destino:'fondo_emergencia',asignacion_id:fund.asignacion_id,importe_minor:fundContribution,razon:'Aporte del '+Math.round(rate*100)+' % del remanente inicial, hasta completar el hito de '+fund.hito_meses+' meses.'});
- if(household>0)lines.push({destino:'aporte_hogar',importe_minor:household,razon:householdEstimated?'Estimación prudente del 50 % del remanente disponible.':householdConfig.importe_fijo_minor?'Importe fijo configurado para el hogar.':'Base segura '+(householdBase/100)+' + extra '+(householdExtra/100)+' (la mitad de lo que superó tu base).'});
+ if(household>0)lines.push({destino:'aporte_hogar',importe_minor:household,razon:householdBaseRecurring?'Base recurrente '+(householdBase/100)+' CUP ya reservada; solo se distribuye el excedente.':householdEstimated?'Estimación prudente del 50 % del remanente disponible.':householdConfig.importe_fijo_minor?'Importe fijo configurado para el hogar.':'Base segura '+(householdBase/100)+' + extra '+(householdExtra/100)+' (la mitad de lo que superó tu base).'});
  function distributeItems(group,total,list){
   let remaining=total;const ordered=[...list].sort(allocationOrder),priorities=['alta','media','baja'];
   for(const priority of priorities){if(remaining<=0)break;const tier=ordered.filter(x=>(x.prioridad||'media')===priority);
@@ -278,7 +286,7 @@ function buildDistributionPlan(state,plan,options={}){
  const flexible=Math.max(0,base-allocated);
  if(flexible>0)lines.push({destino:'flexible',importe_minor:flexible,razon:'Importe que queda disponible para gastos y ocio.'});
  const mainIncome=sum((state.movimientos||[]).filter(m=>m.estado!=='anulado'&&m.tipo==='ingreso'&&m.es_cobro_principal&&m.moneda==='CUP'&&(!period||m.fecha>=period.inicio)),m=>m.importe_minor||0);
- return {disponible:true,fecha:plan.fecha_hoy,periodo_id:plan.periodo_id,dinero_flexible_minor:base,lineas:lines,flexible_minor:flexible,protegido_minor:protectedSpend,gh_minor:gh==null?null:Math.round(gh),historial_periodos:history,capacidad_hogar_minor:householdBase,extra_hogar_minor:householdExtra,aporte_hogar_minor:household,aporte_hogar_estimado:householdEstimated,aporte_hogar_aviso:householdWarning,aporte_hogar_porcentaje_ingreso:mainIncome>0?Math.round(household/mainIncome*10000)/100:null,ajustes_avanzados:advanced,origen:options.origen||'periodo',explicacion:'La propuesta usa una cascada automática. No se mueve dinero ni se paga ninguna deuda hasta que confirmes cada acción.'};
+ return {disponible:true,fecha:plan.fecha_hoy,periodo_id:plan.periodo_id,dinero_flexible_minor:base,lineas:lines,flexible_minor:flexible,protegido_minor:protectedSpend,gh_minor:gh==null?null:Math.round(gh),historial_periodos:history,capacidad_hogar_minor:householdBase,extra_hogar_minor:householdExtra,aporte_hogar_minor:household,aporte_hogar_estimado:householdEstimated,aporte_hogar_aviso:householdWarning,aporte_hogar_base_recurrente:Boolean(householdBaseRecurring),aporte_hogar_porcentaje_ingreso:mainIncome>0?Math.round(household/mainIncome*10000)/100:null,ajustes_avanzados:advanced,origen:options.origen||'periodo',explicacion:'La propuesta usa una cascada automática. No se mueve dinero ni se paga ninguna deuda hasta que confirmes cada acción.'};
 }
 function simulateDelay(state,today,days){
  assertState(state);if(!Number.isInteger(days)||days<0||days>60)throw new Error('El retraso simulado debe estar entre 0 y 60 días.');
