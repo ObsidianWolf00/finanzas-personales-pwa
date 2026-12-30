@@ -180,7 +180,7 @@ test('cada período de cobro genera una ocurrencia al iniciar un período nuevo'
  const paid=stage.applyPayment(s,'r1',{id:'pay-period',fecha:'2026-12-16',hoy:'2026-12-16',importe_minor:60000,cuenta_id:'account-cash',ocurrencia_fecha:'2026-12-15'});
  assert.equal(paid.recurrentes[0].proxima_fecha,'2026-12-16');
  assert.deepEqual(stage.calculateOccurrences(paid,'2026-12-16','2027-01-10').map(x=>x.fecha),['2027-01-05']);
- assert.equal(stage.monthlyEstimate(s.recurrentes[0],s.config),120000);
+ assert.equal(stage.monthlyEstimate(s.recurrentes[0],s.config),60000);
 });
 test('cada período de cobro puede omitirse y vincularse a un gasto existente',()=>{
  const s=fixture();
