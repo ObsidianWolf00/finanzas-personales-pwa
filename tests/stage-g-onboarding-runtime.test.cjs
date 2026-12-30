@@ -14,13 +14,26 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
     }],
     movimientos: [],
     periodos: [],
-    asignaciones: [],
+    asignaciones: [
+      {id:'allocation-emergency',nombre:'Fondo de emergencia',tipo:'fondo_emergencia',moneda:'CUP',estado:'activa'},
+      {id:'allocation-long-term',nombre:'Ahorro a largo plazo',tipo:'ahorro_largo_plazo',moneda:'CUP',estado:'activa'},
+      {id:'allocation-free',nombre:'Ahorro libre',tipo:'ahorro_libre',moneda:'CUP',estado:'activa'}
+    ],
     recurrentes: [],
     deudas: [],
     categorias: options.categories || [
-      { id: 'cat-food', nombre: 'Alimentación', estado: 'activa' },
-      { id: 'cat-comms', nombre: 'Comunicaciones', estado: 'activa' },
-      { id: 'cat-health', nombre: 'Salud y bienestar', estado: 'activa' }
+      {id:'cat-housing',nombre:'Vivienda',estado:'activa'},
+      {id:'cat-food',nombre:'Alimentación',estado:'activa'},
+      {id:'cat-transport',nombre:'Transporte',estado:'activa'},
+      {id:'cat-comms',nombre:'Comunicaciones',estado:'activa'},
+      {id:'cat-health',nombre:'Salud y bienestar',estado:'activa'},
+      {id:'cat-hygiene',nombre:'Higiene y cuidado personal',estado:'activa'},
+      {id:'cat-education',nombre:'Educación y desarrollo',estado:'activa'},
+      {id:'cat-obligations',nombre:'Obligaciones financieras',estado:'activa'},
+      {id:'cat-family',nombre:'Familia y relaciones',estado:'activa'},
+      {id:'cat-entertainment',nombre:'Ocio y entretenimiento',estado:'activa'},
+      {id:'cat-home',nombre:'Hogar y vida cotidiana',estado:'activa'},
+      {id:'cat-finance',nombre:'Finanzas y patrimonio',estado:'activa'}
     ],
     config: {
       tema: 'claro',
@@ -52,21 +65,26 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
     payUsual: { value: String(options.payUsual ?? 8) },
     payMax: { value: String(options.payMax ?? 10) },
     payDate: { value: options.payDate || '2026-12-01' },
-    payMonth: { value: options.payMonth || '2026-12' },
-    'amount_work-lunch': { value: String(options.templateAmount ?? 20) },
-    'status_work-lunch': { value: options.templateStatus || 'activo' },
-    'date_mobile-data': { value: options.templateDate || '2026-12-15' }
+    payMonth: { value: options.payMonth || '2026-12' }
   });
-  for (const [key, amount, status, date] of [
-    ['work-lunch', options.templateAmounts?.['work-lunch'] ?? options.templateAmount ?? 20, options.templateStatuses?.['work-lunch'] ?? options.templateStatus ?? 'activo', options.templateDates?.['work-lunch'] ?? '2026-12-01'],
-    ['second-lunch', options.templateAmounts?.['second-lunch'] ?? 20, options.templateStatuses?.['second-lunch'] ?? 'previsto', options.templateDates?.['second-lunch'] ?? '2026-12-01'],
-    ['mobile-data', options.templateAmounts?.['mobile-data'] ?? 324, options.templateStatuses?.['mobile-data'] ?? 'activo', options.templateDates?.['mobile-data'] ?? '2026-12-15'],
-    ['gym', options.templateAmounts?.gym ?? 2000, options.templateStatuses?.gym ?? 'previsto', options.templateDates?.gym ?? '2026-12-01'],
-    ['peanuts', options.templateAmounts?.peanuts ?? 230, options.templateStatuses?.peanuts ?? 'previsto', options.templateDates?.peanuts ?? '2026-12-01']
-  ]) {
-    elements['amount_' + key] = { value: String(amount) };
-    elements['status_' + key] = { value: status };
-    elements['date_' + key] = { value: date };
+  const templateDefaults=[
+    ['work-school','Comida trabajo/escuela','cat-food','esencial','laboral'],
+    ['transport','Transporte','cat-transport','esencial','laboral'],
+    ['data-internet','Datos/internet','cat-comms','importante','mensual'],
+    ['housing','Vivienda/alquiler','cat-housing','esencial','mensual'],
+    ['utilities','Electricidad/agua/gas','cat-home','esencial','mensual'],
+    ['family-help','Ayuda familiares','cat-family','importante','mensual'],
+    ['subscription','Membresía/suscripción','cat-entertainment','discrecional','mensual']
+  ];
+  for(const [key,name,category,nature,frequency] of templateDefaults){
+    elements['name_'+key]={value:name};
+    elements['amount_'+key]={value:String(options.templateAmount??20)};
+    elements['category_'+key]={value:category};
+    elements['nature_'+key]={value:options.templateNature||nature};
+    elements['frequency_'+key]={value:options.templateFrequency||frequency};
+    elements['status_'+key]={value:options.templateStatus||'previsto'};
+    elements['date_'+key]={value:options.templateDate||'2026-12-01'};
+    elements['ndays_'+key]={value:String(options.templateNDays||30)};
   }
   const essentialInput = { value: '0' };
   Object.assign(elements, {
@@ -79,7 +97,10 @@ function createAssistantHarness(openingValue, stepNo = 2, options = {}) {
     reserve_amount: { value: options.reserveAmount || '' },
     reserve_type: { value: options.reserveType || 'fondo_emergencia' },
     reserve_currency: { value: options.reserveCurrency || 'CUP' },
-    reserve_target: { value: options.reserveTarget || '' }
+    reserve_target: { value: options.reserveTarget || '' },
+    'initial_reserve_allocation-emergency': {value:options.initialEmergency||''},
+    'initial_reserve_allocation-long-term': {value:options.initialLongTerm||''},
+    'initial_reserve_allocation-free': {value:options.initialFree||''}
   });
   const form = { elements };
   const nodes = new Map();
