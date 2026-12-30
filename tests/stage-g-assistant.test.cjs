@@ -33,6 +33,7 @@ test('la configuración completada no vuelve a iniciar el asistente', () => {
 test('un cierre inesperado reanuda el asistente, pero la salida voluntaria deja solo el aviso pendiente',()=>{
   assert.match(source,/salida_pendiente:!completed&&exitPending/);
   assert.match(source,/setWizard\(step,false,true\)/);
+  assert.match(source,/setWizard\(step,false,true\);root\.goto\?\.\('inicio'\)/);
   assert.match(source,/salida_pendiente:false/);
   assert.match(source,/if\(progress&&!progress\.completado&&!progress\.salida_pendiente\)startAssistant\(\)/);
 });
