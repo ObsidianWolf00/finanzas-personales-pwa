@@ -249,3 +249,10 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - El pago solo modifica el historial del reparto después de que el formulario común lo registra correctamente. La propuesta aceptada por sí sola no crea pagos ni reduce el saldo de la deuda.
 - El historial identifica cada importe de deuda como sugerido y pendiente de registrar, o muestra el importe confirmado cuando existe un pago real. Las aportaciones se siguen identificando por sus movimientos vinculados.
 - Se añaden pruebas de regresión para impedir el registro directo desde el reparto y evitar presentar recomendaciones como ejecuciones.
+
+
+## 2026-12-30 — Mensualización de recurrentes por período de cobro
+
+- La auditoría detectó que cada_periodo se mensualizaba con factor 2, aunque el período financiero de la especificación va de un cobro principal al siguiente. Los ingresos por resultados no abren un período adicional.
+- Se corrige el equivalente mensual a una ocurrencia por período financiero (factor 1). Esto evita duplicar el gasto mensual esencial y la base recurrente de aporte al hogar.
+- Se añade una prueba específica con importe de 125 CUP: su equivalente mensual debe seguir siendo 125 CUP.
