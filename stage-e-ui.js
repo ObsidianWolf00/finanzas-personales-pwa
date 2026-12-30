@@ -307,7 +307,7 @@ function acceptProposal(){
 function paySuggestedDebt(id,amount,planId){
  const debt=data.deudas.find(x=>x.id===id);if(!debt)return;
  if(typeof root.showStageDDebtFromPlan!=='function'){root.alert('No se pudo abrir el formulario común de pago.');return}
- root.showStageDDebtFromPlan(id,planId||null);
+ root.showStageDDebtFromPlan(id,planId||null,amount);
 }
 root.offerExtraordinaryIncomeDistribution=offerExtraordinaryIncomeDistribution;
 root.showPlanTab=showPlanTab;
