@@ -300,7 +300,6 @@ test('las reservas descubiertas en EUR y USD generan alerta sin mezclar monedas'
 test('C17: el gasto esencial calculado se redondea al múltiplo de 5 CUP y el manual se respeta',()=>{
  const s=fixture({cash:0});
  s.recurrentes.push({id:'essential-calc',nombre:'Esencial calculado',importe_minor:86667,moneda:'CUP',categoria_id:s.categorias[0].id,naturaleza:'esencial',frecuencia:'mensual',proxima_fecha:'2026-12-05',variabilidad_pct:0,estado:'activo'});
- s.asignaciones.push({id:'allocation-emergency',nombre:'Fondo',tipo:'fondo_emergencia',moneda:'CUP',estado:'activa'});
  let fund=planner.emergencyFund(s,finance.calculateBalances(s));
  assert.equal(fund.gasto_esencial_mensual_minor,87000);
  assert.deepEqual(fund.hitos_minor,[87000,261000,522000]);
