@@ -222,7 +222,7 @@ test('el presupuesto permite abrir el detalle de cada compromiso y explicar cada
  assert.match(home,/e-overdue-chip/);
  assert.match(home,/manageStageDRecurringFromPlan\?\.\(b\.dataset\.eOpenRecurring,'edit'\)/);
  assert.match(home,/showStageDDebtFromPlan\?\.\(b\.dataset\.eOpenDebt\)/);
- assert.match(debtUi,/window\.showStageDDebtFromPlan=\(id,planId=null\)=>/);
+ assert.match(debtUi,/window\\.showStageDDebtFromPlan=\\(id,planId=null,suggestedAmount=null\\)=>/);
  assert.match(home,/data-e-segment="committed"/);
  assert.match(home,/data-e-segment="margin"/);
  assert.match(home,/data-e-segment="flexible"/);
