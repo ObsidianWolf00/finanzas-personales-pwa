@@ -73,7 +73,7 @@ function clearRecurringDraft(id=editing){
 function open(r,options={}){
  editing=r?.id||null;const f=$('stageDForm');f.classList.remove('hidden');$('stageDFormTitle').textContent=r?'Editar recurrente':'Nuevo recurrente';
  for(const k of ['nombre','moneda','categoria_id','naturaleza','frecuencia','proxima_fecha','n_dias','dia_semana','dia_mes','variabilidad_pct','cuenta_habitual_id','estado','notas'])if(f.elements[k])f.elements[k].value=r?.[k]??({moneda:'CUP',naturaleza:'',frecuencia:'laboral',proxima_fecha:today(),n_dias:7,dia_semana:1,dia_mes:Number(today().slice(8,10)),variabilidad_pct:0,estado:'activo'}[k]??'');
- f.elements.importe.value=r?(r.importe_minor/100):'';
+ f.elements.importe.value=r?formatAmountInput(r.importe_minor):'';
  f.elements.naturaleza.disabled=!Boolean(f.elements.categoria_id.value);
  if(options.restoreDraft!==false)restoreRecurringDraft(f,r||null);
  f.elements.naturaleza.disabled=!Boolean(f.elements.categoria_id.value);
