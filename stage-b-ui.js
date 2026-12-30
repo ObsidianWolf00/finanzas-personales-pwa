@@ -595,9 +595,9 @@
       if (!$('v2ExchangeRate')) return;
       const from=data.cuentas.find(a=>a.id===$('v2From')?.value);
       const to=data.cuentas.find(a=>a.id===$('v2To')?.value);
-      const given=Number($('v2Given')?.value||0);
+      const given=parseLocalizedAmount($('v2Given')?.value||'0');
       const fee=Number($('v2Fee')?.value||0);
-      const received=Number($('v2Received')?.value||0);
+      const received=parseLocalizedAmount($('v2Received')?.value||'0');
       const net=given-fee;
       $('v2ExchangeRate').textContent=net>0&&received>0&&from&&to?'Tasa implícita informativa: 1 '+from.moneda+' = '+new Intl.NumberFormat('es-ES',{useGrouping:'always',minimumFractionDigits:4,maximumFractionDigits:4}).format(received/net)+' '+to.moneda:'Introduce los importes para calcular la tasa implícita.';
     };
@@ -606,7 +606,7 @@
     if ($('v2To')) $('v2To').addEventListener('change',updateExchangeRate);
     if (existing) {
       const minor = existing.importe_minor ?? 0;
-      if ($('v2Amount')) $('v2Amount').value = minor / 100;
+      if ($('v2Amount')) $('v2Amount').value = formatAmountInput(minor);
       if ($('v2Date')) $('v2Date').value = existing.fecha;
       if ($('v2Description')) $('v2Description').value = existing.descripcion;
       if ($('v2Currency')) $('v2Currency').value = existing.moneda;
@@ -617,7 +617,7 @@
       if ($('v2Discount')) $('v2Discount').value = existing.descuento_minor == null ? '' : formatAmountInput(existing.descuento_minor);
       if ($('v2Given')) $('v2Given').value = formatAmountInput(existing.importe_entregado_minor ?? existing.importe_minor ?? 0);
       if ($('v2Fee')) $('v2Fee').value = (existing.comision_minor || 0) / 100;
-      if ($('v2Received')) $('v2Received').value = (existing.importe_recibido_minor || 0) / 100;
+      if ($('v2Received')) $('v2Received').value = formatAmountInput(existing.importe_recibido_minor || 0);
       if ($('v2From')) $('v2From').value = existing.cuenta_origen_id || '';
       if ($('v2To')) $('v2To').value = existing.cuenta_destino_id || '';
       if ($('v2Allocation')) $('v2Allocation').value = existing.asignacion_id || '';
@@ -625,7 +625,7 @@
       if ($('v2Advance')) $('v2Advance').value = existing.adelanto_id || '';
       if ($('v2Receivable')) $('v2Receivable').value = (existing.importe_por_cobrar_minor ?? existing.importe_minor ?? 0) / 100;
       if ($('v2Person')) $('v2Person').value = existing.persona || '';
-      if ($('v2Actual')) $('v2Actual').value = (existing.saldo_real_minor || 0) / 100;
+      if ($('v2Actual')) $('v2Actual').value = formatAmountInput(existing.saldo_real_minor || 0);
       if ($('v2Reason')) $('v2Reason').value = existing.motivo || '';
     }
     if (type==='transferencia' && $('v2From') && $('v2To')) updateSelect('v2To',$('v2Currency').value,$('v2From').value);
@@ -671,7 +671,7 @@
       if($('v2Allocation')&&defaults.asignacion_id)$('v2Allocation').value=defaults.asignacion_id;
       if($('v2Advance')&&defaults.adelanto_id)$('v2Advance').value=defaults.adelanto_id;
       const fields={v2From:defaults.cuenta_origen_id,v2To:defaults.cuenta_destino_id,v2Given:defaults.importe_entregado_minor,v2Received:defaults.importe_recibido_minor,v2Fee:defaults.comision_minor,v2Debt:defaults.deuda_id,v2Person:defaults.persona,v2Receivable:defaults.importe_por_cobrar_minor,v2Subtype:defaults.subtipo,v2PayMonth:defaults.mes_cobro};
-      Object.entries(fields).forEach(([id,value])=>{if($(id)&&value!==undefined&&value!==null)$(id).value=['v2Given','v2Received','v2Fee','v2Receivable'].includes(id)?value/100:value;});
+      Object.entries(fields).forEach(([id,value])=>{if($(id)&&value!==undefined&&value!==null)$(id).value=['v2Given','v2Received','v2Fee','v2Receivable','v2Actual'].includes(id)?formatAmountInput(value):value;});
       if($('v2From')?.onchange)$('v2From').onchange();
       if($('v2To')&&defaults.cuenta_destino_id)$('v2To').value=defaults.cuenta_destino_id;
       if($('v2Debt')?.onchange)$('v2Debt').onchange();
