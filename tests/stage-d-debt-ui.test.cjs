@@ -83,5 +83,5 @@ test('las deudas con fecha futura fuera de la ventana próxima muestran el estad
 });
 
 test('abrir una deuda desde el presupuesto selecciona la pestaña Deudas y expande su detalle',()=>{
- assert.match(ui,/filter='todas';expanded=id;window\.goto\?\.\('deudas'\);render\(\)/);
+ assert.match(ui,/filter='todas';expanded=id;action=planId\?\{type:'pay',id,planId\}:null;window\.goto\?\.\('deudas'\);render\(\)/);
 });
