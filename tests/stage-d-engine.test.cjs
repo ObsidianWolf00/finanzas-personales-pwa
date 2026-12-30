@@ -196,3 +196,20 @@ test('cada período de cobro puede omitirse y vincularse a un gasto existente',(
  assert.equal(linked.movimientos[0].recurrente_id,'r1');
  assert.equal(linked.recurrentes[0].proxima_fecha,'2026-12-16');
 });
+
+test('anular un pago por período devuelve solo esa ocurrencia a pendiente sin duplicar períodos posteriores',()=>{
+ const s=fixture();
+ s.periodos=[
+  {id:'p0',inicio:'2026-11-01',mes_cobro:'2026-10',cierre:'2026-11-30'},
+  {id:'p1',inicio:'2026-12-15',mes_cobro:'2026-12',cierre:null},
+  {id:'p2',inicio:'2027-01-05',mes_cobro:'2027-01',cierre:null}
+ ];
+ s.recurrentes=[recurring(s,{frecuencia:'cada_periodo',proxima_fecha:'2026-12-02',importe_minor:60000,naturaleza:'importante'})];
+ let paid=stage.applyPayment(s,'r1',{id:'pay-period-1',fecha:'2026-12-16',hoy:'2026-12-16',importe_minor:60000,cuenta_id:'account-cash',ocurrencia_fecha:'2026-12-15'});
+ paid=stage.applyPayment(paid,'r1',{id:'pay-period-2',fecha:'2027-01-06',hoy:'2027-01-06',importe_minor:60000,cuenta_id:'account-cash',ocurrencia_fecha:'2027-01-05'});
+ assert.deepEqual(stage.calculateOccurrences(paid,'2026-12-16','2027-01-10').map(x=>x.fecha),[]);
+ const undone=require('../finance-engine.js').cancelMovement(paid,'pay-period-1','Deshecho al instante');
+ assert.equal(undone.recurrentes[0].proxima_fecha,'2026-12-02');
+ assert.deepEqual(stage.calculateOccurrences(undone,'2026-12-16','2027-01-10').map(x=>x.fecha),['2026-12-15']);
+ assert.equal(undone.movimientos.find(x=>x.id==='pay-period-2').estado,'vigente');
+});
