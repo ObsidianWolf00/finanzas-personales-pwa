@@ -8,14 +8,14 @@ const displayDate=value=>root.formatDisplayDate?.(value)||String(value||'');
 let periodMode='actual';
 function breakdown(map,currency){
  const rows=Object.entries(map||{}).filter(([,value])=>value>0).sort((a,b)=>b[1]-a[1]),total=rows.reduce((n,[,value])=>n+value,0);
- return rows.length?rows.map(([name,value])=>{const pct=total>0?100*value/total:0;return '<div class="report-breakdown-row"><div class="goal-meta"><span>'+esc(name)+'</span><b>'+money(value,currency)+' · '+pct.toFixed(1)+' %</b></div><div class="report-bar"><span style="width:'+pct.toFixed(2)+'%"></span></div></div>'}).join(''):'<p class="muted">Sin movimientos en esta categoría.</p>';
+ return rows.length?rows.map(([name,value])=>{const pct=total>0?100*value/total:0;return '<div class="report-breakdown-row"><div class="goal-meta"><span>'+esc(name)+'</span><b>'+money(value,currency)+' · '+new Intl.NumberFormat('es-ES',{useGrouping:'always',minimumFractionDigits:1,maximumFractionDigits:1}).format(pct)+' %</b></div><div class="report-bar"><span style="width:'+pct.toFixed(2)+'%"></span></div></div>'}).join(''):'<p class="muted">Sin movimientos en esta categoría.</p>';
 }
 function natureChart(map,currency){
  const order=[['esencial','Esencial'],['importante','Importante'],['discrecional','Discrecional'],['extraordinario','Extraordinario']];
  const rows=order.map(([key,label])=>({key,label,value:Number(map?.[label]??map?.[key]??0)})),total=rows.reduce((n,x)=>n+x.value,0);
  if(!total)return '<p class="muted">Sin gastos clasificados por naturaleza.</p>';
  const stack=rows.filter(x=>x.value>0).map(x=>'<span class="report-segment segment-'+x.key+'" style="width:'+(100*x.value/total).toFixed(2)+'%" title="'+x.label+'"></span>').join('');
- const legend=rows.filter(x=>x.value>0).map(x=>'<div class="goal-meta"><span>'+x.label+'</span><b>'+money(x.value,currency)+' · '+(100*x.value/total).toFixed(1)+' %</b></div>').join('');
+ const legend=rows.filter(x=>x.value>0).map(x=>'<div class="goal-meta"><span>'+x.label+'</span><b>'+money(x.value,currency)+' · '+new Intl.NumberFormat('es-ES',{useGrouping:'always',minimumFractionDigits:1,maximumFractionDigits:1}).format(100*x.value/total)+' %</b></div>').join('');
  return '<div class="report-nature-stack" role="img" aria-label="Distribución de gastos por naturaleza">'+stack+'</div>'+legend;
 }
 function summaryCard(period,summary,current,title=''){
