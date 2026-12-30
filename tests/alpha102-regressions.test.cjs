@@ -7,7 +7,7 @@ const recurring=fs.readFileSync('stage-d-ui.js','utf8');
 const finance=fs.readFileSync('finance-engine.js','utf8');
 
 test('A1: el selector de pago recurrente incluye todos los recurrentes activos',()=>{
- assert.match(movement,/data\.recurrentes\|\|\[\]\)\.filter\(r=>r\.estado==='activo'\)/);
+ assert.match(movement,/data\.recurrentes\|\|\[\]\)\.filter\(r=>r\.estado==='activo'&&\(r\.frecuencia!=='cada_periodo'\|\|firstDueByRecurring\.has\(r\.id\)\)\)/);
  assert.match(recurring,/root\.openMovementV2\(null,\{tipo:'gasto'/);
  assert.match(movement,/defaults\.recurrente_id/);
  assert.match(movement,/v2Recurring/);
@@ -104,7 +104,7 @@ test('la anulación de adelanto muestra la cadena y el efecto de cuentas',()=>{
 test('el horizonte prudente usa la fecha calculada de hoy más seis días y no sustituye vencimientos ausentes',()=>{
  const planner=fs.readFileSync('stage-c-engine.js','utf8');
  const ui=fs.readFileSync('stage-e-ui.js','utf8');
- assert.match(planner,/addDays\(today,\s*6\)/);
+ assert.match(planner,/addDays\(today,config\.dias_prorroga-1\)/);
  assert.match(ui,/fecha:x\.fecha_compromiso\|\|x\.fecha_limite\|\|null/);
  assert.doesNotMatch(ui,/fecha:x\.fecha_compromiso\|\|x\.fecha_limite\|\|plan\.horizonte/);
 });
