@@ -52,14 +52,17 @@ test('el asistente incluye las ocho etapas y permite omitir los pasos opcionales
   assert.match(settings, /step===8/);
 });
 
-test('las plantillas del asistente coinciden con el Anexo A y comienzan sin marcar', () => {
-  for (const name of ['Almuerzo en el trabajo','Segundo ticket de almuerzo','Paquete de datos','Gimnasio','Maní']) {
-    assert.ok(settings.includes(name), 'Falta la plantilla '+name);
-  }
-  assert.ok(settings.includes("value=\"'+String(t.amount).replace('.',',')+'\" required"));
-  assert.ok(settings.includes("name=\"template\" value=\"'+t.key+'\""));
-  assert.ok(settings.includes("name=\"date_'+t.key+'\" type=\"date\""));
-  assert.match(settings, /frequency:'cada_n_dias'.*nDays:15/);
+test('las siete plantillas genéricas son editables, no llevan importes predefinidos y comienzan sin marcar',()=>{
+  for(const name of ['Comida trabajo/escuela','Transporte','Datos/internet','Vivienda/alquiler','Electricidad/agua/gas','Ayuda familiares','Membresía/suscripción'])assert.ok(settings.includes(name),'Falta '+name);
+  for(const old of ['Almuerzo en el trabajo','Segundo ticket de almuerzo','Paquete de datos','Gimnasio','Maní'])assert.ok(!settings.includes(old),'No debe quedar la plantilla personalizada '+old);
+  assert.match(settings,/name=\"template\" value=\"'\+t\.key\+'\">/);
+  assert.match(settings,/name=\"name_'\+t\.key\+'\"/);
+  assert.match(settings,/name=\"category_'\+t\.key\+'\"/);
+  assert.match(settings,/name=\"nature_'\+t\.key\+'\"/);
+  assert.match(settings,/name=\"frequency_'\+t\.key\+'\"/);
+  assert.match(settings,/name=\"amount_'\+t\.key\+'\" type=\"text\" inputmode=\"decimal\" placeholder=\"0,00\" required/);
+  assert.match(settings,/name=\"date_'\+t\.key\+'\" type=\"date\"/);
+  assert.match(settings,/status:'previsto'/);
 });
 
 test('el gasto esencial mensual muestra primero su estimación calculada', () => {
@@ -73,12 +76,15 @@ test('el paso de deudas registra el saldo pendiente actual sin inventar pagos', 
   assert.match(settings, /importe_original_minor:amount/);
 });
 
-test('el paso de reservas registra aportaciones iniciales y limita el dinero operativo', () => {
-  assert.match(settings, /currency==='CUP'\?balances\.dinero_operativo_CUP:\(balances\.dinero_operativo_por_moneda\?\.\[currency\]\|\|0\)/);
-  assert.match(settings, /amount>available/);
-  assert.match(settings, /tipo:'aportacion'/);
-  assert.match(settings, /Aportación inicial declarada durante el asistente/);
-  assert.match(settings, /fecha_inicio_real:data\.metadatos\?\.fecha_inicio_real\|\|today\(\)/);
+test('el paso de reservas muestra tres fondos predefinidos y solo permite crear objetivos',()=>{
+  assert.match(settings,/initial_reserve_/);
+  assert.match(settings,/Fondo de emergencia/);
+  assert.match(settings,/Ahorro a largo plazo/);
+  assert.match(settings,/Ahorro libre/);
+  assert.match(settings,/tipo:'objetivo'/);
+  assert.doesNotMatch(settings,/name=\"reserve_type\"/);
+  assert.doesNotMatch(settings,/gWizardAddReserve/);
+  assert.match(settings,/Saldo inicial declarado durante el asistente/);
 });
 
 test('la bienvenida distingue instalación nueva, migración y restablecimiento', () => {
@@ -88,11 +94,11 @@ test('la bienvenida distingue instalación nueva, migración y restablecimiento'
   assert.match(settings, /root\.goto\?\.\('ajustes'\)/);
 });
 
-test('el asistente permite registrar más de una deuda y más de una reserva', () => {
-  assert.match(settings, /id="gWizardAddDebt"/);
-  assert.match(settings, /id="gWizardAddReserve"/);
-  assert.match(settings, /Guardar deuda y añadir otra/);
-  assert.match(settings, /Guardar reserva y añadir otra/);
+test('el asistente permite registrar varias deudas y declarar importes iniciales para cada fondo predefinido',()=>{
+  assert.match(settings,/id="gWizardAddDebt"/);
+  assert.match(settings,/Guardar deuda y añadir otra/);
+  assert.match(settings,/initial_reserve_/);
+  assert.match(settings,/Crear un objetivo/);
 });
 
 test('las plantillas que ya se añadieron no vuelven a ofrecerse', () => {
