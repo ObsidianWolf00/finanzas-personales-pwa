@@ -79,11 +79,12 @@ test('al finalizar el asistente se refresca inmediatamente la tarjeta pendiente'
 });
 
 
-test('el formulario de deudas alinea campos y el selector de reserva ocupa todo el ancho',()=>{
+test('el formulario de deudas alinea campos y el paso de reservas no ofrece tipos duplicados',()=>{
  assert.match(settings,/form-grid wizard-debt-grid/);
- assert.match(settings,/class="wizard-reserve-type"/);
+ assert.match(settings,/name="initial_reserve_/);
+ assert.match(settings,/Crear un objetivo/);
+ assert.doesNotMatch(settings,/class="wizard-reserve-type"/);
  assert.match(css,/\.wizard-debt-grid>label\{display:grid;grid-template-rows:minmax\(2\.6em,auto\) auto/);
- assert.match(css,/\.wizard-reserve-type\{grid-column:1\/-1\}/);
 });
 
 
