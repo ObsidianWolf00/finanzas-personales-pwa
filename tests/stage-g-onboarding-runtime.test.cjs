@@ -515,7 +515,7 @@ test('el paso de plantillas rechaza categorías inexistentes o inactivas', () =>
   const categories = [{ id: 'food-disabled', nombre: 'Alimentación', estado: 'archivada' }];
   const h = createAssistantHarness('', 5, { categories, selectedTemplates: ['work-school'] });
   h.next().onclick();
-  assert.match(h.error().textContent, /No se encontró la categoría activa/);
+  assert.match(h.error().textContent, /Selecciona una categoría activa/);
   assert.equal(h.stored().recurrentes.length, 0);
   assert.equal(h.stored().metadatos.asistente_primer_uso.paso, 5);
 });
@@ -523,11 +523,11 @@ test('el paso de plantillas rechaza categorías inexistentes o inactivas', () =>
 test('el paso de plantillas evita duplicar una plantilla ya registrada', () => {
   const h = createAssistantHarness('', 5, { selectedTemplates: ['work-school'] });
   const state = h.stored();
-  state.recurrentes.push({ id: 'existing-lunch', origen_plantilla_asistente: 'work-lunch' });
+  state.recurrentes.push({ id: 'existing-school-meal', origen_plantilla_asistente: 'work-school' });
   h.next().onclick();
   assert.equal(h.error().textContent, '');
   assert.equal(h.stored().recurrentes.length, 1);
-  assert.equal(h.stored().recurrentes[0].id, 'existing-lunch');
+  assert.equal(h.stored().recurrentes[0].id, 'existing-school-meal');
 });
 
 
