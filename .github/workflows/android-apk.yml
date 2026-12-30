@@ -5,7 +5,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/v0.2.0-etapa-a-datos-migracion', 'feature/v0.2.0-navegacion-diaria', 'feature/v0.2.0-etapa-c-cobro-periodo-calendario', 'feature/v0.2.0-etapa-d-recurrentes-deudas', 'feature/v0.2.0-etapa-e-planificador-inicio', 'feature/v0.2.0-etapa-f-reservas-reparto', 'feature/v0.2.0-etapa-g-alertas-configuracion', 'fix/auditoria-fechas-planificador-backup', 'fix/revision-interfaz-alpha96', 'fix/alpha97-dark-theme-recurring', 'fix/alpha98-final-dark-ui-polish', 'fix/alpha99-followup-dark-ui', 'fix/alpha100-home-fab-and-movement-forms']
+    branches: [main, 'feature/v0.2.0-etapa-a-datos-migracion', 'feature/v0.2.0-navegacion-diaria', 'feature/v0.2.0-etapa-c-cobro-periodo-calendario', 'feature/v0.2.0-etapa-d-recurrentes-deudas', 'feature/v0.2.0-etapa-e-planificador-inicio', 'feature/v0.2.0-etapa-f-reservas-reparto', 'feature/v0.2.0-etapa-g-alertas-configuracion', 'fix/auditoria-fechas-planificador-backup', 'fix/revision-interfaz-alpha96', 'fix/alpha97-dark-theme-recurring', 'fix/alpha98-final-dark-ui-polish', 'fix/alpha99-followup-dark-ui', 'fix/alpha100-home-fab-and-movement-forms', 'fix/alpha102-v2.2-interface-v1.2']
     paths:
       - 'app.js'
       - 'data-layer.js'
