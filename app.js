@@ -102,12 +102,21 @@ async function applyBackup(content){
  try{
   const candidate=await window.FinanzasStorageV2.validateBackup(content);
   const summary=candidate.summary||{};
-  const range=summary.desde&&summary.hasta?summary.desde+' a '+summary.hasta:'sin fechas de movimientos';
-  const backupDate=summary.copia_creada_en?new Date(summary.copia_creada_en).toLocaleString('es-ES'):'fecha no disponible';
+  const range=summary.desde&&summary.hasta?formatDisplayDate(summary.desde)+' a '+formatDisplayDate(summary.hasta):'sin fechas de movimientos';
+  const backupDate=summary.copia_creada_en?new Date(summary.copia_creada_en).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'fecha no disponible';
   const startDate=summary.fecha_inicio_real?'Fecha de inicio real: '+formatDisplayDate(summary.fecha_inicio_real)+'.':'Sin fecha de inicio real.';
   const schema='Esquema de datos: '+(summary.schema_version??'no disponible')+'.';
-  const realWarning=summary.fecha_inicio_real?'\\nAVISO: Ya usas datos reales. No importes una copia de prueba sobre estos datos.':'';
-  const message='Copia validada correctamente (estructura y checksum SHA-256).\\n'+schema+'\\nMovimientos: '+(summary.movimientos||0)+' ('+range+').\\nFecha de la copia: '+backupDate+'.\\n'+startDate+realWarning+'\\n\\nEsto reemplaza todos los datos actuales. Se creará primero un snapshot interno. ¿Continuar?';
+  const realWarning=summary.fecha_inicio_real?'AVISO: Ya usas datos reales. No importes una copia de prueba sobre estos datos.':'';
+  const message=[
+   'Copia validada correctamente (estructura y checksum SHA-256).',
+   schema,
+   'Movimientos: '+(summary.movimientos||0)+' ('+range+').',
+   'Fecha de la copia: '+backupDate+'.',
+   startDate,
+   realWarning,
+   '',
+   'Esto reemplaza todos los datos actuales. Se creará primero un snapshot interno. ¿Continuar?'
+  ].filter((line,index)=>line!==''||index===6).join('\n');
   if(!confirm(message))return;
   const imported=await window.FinanzasStorageV2.importBackup(content);
   state=imported.legacy;
