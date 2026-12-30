@@ -73,3 +73,38 @@ test('la confirmación de importación usa saltos de línea reales y fechas legi
  assert.match(app,/formatDisplayDate\(summary\.hasta\)/);
  assert.match(app,/\]\.filter\(\(line,index\)=>line!==''\|\|index===6\)\.join\('\\n'\)/);
 });
+
+test('los importes visibles y editables usan miles y coma decimal',()=>{
+ const files=['stage-b-ui.js','stage-c-ui.js','stage-d-ui.js','stage-d-debt-ui.js','stage-e-ui.js','stage-g-settings-ui.js'];
+ for(const file of files){
+  const source=fs.readFileSync(file,'utf8');
+  assert.match(source,/useGrouping:'always'/,file+' debe agrupar miles');
+ }
+ assert.match(fs.readFileSync('stage-b-ui.js','utf8'),/inputmode="decimal"/);
+ assert.match(fs.readFileSync('stage-c-ui.js','utf8'),/inputmode="decimal"/);
+ assert.match(fs.readFileSync('stage-d-ui.js','utf8'),/parseLocalizedAmount/);
+ assert.match(fs.readFileSync('stage-e-ui.js','utf8'),/formatWholeCup/);
+});
+test('la transferencia solo permite cuentas del mismo tipo de moneda y bloquea si no hay destino',()=>{
+ const movement=fs.readFileSync('stage-b-ui.js','utf8');
+ assert.match(movement,/function updateTransferAccounts/);
+ assert.match(movement,/destinationCount/);
+ assert.match(movement,/transferSubmit\.disabled/);
+ assert.match(movement,/a\.moneda===currency/);
+});
+test('la anulación de adelanto muestra la cadena y el efecto de cuentas',()=>{
+ const movement=fs.readFileSync('stage-b-ui.js','utf8');
+ const engine=fs.readFileSync('finance-engine.js','utf8');
+ assert.match(movement,/recovery-reversal|reversa_de/);
+ assert.match(movement,/saldo anterior/);
+ assert.match(movement,/saldo posterior/);
+ assert.match(engine,/recovery\.tipo !== 'recuperacion_adelanto'/);
+ assert.match(engine,/cancelledIds\.add\(reversal\.id\)/);
+});
+test('el horizonte prudente usa la fecha calculada de hoy más seis días y no sustituye vencimientos ausentes',()=>{
+ const planner=fs.readFileSync('stage-e-engine.js','utf8');
+ const ui=fs.readFileSync('stage-e-ui.js','utf8');
+ assert.match(planner,/addDays\(today,6\)/);
+ assert.match(ui,/fecha:x\.fecha_compromiso\|\|x\.fecha_limite\|\|null/);
+ assert.doesNotMatch(ui,/fecha:x\.fecha_compromiso\|\|x\.fecha_limite\|\|plan\.horizonte/);
+});
