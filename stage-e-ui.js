@@ -134,7 +134,7 @@ function renderPlanHistory(el,tabs){
   const debtRows=Object.entries(record.pagos_deuda_minor||{}).filter(([,amount])=>amount>0).map(([id,amount])=>{const debt=data.deudas.find(d=>d.id===id);return '<div class="e-due-row"><span>'+esc(debt?.acreedor||'Deuda no disponible')+' · pagos confirmados</span><b>'+money(amount,debt?.moneda||'CUP')+'</b></div>'}).join('');
   return '<article class="e-card e-plan-history-card"><div class="section-head"><div><h3>'+decision+'</h3><p class="muted">'+esc(displayDate(record.fecha)||'Fecha no disponible')+' · '+esc(periodLabel)+'</p></div><span class="e-mode">'+(record.decision==='aceptado'?'Registrado':'Sin aportaciones')+'</span></div>'+(lines?'<h4>Asignaciones de la propuesta</h4>'+lines:'<p class="muted">No se aceptaron aportaciones en esta propuesta.</p>')+contributionHtml+(debtRows?'<h4>Pagos de deuda confirmados</h4>'+debtRows:'')+'</article>';
  }).join('');
- el.innerHTML=tabs+'<button type="button" class="text-button" data-e-back-reparto>Volver a Reparto</button><article class="e-card"><h3>Historial de decisiones de reparto</h3><p class="muted">Aquí aparecen las propuestas aceptadas o rechazadas por período. Las aportaciones solo figuran como ejecutadas cuando existe un movimiento real vinculado; los pagos de deuda se registran por separado.</p></article>'+(cards||'<div class="empty">Todavía no hay decisiones de reparto guardadas.</div>');
+ el.innerHTML=tabs+'<button type="button" class="text-button" data-e-back-reparto>Volver a Reparto</button><article class="e-card"><h3>Historial de decisiones de reparto</h3><p class="muted">Aquí aparecen las propuestas aceptadas o rechazadas por período. Aceptar una propuesta no paga deudas: cada pago requiere confirmación en el formulario común. Las aportaciones solo figuran como ejecutadas cuando existe un movimiento real vinculado.</p></article>'+(cards||'<div class="empty">Todavía no hay decisiones de reparto guardadas.</div>');
  bindTabs(el);el.querySelector('[data-e-back-reparto]')?.addEventListener('click',()=>{historyVisible=false;renderPlan()});
 }
 function bindTabs(el){el.querySelectorAll('[data-e-tab]').forEach(b=>b.onclick=()=>showPlanTab(b.dataset.eTab))}
@@ -306,20 +306,8 @@ function acceptProposal(){
 }
 function paySuggestedDebt(id,amount,planId){
  const debt=data.deudas.find(x=>x.id===id);if(!debt)return;
- const accounts=data.cuentas.filter(a=>a.estado==='activa'&&a.operativa&&a.moneda==='CUP');
- if(!accounts.length){root.alert('No hay una cuenta CUP operativa activa.');return}
- const value=root.prompt('Importe a pagar a '+debt.acreedor+' (máximo sugerido '+money(amount)+'):',String(Math.floor(amount/100)));
- if(value===null)return;const minor=Math.round(parseLocalizedAmount(value)*100);if(!Number.isSafeInteger(minor)||minor<=0||minor>amount){root.alert('Importe no válido.');return}
- const accountChoice=root.prompt('Cuenta de pago:\n'+accounts.map((a,i)=>(i+1)+'. '+a.nombre).join('\n')+'\nEscribe el número:','1');
- if(accountChoice===null)return;const account=accounts[Number(accountChoice)-1];if(!account){root.alert('Cuenta no válida.');return}
- try{
-  const details={id:uuid(),fecha:today(),hoy:today(),importe_minor:minor,cuenta_id:account.id,descripcion:'Pago a '+debt.acreedor};
-  let next=root.FinanzasStageDDebtEngine.registerPayment(data,id,details);
-  if(next.requires_installment_confirmation){details.cuenta_como_cuota=root.confirm('El pago es inferior a la cuota. ¿Quieres que cuente como cuota pagada y avance la próxima fecha?');next=root.FinanzasStageDDebtEngine.registerPayment(data,id,details)}
-  if(!root.confirm('Registrar el pago de '+money(minor)+' desde '+account.nombre+'?'))return;
-  if(planId)next={...next,planes:(next.planes||[]).map(p=>p.id===planId?{...p,pagos_deuda_minor:{...(p.pagos_deuda_minor||{}),[id]:(p.pagos_deuda_minor?.[id]||0)+minor}}:p)};
-  persist(next);
- }catch(error){root.alert(error.message)}
+ if(typeof root.showStageDDebtFromPlan!=='function'){root.alert('No se pudo abrir el formulario común de pago.');return}
+ root.showStageDDebtFromPlan(id,planId||null);
 }
 root.offerExtraordinaryIncomeDistribution=offerExtraordinaryIncomeDistribution;
 root.showPlanTab=showPlanTab;
