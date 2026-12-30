@@ -487,7 +487,7 @@
     } else if (type === 'ingreso') {
       html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta<select id="v2Account">'+accountOptions("CUP")+'</select></label><label>Tipo de ingreso<select id="v2Subtype"><option value="habitual">Habitual</option><option value="extraordinario">Extraordinario</option></select></label><label>Mes al que corresponde<input id="v2PayMonth" type="month"></label><label class="v2-primary-income-toggle"><input id="v2PrimaryIncome" type="checkbox"> Es mi cobro principal</label><p class="muted">Al registrar el cobro principal se cierra el período anterior y se abre el nuevo.</p>';
     } else if (type === 'transferencia') {
-      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label>';
+      html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label><p id="v2TransferAvailability" class="muted" aria-live="polite"></p>';
     } else if (type === 'cambio_divisa') {
       html += '<label>Importe entregado (incluye la comisión)<input id="v2Given" type="number" min="0.01" step="0.01" required></label><label>Comisión incluida en el importe entregado<input id="v2Fee" type="number" min="0" step="0.01" value="0"></label><label>Cuenta de origen<select id="v2From">'+accountOptions()+'</select></label><label>Importe recibido<input id="v2Received" type="number" min="0.01" step="0.01" required></label><label>Cuenta de destino<select id="v2To">'+accountOptions()+'</select></label><p id="v2ExchangeRate" class="muted">Introduce los importes para calcular la tasa implícita.</p>';
     } else if (type === 'aportacion' || type === 'retirada') {
@@ -554,11 +554,26 @@
       if (choices.some(a=>a.id===previous)) select.value=previous;
     };
     const currencySelect=$('v2Currency');
+    const transferSubmit=$('v2MovementForm')?.querySelector('button[type="submit"]');
+    const refreshTransferAvailability=()=>{
+      if(type!=='transferencia'||!currencySelect)return;
+      const currency=currencySelect.value,previousFrom=$('v2From')?.value||'';
+      updateSelect('v2From',currency);
+      if(previousFrom&&[...$('v2From').options].some(option=>option.value===previousFrom))$('v2From').value=previousFrom;
+      const from=$('v2From')?.value||'';
+      updateSelect('v2To',currency,from);
+      const sourceCount=activeAccounts().filter(a=>a.moneda===currency).length;
+      const destinationCount=activeAccounts().filter(a=>a.moneda===currency&&a.id!==from).length;
+      const message=!sourceCount?'No tienes cuentas activas en '+currency+'.':!destinationCount?'Necesitas al menos dos cuentas activas en '+currency+' para realizar una transferencia.':'';
+      const notice=$('v2TransferAvailability');if(notice)notice.textContent=message;
+      if(transferSubmit)transferSubmit.disabled=!sourceCount||!destinationCount||!from||!$('v2To')?.value;
+    };
     if (currencySelect) currencySelect.onchange=()=>{
       if (type==='gasto'||type==='ingreso') updateSelect('v2Account',currencySelect.value);
-      if (type==='transferencia') { updateSelect('v2From',currencySelect.value); updateSelect('v2To',currencySelect.value,$('v2From').value); if(!$('v2To').value) $('v2To').value=$('v2To').options[0]?.value||''; }
+      if (type==='transferencia') refreshTransferAvailability();
     };
-    if ($('v2From') && type==='transferencia') $('v2From').onchange=()=>{ updateSelect('v2To',$('v2Currency').value,$('v2From').value); if(!$('v2To').value) $('v2To').value=$('v2To').options[0]?.value||''; };
+    if(type==='transferencia')refreshTransferAvailability();
+    if ($('v2From') && type==='transferencia') $('v2From').onchange=refreshTransferAvailability;
     if ($('v2From') && type==='cambio_divisa') $('v2From').onchange=()=>{
       const from=data.cuentas.find(a=>a.id===$('v2From').value);
       const previous=$('v2To').value;
