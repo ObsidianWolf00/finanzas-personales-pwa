@@ -196,11 +196,16 @@ function renderDistribution(el,tabs){
   return;
  }
  if(!proposal){
-  el.innerHTML=tabs+'<article class="e-card"><h3>Planificar reparto</h3><p>El dinero flexible después de compromisos y margen es '+money(plan.dinero_flexible_minor)+'. Puedes generar una propuesta de aportaciones voluntarias y pagos de deuda. Nada se ejecuta sin tu confirmación.</p><button class="button button-primary" id="eCreateProposal">Preparar propuesta</button>'+historyButton+'</article>';bindHistory();
+  const householdInvite=!(data.config?.reparto?.hogar?.activo)?'<div class="e-banner info"><strong>¿Quieres aportar al hogar?</strong><span>Puedes activar una propuesta prudente de aporte desde Configuración → Reparto.</span><button class="text-button" id="eInviteHousehold">Configurar aporte</button></div>':'';
+  el.innerHTML=tabs+householdInvite+'<article class="e-card"><h3>Planificar reparto</h3><p>El dinero flexible después de compromisos y margen es '+money(plan.dinero_flexible_minor)+'. La cascada protege una parte para tus gastos y propone aportes voluntarios. Nada se ejecuta sin tu confirmación.</p><button class="button button-primary" id="eCreateProposal">Preparar propuesta</button>'+historyButton+'</article>';bindHistory();
+  $('eInviteHousehold')?.addEventListener('click',()=>root.goto?.('configuracion'));
   $('eCreateProposal').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderDistribution(el,tabs)}catch(e){root.alert(e.message)}};return;
  }
+ const protectedMarkup=proposal.protegido_minor>0?'<div class="e-proposal-protected"><strong>Protegido para gastar: '+money(proposal.protegido_minor)+'</strong><small>No editable. Este importe permanece disponible para gastos del período.</small></div>':'';
+ const householdWarning=proposal.aporte_hogar_aviso?'<p class="muted">'+(proposal.aporte_hogar_estimado?'~ ':'')+esc(proposal.aporte_hogar_aviso)+'</p>':'';
  const lines=proposal.lineas.map((x,i)=>'<div class="e-proposal-row"><div><strong>'+esc(labelFor(x.destino))+'</strong><small>'+esc(x.nombre||x.razon)+'</small></div>'+(x.destino==='flexible'?'<strong data-e-flexible-line>'+money(x.importe_minor)+'</strong>':'<label class="e-amount-edit"><input type="number" min="0" max="'+Math.floor(x.importe_minor/100)+'" step="1" value="'+Math.floor(x.importe_minor/100)+'" data-e-line-amount="'+i+'"> CUP</label>')+'</div>').join('');
- el.innerHTML=tabs+'<article class="e-card"><h3>Propuesta de reparto</h3><p>Importes redondeados a CUP entero. Puedes reducir o ajustar cada línea antes de aceptar; las aportaciones son voluntarias.</p>'+lines+'<div class="e-proposal-total"><span>Dinero flexible inicial</span><strong>'+money(proposal.dinero_flexible_minor)+'</strong></div><div class="e-proposal-total"><span>Dinero flexible final</span><strong id="eFlexibleFinal">'+money(proposal.dinero_flexible_minor)+'</strong></div><p id="eProposalWarning" class="error" role="alert"></p><p class="muted">'+esc(proposal.explicacion)+'</p><div class="button-row"><button class="button button-primary" id="eAcceptProposal">Aceptar aportaciones</button><button class="button button-outline" id="eRejectProposal">Rechazar</button></div>'+historyButton+'</article>';
+ const householdPercent=proposal.aporte_hogar_porcentaje_ingreso!==null&&proposal.aporte_hogar_porcentaje_ingreso!==undefined?'<p class="muted">Equivale al '+proposal.aporte_hogar_porcentaje_ingreso+' % del cobro principal neto registrado.</p>':'';
+ el.innerHTML=tabs+'<article class="e-card"><h3>Propuesta de reparto</h3><p>Importes redondeados a CUP entero. Puedes reducir o ajustar cada línea antes de aceptar; las aportaciones son voluntarias.</p>'+protectedMarkup+householdWarning+householdPercent+lines+'<div class="e-proposal-total"><span>Dinero flexible inicial</span><strong>'+money(proposal.dinero_flexible_minor)+'</strong></div><div class="e-proposal-total"><span>Dinero flexible final</span><strong id="eFlexibleFinal">'+money(proposal.dinero_flexible_minor)+'</strong></div><p id="eProposalWarning" class="error" role="alert"></p><p class="muted">'+esc(proposal.explicacion)+'</p><div class="button-row"><button class="button button-primary" id="eAcceptProposal">Aceptar aportaciones</button><button class="button button-outline" id="eRejectProposal">Rechazar</button></div>'+historyButton+'</article>';
  const updateFlexible=()=>{
   const values=proposal.lineas.map((line,i)=>{const input=el.querySelector('[data-e-line-amount="'+i+'"]');return line.destino==='flexible'?0:Math.max(0,Math.floor(Number(input?.value||0)*100))});
   const consumed=proposal.lineas.reduce((sum,line,i)=>sum+(line.destino==='flexible'?0:values[i]),0);
@@ -218,7 +223,7 @@ function renderDistribution(el,tabs){
  $('eAcceptProposal').onclick=acceptProposal;
  $('eRejectProposal').onclick=()=>recordDecision('rechazado',[]);bindHistory();
 }
-function labelFor(dest){return ({fondo_emergencia:'Fondo de emergencia',ahorro_largo_plazo:'Ahorro a largo plazo',ahorro_libre:'Ahorro libre',objetivo:'Objetivo',financiacion_objetivo_divisa:'Apartar CUP para objetivo en divisas',financiacion_deuda_divisa:'Apartar CUP para deuda en divisas',pago_deuda:'Pago de deuda',flexible:'Dinero flexible'})[dest]||dest}
+function labelFor(dest){return ({fondo_emergencia:'Fondo de emergencia',ahorro_largo_plazo:'Ahorro a largo plazo',ahorro_libre:'Ahorro libre',objetivo:'Objetivo',financiacion_objetivo_divisa:'Apartar CUP para objetivo en divisas',financiacion_deuda_divisa:'Apartar CUP para deuda en divisas',pago_deuda:'Pago de deuda',aporte_hogar:'Aporte al hogar',flexible:'Dinero flexible'})[dest]||dest}
 function persist(next){root.FinanzasStorageV2.saveState(next);data=root.FinanzasStorageV2.readCurrent();proposal=null;simulation=null;if(root.refreshStageB)root.refreshStageB();else refresh();root.refreshStageD?.();root.refreshStageDDebt?.();root.refreshStageGAlerts?.()}
 function recordDecision(decision,lines){
  const record={id:uuid(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision,lineas:lines,creado_en:new Date().toISOString()};
@@ -236,11 +241,12 @@ function acceptProposal(){
   const contributionLines=selected.filter(x=>['fondo_emergencia','ahorro_largo_plazo','ahorro_libre','objetivo','financiacion_objetivo_divisa','financiacion_deuda_divisa'].includes(x.destino)&&x.importe_minor>0);
   const contributionTotal=contributionLines.reduce((n,x)=>n+x.importe_minor,0);
   const debtTotal=selected.filter(x=>x.destino==='pago_deuda').reduce((n,x)=>n+x.importe_minor,0);
-  if(contributionTotal+debtTotal>plan.dinero_flexible_minor)throw new Error('Las líneas de la propuesta superan el dinero flexible disponible.');
+  const householdTotal=selected.filter(x=>x.destino==='aporte_hogar').reduce((n,x)=>n+x.importe_minor,0);
+  if(contributionTotal+debtTotal+householdTotal>plan.dinero_flexible_minor)throw new Error('Las líneas de la propuesta superan el dinero flexible disponible.');
   const flexibleLine=selected.find(x=>x.destino==='flexible');
-  if(flexibleLine)flexibleLine.importe_minor=Math.max(0,plan.dinero_flexible_minor-contributionTotal-debtTotal);
+  if(flexibleLine)flexibleLine.importe_minor=Math.max(0,plan.dinero_flexible_minor-contributionTotal-debtTotal-householdTotal);
   if(contributionTotal>Math.max(0,plan.dinero_operativo_minor))throw new Error('Las aportaciones superan el dinero operativo disponible.');
-  if(!root.confirm('Se registrarán aportaciones por '+money(contributionTotal)+'. No se pagará ninguna deuda automáticamente. ¿Confirmas?'))return;
+  if(!root.confirm('Se registrarán aportaciones por '+money(contributionTotal)+'. El aporte al hogar ('+money(householdTotal)+') abrirá un gasto para que lo confirmes; no se registrará automáticamente. No se pagará ninguna deuda automáticamente. ¿Confirmas?'))return;
   let next=data;const movementIds=[];
   for(const line of contributionLines){
    let allocationId=line.asignacion_id||line.referencia_id;
@@ -262,8 +268,13 @@ function acceptProposal(){
    const movement={id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:line.importe_minor,moneda:allocation.moneda,descripcion:line.destino==='financiacion_objetivo_divisa'?'Apartado CUP para comprar '+(line.moneda_objetivo||'divisa')+': '+line.nombre:'Aportación desde plan de reparto: '+(line.nombre||labelFor(line.destino)),asignacion_id:allocationId,estado:'vigente'};
    next=root.FinanzasEngineV2.appendMovement(next,movement);movementIds.push(movement.id);
   }
-  const record={id:uuid(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision:'aceptado',lineas:selected,movimientos_aportacion:movementIds,pagos_deuda_minor:{},creado_en:new Date().toISOString()};
+  const record={id:uuid(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision:'aceptado',lineas:selected,protegido_gasto_minor:proposal.protegido_minor||0,movimientos_aportacion:movementIds,pagos_deuda_minor:{},creado_en:new Date().toISOString()};
   next={...next,planes:[...(next.planes||[]),record]};persist(next);
+  if(householdTotal>0){
+   const family=next.categorias.find(x=>String(x.nombre||'').trim().toLowerCase()==='familia');
+   const account=next.cuentas.find(x=>x.estado==='activa'&&x.moneda==='CUP'&&x.operativa)||next.cuentas.find(x=>x.estado==='activa'&&x.moneda==='CUP');
+   root.openMovementV2?.(null,{tipo:'gasto',fecha:today(),moneda:'CUP',importe_minor:householdTotal,categoria_id:family?.id||'',naturaleza:'importante',descripcion:'Aporte al hogar',cuenta_id:account?.id||'',origen_reparto:'hogar'});
+  }
  }catch(error){root.alert(error.message)}
 }
 function paySuggestedDebt(id,amount,planId){
