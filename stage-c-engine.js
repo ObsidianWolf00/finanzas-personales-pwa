@@ -151,6 +151,17 @@
         const previousPlan=root.FinanzasStageEEngine.calculatePlan(state,date);
         if(previousPlan.configurado)summary.sobrante_minor=Math.max(0,previousPlan.dinero_flexible_minor);
       }else if(Number.isSafeInteger(details.sobrante_minor))summary.sobrante_minor=Math.max(0,details.sobrante_minor);
+      const periodMovements=(state.movimientos||[]).filter(m=>m.estado!=='anulado'&&m.fecha>=current.inicio&&m.fecha<date);
+      const nonModeled=periodMovements.filter(m=>m.tipo==='gasto'&&m.moneda==='CUP'&&!m.recurrente_id&&!m.deuda_id).reduce((n,m)=>n+(m.importe_minor||0),0);
+      const voluntary=periodMovements.filter(m=>m.tipo==='aportacion'&&m.moneda==='CUP').reduce((n,m)=>n+(m.importe_minor||0),0);
+      const household=periodMovements.filter(m=>m.tipo==='gasto'&&m.moneda==='CUP'&&m.origen_reparto==='hogar').reduce((n,m)=>n+(m.importe_minor||0),0);
+      const overInstallment=periodMovements.filter(m=>m.tipo==='pago_deuda'&&m.moneda==='CUP').reduce((n,m)=>{
+        const debt=(state.deudas||[]).find(d=>d.id===m.deuda_id);
+        return n+(debt?.cuota_minor?Math.max(0,(m.importe_minor||0)-debt.cuota_minor):0);
+      },0);
+      summary.dias=Math.max(1,daysBetweenInclusive(current.inicio,addDays(date,-1)));
+      summary.gasto_no_modelado_minor=nonModeled;
+      summary.capacidad_real_minor=Math.max(0,summary.sobrante_minor||0)+voluntary+household+overInstallment;
       const accepted=(state.planes||[]).filter(p=>p.tipo==='reparto'&&p.periodo_id===current.id).at(-1);
       summary.plan_aceptado=accepted?{decision:accepted.decision,fecha:accepted.fecha||null}:null;
       const closed={...current,cierre:date,resumen:summary,actualizado_en:new Date().toISOString()};
