@@ -164,10 +164,10 @@ function renderSettings(){
  $('gOpenAccounts').onclick=()=>{root.goto?.('cuentas');root.showMoneyTab?.('cuentas')};
  $('gContinueAssistant')?.addEventListener('click',()=>startAssistant());
 }
-function setWizard(stepNo,completed=false){
+function setWizard(stepNo,completed=false,exitPending=false){
  read();
  const previous=data.metadatos?.asistente_primer_uso||{};
- const meta={...(data.metadatos||{}),asistente_primer_uso:{...previous,paso:stepNo===9?8:stepNo,completado:completed,iniciado:true,resumen_pendiente:stepNo===9,actualizado_en:new Date().toISOString()}};
+ const meta={...(data.metadatos||{}),asistente_primer_uso:{...previous,paso:stepNo===9?8:stepNo,completado:completed,iniciado:true,resumen_pendiente:stepNo===9,salida_pendiente:!completed&&exitPending,actualizado_en:new Date().toISOString()}};
  save({...data,metadatos:meta});
 }
 function startAssistant(){
@@ -175,10 +175,8 @@ function startAssistant(){
  const progress=data.metadatos?.asistente_primer_uso;
  if(progress?.completado)return;
  step=progress?.resumen_pendiente?9:Math.max(1,Math.min(8,Number(progress?.paso||1)));
- if(!progress?.iniciado){
-  data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{...progress,paso:step,completado:false,iniciado:true,actualizado_en:new Date().toISOString()}}};
-  save(data);
- }
+ data={...data,metadatos:{...(data.metadatos||{}),asistente_primer_uso:{...progress,paso:step,completado:false,iniciado:true,salida_pendiente:false,actualizado_en:new Date().toISOString()}}};
+ save(data);
  root.goto?.('asistente');renderWizard();updateAssistantReminder();
 }
 function isFreshInstallation(){
@@ -269,7 +267,7 @@ function renderWizard(){
   wizardForm.addEventListener?.('input',persistDraft);
   wizardForm.addEventListener?.('change',persistDraft);
   $('gWizardImportBackup')?.addEventListener('click',()=>{persistDraft();setWizard(step);root.goto?.('ajustes')});
- $('gWizardExit').onclick=()=>{persistDraft();setWizard(step);root.goto?.('configuracion')};
+ $('gWizardExit').onclick=()=>{persistDraft();setWizard(step,false,true);root.goto?.('configuracion')};
  host.querySelectorAll('[data-wizard-reconcile]').forEach(button=>button.addEventListener('click',()=>{if(root.openStageBReconciliation)root.openStageBReconciliation(button.dataset.wizardReconcile);else{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')}}));
  $('gWizardAccounts')?.addEventListener('click',()=>{setWizard(step);root.goto?.('cuentas');root.showMoneyTab?.('cuentas')});
  $('gWizardCreateAccount')?.addEventListener('click',()=>openWizardAccountEditor(null));
@@ -433,7 +431,7 @@ function init(){
  renderSettings();updateAssistantReminder();
  $('themeQuickSelect')?.addEventListener('change',ev=>setQuickTheme(ev.target.value));
  $('assistantPendingButton')?.addEventListener('click',startAssistant);
- if(progress&&!progress.completado&&!progress.iniciado)startAssistant();
+ if(progress&&!progress.completado&&!progress.salida_pendiente)startAssistant();
 }
 function refresh(){
  read();if(!data)return;bindSystemTheme();applyTheme();updateAssistantReminder();
