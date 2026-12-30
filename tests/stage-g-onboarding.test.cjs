@@ -10,7 +10,7 @@ const accounts = fs.readFileSync(path.join(__dirname, '..', 'stage-b-ui.js'), 'u
 const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 test('el asistente vuelve a leer el estado persistido antes de guardar el progreso', () => {
-  assert.match(settings, /function setWizard\(stepNo,completed=false\)\{\s*read\(\);/);
+  assert.match(settings, /function setWizard\(stepNo,completed=false,exitPending=false\)\{\s*read\(\);/);
   assert.match(settings, /function advanceWizard\(host\)\{\s*\/\/ Recupera el estado persistido más reciente[\s\S]*?\s*read\(\);/);
 });
 
