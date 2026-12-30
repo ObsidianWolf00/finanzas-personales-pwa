@@ -65,3 +65,11 @@ test('el tema oscuro conserva contraste en hojas, calendarios y estados pulsados
  assert.match(css,/:root\[data-theme="oscuro"\] \.button-danger/);
  assert.match(css,/prefers-color-scheme:dark[\s\S]*\.dialog/);
 });
+
+test('la confirmación de importación usa saltos de línea reales y fechas legibles',()=>{
+ const app=fs.readFileSync('app.js','utf8');
+ assert.match(app,/toLocaleString\('es-ES',\{dateStyle:'medium',timeStyle:'short'\}\)/);
+ assert.match(app,/formatDisplayDate\(summary\.desde\)/);
+ assert.match(app,/formatDisplayDate\(summary\.hasta\)/);
+ assert.match(app,/\]\.filter\(\(line,index\)=>line!==''\|\|index===6\)\.join\('\\n'\)/);
+});
