@@ -465,7 +465,7 @@
       const frequentCategories=activeCategories.slice().sort((a,b)=>(categoryUse[b.id]||0)-(categoryUse[a.id]||0)||a.nombre.localeCompare(b.nombre,'es')).slice(0,5);
       html += '<div class="v2-category-quick" aria-label="Categorías frecuentes">'+frequentCategories.map(c=>'<button type="button" class="v2-category-chip" data-v2-category="'+esc(c.id)+'">'+esc(c.nombre)+'</button>').join('')+'</div>';
       html += '<label>Buscar categoría<input id="v2CategorySearch" type="search" placeholder="Escribe para filtrar"></label>';
-      html += '<label>Categoría<select id="v2Category" required>'+options(activeCategories,c=>c.id,c=>c.nombre)+'</select></label>';
+      html += '<label>Categoría<select id="v2Category" required><option value="" selected>Selecciona una categoría</option>'+options(activeCategories,c=>c.id,c=>c.nombre)+'</select></label>';
       html += '<button type="button" class="text-button v2-new-category" id="v2NewCategory">Nueva categoría</button>';
       const todayValue=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
       const activeRecurring=(data.recurrentes||[]).filter(r=>r.estado==='activo'&&r.proxima_fecha<=todayValue);
@@ -480,7 +480,7 @@
       const recurringOptions=(data.recurrentes||[]).filter(r=>r.estado==='activo').map(r=>{const occurrence=firstDueByRecurring.get(r.id),date=occurrence?.fecha||r.proxima_fecha,amount=occurrence?.importe_minor??r.importe_minor;return {r,date,amount}}).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).map(({r,date,amount})=>'<option value="'+esc(r.id+'|'+date)+'">'+esc(r.nombre)+' · '+esc(r.frecuencia)+' · '+formatDate(date)+' · '+money(amount,r.moneda)+'</option>').join('');
       html += '<label>¿Pago de un recurrente?<select id="v2Recurring"><option value="">No es un pago recurrente</option>'+recurringOptions+'</select></label>';
       html += '<details class="v2-optional-pricing"><summary>Precio original y descuento (opcional)</summary><div class="form-grid"><label>Precio original<input id="v2OriginalPrice" type="number" min="0" step="0.01"></label><label>Descuento<input id="v2Discount" type="number" min="0" step="0.01"></label></div></details>';
-      html += '<label>Naturaleza<select id="v2Nature"><option value="esencial">Esencial</option><option value="importante">Importante</option><option value="discrecional" selected>Discrecional</option><option value="extraordinario">Extraordinario</option></select></label>';
+      html += '<label>Naturaleza<select id="v2Nature" required disabled><option value="" selected>Selecciona una categoría primero</option><option value="esencial">Esencial</option><option value="importante">Importante</option><option value="discrecional">Discrecional</option><option value="extraordinario">Extraordinario</option></select></label>';
     } else if (type === 'ingreso') {
       html += '<label>Importe<input id="v2Amount" type="number" min="0.01" step="0.01" required></label><label>Moneda<select id="v2Currency"><option>CUP</option><option>EUR</option><option>USD</option></select></label><label>Cuenta<select id="v2Account">'+accountOptions("CUP")+'</select></label><label>Tipo de ingreso<select id="v2Subtype"><option value="habitual">Habitual</option><option value="extraordinario">Extraordinario</option></select></label><label>Mes al que corresponde<input id="v2PayMonth" type="month"></label><label class="v2-primary-income-toggle"><input id="v2PrimaryIncome" type="checkbox"> Es mi cobro principal</label><p class="muted">Al registrar el cobro principal se cierra el período anterior y se abre el nuevo.</p>';
     } else if (type === 'transferencia') {
@@ -511,7 +511,7 @@
         ||activeAccounts().find(a=>a.moneda===recurrent.moneda);
       if(account)$('v2Account').value=account.id;
       if($('v2Category')&&data.categorias.some(c=>c.id===recurrent.categoria_id&&c.estado==='activa'))$('v2Category').value=recurrent.categoria_id;
-      if($('v2Nature'))$('v2Nature').value=recurrent.naturaleza;
+      if($('v2Nature')){$('v2Nature').disabled=false;$('v2Nature').value=recurrent.naturaleza;}
       if($('v2Amount'))$('v2Amount').value=(recurrent.importe_minor/100).toFixed(2);
       if(!$('v2Description').value.trim())$('v2Description').value=recurrent.nombre;
       recurringSelect.dataset.occurrence=occurrenceDate;
@@ -523,16 +523,19 @@
       const filterCategories=()=>{
         const query=categorySearch.value.trim().toLocaleLowerCase('es');
         const matches=data.categorias.filter(c=>c.estado==='activa'&&c.nombre.toLocaleLowerCase('es').includes(query));
-        categorySelect.innerHTML=options(matches,c=>c.id,c=>c.nombre);
-        if(matches.some(c=>c.id===selectedCategory))categorySelect.value=selectedCategory;
+        categorySelect.innerHTML='<option value="">Selecciona una categoría</option>'+options(matches,c=>c.id,c=>c.nombre);
+        categorySelect.value=matches.some(c=>c.id===selectedCategory)?selectedCategory:'';
         syncCategoryChips();
       };
       categorySearch.addEventListener('input',filterCategories);
       categorySelect.addEventListener('change',()=>{
         selectedCategory=categorySelect.value;
+        const nature=$('v2Nature');
+        if(!selectedCategory){if(nature){nature.value='';nature.disabled=true;}syncCategoryChips();return;}
+        if(nature)nature.disabled=false;
         const counts={};(data.movimientos||[]).filter(m=>m.tipo==='gasto'&&m.estado!=='anulado'&&m.categoria_id===selectedCategory&&['esencial','importante','discrecional','extraordinario'].includes(m.naturaleza)).forEach(m=>counts[m.naturaleza]=(counts[m.naturaleza]||0)+1);
         const suggested=Object.entries(counts).sort((a,b)=>b[1]-a[1]||['esencial','importante','discrecional','extraordinario'].indexOf(a[0])-['esencial','importante','discrecional','extraordinario'].indexOf(b[0]))[0];
-        if(suggested&&$('v2Nature'))$('v2Nature').value=suggested[0];
+        if(nature)nature.value=suggested?.[0]||'';
         syncCategoryChips();
       });
       $('v2DynamicFields').querySelectorAll('[data-v2-category]').forEach(button=>button.onclick=()=>{
@@ -609,7 +612,7 @@
       if ($('v2Currency')) $('v2Currency').value = existing.moneda;
       if ($('v2Account')) $('v2Account').value = existing.cuenta_id || '';
       if ($('v2Category')) $('v2Category').value = existing.categoria_id || '';
-      if ($('v2Nature')) $('v2Nature').value = existing.naturaleza || 'discrecional';
+      if ($('v2Nature')) {$('v2Nature').disabled=!Boolean(existing.categoria_id);$('v2Nature').value = existing.naturaleza || '';}
       if ($('v2OriginalPrice')) $('v2OriginalPrice').value = existing.precio_original_minor == null ? '' : existing.precio_original_minor / 100;
       if ($('v2Discount')) $('v2Discount').value = existing.descuento_minor == null ? '' : existing.descuento_minor / 100;
       if ($('v2Given')) $('v2Given').value = (existing.importe_entregado_minor ?? existing.importe_minor ?? 0) / 100;
@@ -655,7 +658,7 @@
       if($('v2PayMonth'))$('v2PayMonth').value=defaults.mes_cobro||window.FinanzasStageCEngine?.suggestPayMonth($('v2Date').value)||$('v2Date').value.slice(0,7);
       if($('v2PrimaryIncome'))$('v2PrimaryIncome').checked=Boolean(defaults.es_cobro_principal);
       if($('v2Category')&&defaults.categoria_id)$('v2Category').value=defaults.categoria_id;
-      if($('v2Nature')&&defaults.naturaleza)$('v2Nature').value=defaults.naturaleza;
+      if($('v2Nature')){$('v2Nature').disabled=!Boolean($('v2Category')?.value);if(defaults.naturaleza&&$('v2Category')?.value)$('v2Nature').value=defaults.naturaleza;}
       if($('v2Recurring')&&defaults.recurrente_id){
         const date=defaults.ocurrencia_fecha||defaults.fecha||today();
         const value=defaults.recurrente_id+'|'+date;
