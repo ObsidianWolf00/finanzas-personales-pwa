@@ -1,6 +1,6 @@
 name: Build Android APK
-# Alpha.101: corrige resaltado de compromisos individuales y marco redundante en Cuentas.
-# Alpha.101: ajustes de interacción y jerarquía visual; versionCode 109.
+# Alpha.102: reparto v2.2 y correcciones de interfaz.
+# versionCode 110.
 
 on:
   workflow_dispatch:
