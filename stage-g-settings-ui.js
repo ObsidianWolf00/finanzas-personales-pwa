@@ -406,7 +406,7 @@ function advanceWizard(host){
     const target=wizardMinorAmount(targetText,'La meta del objetivo');
     const balances=root.FinanzasEngineV2.calculateBalances(data),available=balances.dinero_operativo_por_moneda?.[currency]??(currency==='CUP'?balances.dinero_operativo_CUP:0);
     if(amount>available)throw new Error('La aportación supera el dinero operativo '+currency+' disponible ('+(available/100).toFixed(2)+').');
-    const now=new Date().toISOString(),id=uuid(),allocation={id,nombre,moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:target,fecha_objetivo:null,prioridad:'media',notas:'Objetivo creado durante el asistente.',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:today()}]};
+    const now=new Date().toISOString(),id=uuid(),allocation={id,nombre:name,moneda:currency,tipo:'objetivo',estado:'activa',meta_minor:target,fecha_objetivo:null,prioridad:'media',notas:'Objetivo creado durante el asistente.',creado_en:now,actualizado_en:now,historial_estado:[{id:uuid(),tipo:'creado',fecha:today()}]};
     data={...data,asignaciones:[...data.asignaciones,allocation]};
     if(amount>0)data=root.FinanzasEngineV2.appendMovement(data,{id:uuid(),tipo:'aportacion',fecha:today(),importe_minor:amount,moneda:currency,descripcion:'Aportación inicial al objetivo',estado:'vigente',asignacion_id:id});
    }
