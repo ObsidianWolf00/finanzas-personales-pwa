@@ -37,3 +37,12 @@ test('el ingreso extraordinario ofrece abrir la cascada con el importe recibido'
  assert.match(planner,/buildDistributionPlan\(data,plan,\{base_minor:amount,origen:'extraordinario'\}\)/);
  assert.match(planner,/origen:proposal\.origen\|\|'periodo'/);
 });
+
+test('ningún formulario genérico preselecciona categoría y naturaleza espera su elección',()=>{
+ const movement=fs.readFileSync('stage-b-ui.js','utf8');
+ const recurring=fs.readFileSync('stage-d-ui.js','utf8');
+ assert.match(movement,/id="v2Category" required><option value="" selected>Selecciona una categoría/);
+ assert.match(movement,/id="v2Nature" required disabled/);
+ assert.match(recurring,/name="categoria_id" required><option value="" selected>Selecciona una categoría/);
+ assert.match(recurring,/name="naturaleza" required disabled/);
+});
