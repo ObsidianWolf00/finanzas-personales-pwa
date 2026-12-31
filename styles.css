@@ -836,3 +836,7 @@ button, select, textarea, input:not([type="checkbox"]):not([type="radio"]) {
 .overdue-occurrences-content .dialog-actions button{min-height:48px}
 @media(max-width:380px){.overdue-occurrences-content{padding-left:15px;padding-right:15px}.overdue-occurrences-content .dialog-actions{grid-template-columns:1fr}}
 :root[data-theme="oscuro"] .overdue-occurrences-dialog{background:var(--surface,#111d2d);color:var(--text)}
+
+/* Confirmación explícita de copia externa antes de restablecer datos. */
+.app-dialog-form .app-dialog-checkbox{display:flex;align-items:center;gap:10px;line-height:1.5;color:var(--text);font-size:13px;font-weight:650}
+.app-dialog-form .app-dialog-checkbox input{display:block;flex:0 0 20px;width:20px!important;min-height:20px!important;height:20px;margin:0!important;accent-color:var(--blue)}
