@@ -818,3 +818,11 @@ button, select, textarea, input:not([type="checkbox"]):not([type="radio"]) {
  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .calendar-day.selected{outline-color:#90caf9}
  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .calendar-summary>div{background:#263449;color:#e6edf7}
 }
+
+.app-confirm-dialog{padding:0;overflow:auto}
+.app-dialog-form{padding:21px;overflow:auto;max-height:90vh}
+.app-dialog-message{margin:0 0 14px;white-space:pre-line;line-height:1.6;color:var(--text)}
+.app-dialog-form label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:14px 0}
+.app-dialog-form label input{display:block;margin-top:7px;width:100%;min-height:44px}
+.app-dialog-form .dialog-actions{margin-top:20px}
+@media(max-width:600px){.app-dialog-form{max-height:92dvh;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}}
