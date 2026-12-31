@@ -64,12 +64,12 @@ function saveForm(ev){
 }
 function beginPay(id){notice='';action={type:'pay',id};render()}
 function beginCancel(id){notice='';action={type:'cancel',id};render()}
-function submitAction(ev){
+async function submitAction(ev){
  ev.preventDefault();const f=ev.currentTarget,d=data.deudas.find(x=>x.id===action?.id);if(!d)return;
  try{
   if(action.type==='pay'){
    const amount=Math.round(parseLocalizedAmount(f.elements.importe.value)*100),details={id:uuid(),fecha:f.elements.fecha.value,hoy:today(),importe_minor:amount,cuenta_id:f.elements.cuenta_id.value,descripcion:f.elements.descripcion.value.trim()||('Pago a '+d.acreedor)};
-   const paymentAccount=data.cuentas.find(a=>a.id===details.cuenta_id);if(!paymentAccount||paymentAccount.estado!=='activa'||paymentAccount.moneda!==d.moneda)throw new Error('Selecciona una cuenta activa en '+d.moneda+'.');if(!paymentAccount.operativa&&!confirm('Esta cuenta es una reserva: el pago reducirá el dinero reservado en '+d.moneda+'. ¿Confirmas que realizaste el pago desde esa reserva?'))return;
+   const paymentAccount=data.cuentas.find(a=>a.id===details.cuenta_id);if(!paymentAccount||paymentAccount.estado!=='activa'||paymentAccount.moneda!==d.moneda)throw new Error('Selecciona una cuenta activa en '+d.moneda+'.');if(!paymentAccount.operativa&&!await root.appConfirm?.('Pagar desde una reserva','Esta cuenta es una reserva: el pago reducirá el dinero reservado en '+d.moneda+'. ¿Confirmas que realizaste el pago desde esa reserva?','Confirmar pago'))return;
    if(f.elements.cuenta_como_cuota)details.cuenta_como_cuota=f.elements.cuenta_como_cuota.checked;
    const result=E().registerPayment(data,d.id,details);
    if(result.requires_installment_confirmation)throw new Error('Indica si este pago inferior a la cuota debe contar como cuota pagada.');
