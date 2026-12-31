@@ -1122,7 +1122,7 @@
       dlg.innerHTML='<div class="dialog-head"><h2 id="v2AccountDetailTitle">Detalle de cuenta</h2><button type="button" class="close" data-account-detail-close>×</button></div><div id="v2AccountDetailBody"></div><div class="dialog-actions"><button type="button" class="button button-outline" data-account-detail-close>Cerrar</button></div>';
       document.body.appendChild(dlg);
       dlg.querySelectorAll('[data-account-detail-close]').forEach(x=>x.addEventListener('click',()=>dlg.close()));
-      dlg.addEventListener('click',event=>{
+      dlg.addEventListener('click',async event=>{
         const edit=event.target.closest('[data-detail-edit-account]');
         const reconcile=event.target.closest('[data-detail-reconcile-account]');
         const transfer=event.target.closest('[data-detail-transfer-account]');
@@ -1463,7 +1463,7 @@
       dlg.innerHTML='<div class="dialog-head"><h2>Detalle del movimiento</h2><button type="button" class="close" data-detail-close>×</button></div><div id="v2MovementDetailBody"></div><div class="dialog-actions"><button type="button" class="button button-outline" data-detail-close>Cerrar</button></div>';
       document.body.appendChild(dlg);
       dlg.querySelectorAll('[data-detail-close]').forEach(x=>x.addEventListener('click',()=>dlg.close()));
-      dlg.addEventListener('click',event=>{
+      dlg.addEventListener('click',async event=>{
         const selected=detailMovement;if(!selected)return;
         if(event.target.closest('[data-detail-edit]')){dlg.close();openMovement(selected);return;}
         if(event.target.closest('[data-detail-duplicate]')){dlg.close();duplicateMovement(selected);return;}
