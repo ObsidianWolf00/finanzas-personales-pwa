@@ -848,3 +848,34 @@ button, select, textarea, input:not([type="checkbox"]):not([type="radio"]) {
  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .tab.active,
  :root:not([data-theme="claro"]):not([data-theme="oscuro"]) .e-tab.active{background:#263a55;color:#dce8ff;box-shadow:none}
 }
+
+
+/* alpha.102 — adaptación a viewports estrechos (320–420 dp). */
+@media (max-width: 420px) {
+  .topbar {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 18px 14px 20px;
+  }
+  .topbar h1 { font-size: 23px; }
+  .topbar-actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  .topbar-actions .theme-control select { min-width: 96px; }
+  .dialog-actions {
+    flex-wrap: wrap;
+  }
+  .dialog-actions > .button {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+}
+@media (max-width: 360px) {
+  .topbar { padding-left: 12px; padding-right: 12px; }
+  .topbar-actions { gap: 8px; }
+  .topbar-actions .button { padding-left: 10px; padding-right: 10px; }
+  .dialog form { padding-left: 12px; padding-right: 12px; }
+}
