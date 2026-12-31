@@ -278,3 +278,13 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - El flujo de restablecer datos ya exigía una copia externa confirmada y escribir exactamente `RESTABLECER), además del snapshot interno previo. Se sustituyeron los cuadros nativos de confirmación y texto de ese flujo por un diálogo propio en español, con botones Cancelar/Aceptar y validación visible del texto requerido.
 - La confirmación de que la copia JSON descargada quedó guardada fuera del dispositivo también usa el diálogo propio. Cancelar o cerrar no autoriza el borrado; el proceso se detiene sin modificar los datos.
 - Se añadieron pruebas para impedir que el flujo de restablecimiento vuelva a depender de `confirm()` o `prompt()` nativos.
+
+
+## 2026-12-31 — M19: revisión de ocurrencias vencidas al abrir un período
+
+- Después de registrar un cobro que cierra un período y abre el siguiente, se consultan las ocurrencias derivadas de los recurrentes activos que siguen sin pago ni omisión y cuya fecha ya venció.
+- Antes del resumen del nuevo período se muestra una pantalla de decisión obligatoria, agrupada por recurrente y moneda, con cantidad, rango de fechas e importe agregado.
+- «Confirmar y mantener» conserva las ocurrencias como comprometidas; no crea pagos ni movimientos.
+- «Omitir vencidas» registra cada ocurrencia en el historial mediante el motor de recurrentes, sin borrar ni pausar el recurrente y sin crear gastos. Se persiste el resultado antes de mostrar el resumen del nuevo período.
+- La pantalla no se cierra con Atrás mientras no se elija una de las dos acciones. La decisión cubre todas las ocurrencias vencidas detectadas en ese momento.
+- Se añadieron pruebas del motor para varias ocurrencias de frecuencia «cada período» y pruebas de la integración UI, persistencia y bloqueo de cierre accidental.
