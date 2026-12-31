@@ -160,7 +160,7 @@ function renderSettings(){
   validateSettings(config);save({...data,config});renderSettings();toast('Configuración guardada.');
  }catch(error){$('gSettingsError').textContent=error.message}};
  $('gResetAdvanced').onclick=()=>{const defaults={protectedMin:40,protectedMax:80,fundRateLow:40,fundRateHigh:25,householdExtra:50,debtWeight:35,goalWeight:35,longWeight:30};for(const [key,value] of Object.entries(defaults))form.elements[key].value=value};
- $('gResetSettings').onclick=()=>{if(!root.confirm('Se restablecerán las preferencias de cobro, planificador, reparto, recordatorios y apariencia. No se modificarán cuentas, movimientos, deudas ni reservas.'))return;try{const config=defaults();validateSettings(config);save({...data,config});renderSettings();toast('Preferencias restablecidas.')}catch(e){$('gSettingsError').textContent=e.message}};
+ $('gResetSettings').onclick=async()=>{if(!await root.appConfirm?.('Restablecer preferencias','Se restablecerán las preferencias de cobro, planificador, reparto, recordatorios y apariencia. No se modificarán cuentas, movimientos, deudas ni reservas.','Restablecer'))return;try{const config=defaults();validateSettings(config);save({...data,config});renderSettings();toast('Preferencias restablecidas.')}catch(e){$('gSettingsError').textContent=e.message}};
  $('gOpenAccounts').onclick=()=>{root.goto?.('cuentas');root.showMoneyTab?.('cuentas')};
  $('gContinueAssistant')?.addEventListener('click',()=>startAssistant());
 }
