@@ -284,7 +284,8 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 
 - Después de registrar un cobro que cierra un período y abre el siguiente, se consultan las ocurrencias derivadas de los recurrentes activos que siguen sin pago ni omisión y cuya fecha ya venció.
 - Antes del resumen del nuevo período se muestra una pantalla de decisión obligatoria, agrupada por recurrente y moneda, con cantidad, rango de fechas e importe agregado.
-- «Confirmar y mantener» conserva las ocurrencias como comprometidas; no crea pagos ni movimientos.
+- «Confirmar y mantener» guarda una marca de confirmación por ocurrencia en `ocurrencias_confirmadas`: conserva las ocurrencias como comprometidas, no crea pagos ni movimientos y evita volver a preguntar por las mismas fechas en períodos posteriores.
 - «Omitir vencidas» registra cada ocurrencia en el historial mediante el motor de recurrentes, sin borrar ni pausar el recurrente y sin crear gastos. Se persiste el resultado antes de mostrar el resumen del nuevo período.
 - La pantalla no se cierra con Atrás mientras no se elija una de las dos acciones. La decisión cubre todas las ocurrencias vencidas detectadas en ese momento.
-- Se añadieron pruebas del motor para varias ocurrencias de frecuencia «cada período» y pruebas de la integración UI, persistencia y bloqueo de cierre accidental.
+- Las ocurrencias confirmadas siguen visibles como vencidas y comprometidas en el plan, pero ya no se vuelven a presentar en la pantalla de decisión. Todavía pueden pagarse o excluirse después desde la gestión habitual de recurrentes.
+- Se añadieron pruebas del motor para varias ocurrencias de frecuencia «cada período», confirmación persistente y pruebas de la integración UI, persistencia y bloqueo de cierre accidental.
