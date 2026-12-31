@@ -179,7 +179,7 @@ function bind(){
 window.updateAlertBadge=function(count){const button=$('alertBell'),badge=$('alertBellCount'),moreBadge=$('moreAlertBadge');const value=Math.max(0,Number(count)||0),label=value>99?'99+':String(value);if(badge){badge.textContent=label;badge.classList.toggle('hidden',value===0)}if(moreBadge){moreBadge.textContent=label;moreBadge.classList.toggle('hidden',value===0)}if(button)button.setAttribute('aria-label',value+' alertas pendientes');};
 function handleAndroidBackButton(){
  const dialog=document.querySelector('dialog[open]');
- if(dialog){dialog.close();return}
+ if(dialog){if(dialog.dataset.requiredDecision==='true')return;dialog.close();return}
  if(currentView!=='inicio'){
   if(history.state?.appView)history.back();
   else goto('inicio');
