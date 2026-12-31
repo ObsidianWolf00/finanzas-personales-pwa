@@ -29,7 +29,7 @@ test('Los textos secundarios principales del tema claro cumplen WCAG AA',()=>{
 
 test('Los estados informativos pequeños mantienen contraste AA en superficies claras',()=>{
  const offday=cssColor(/\.calendar-day\.offday\{[^}]*color:(#[0-9a-f]{6})/i,'día no laborable');
- const eTab=cssColor(/\.e-tab\{[^}]*color:var\(--muted\)/i,'pestaña de presupuesto')?cssColor(/--muted:(#[0-9a-f]{6})/i,'--muted'):'';
+ const eTab=cssColor(/--muted:(#[0-9a-f]{6})/i,'--muted');
  const warning=cssColor(/\.evaluation-check-warning>strong\{color:(#[0-9a-f]{6})/i,'advertencia de evaluación');
  assert.ok(contrast(offday,'#f1f3f6')>=4.5,'texto de día no laborable');
  assert.ok(contrast(eTab,'#ffffff')>=4.5,'pestañas de presupuesto');
