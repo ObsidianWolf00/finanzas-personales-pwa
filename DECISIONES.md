@@ -271,3 +271,10 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - «Salir y continuar después» marca explícitamente `salida_pendiente`, regresa a Inicio y deja disponible el aviso para continuar; así evita la reapertura automática.
 - Al reanudar manualmente, se elimina la marca de salida voluntaria. Completar el asistente sigue siendo definitivo y no se ofrece repetirlo.
 - Se añaden pruebas para distinguir el cierre inesperado de la salida voluntaria.
+
+
+## 2026-12-31 — Diálogos propios para el restablecimiento
+
+- El flujo de restablecer datos ya exigía una copia externa confirmada y escribir exactamente `RESTABLECER), además del snapshot interno previo. Se sustituyeron los cuadros nativos de confirmación y texto de ese flujo por un diálogo propio en español, con botones Cancelar/Aceptar y validación visible del texto requerido.
+- La confirmación de que la copia JSON descargada quedó guardada fuera del dispositivo también usa el diálogo propio. Cancelar o cerrar no autoriza el borrado; el proceso se detiene sin modificar los datos.
+- Se añadieron pruebas para impedir que el flujo de restablecimiento vuelva a depender de `confirm()` o `prompt()` nativos.
