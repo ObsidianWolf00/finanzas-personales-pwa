@@ -219,3 +219,20 @@ test('cada período de cobro equivale a un período financiero entre cobros prin
  const r=recurring(s,{frecuencia:'cada_periodo',importe_minor:12500,proxima_fecha:'2026-12-05'});
  assert.equal(stage.monthlyEstimate(r,s.config),12500);
 });
+
+test('el nuevo período identifica todas las ocurrencias vencidas por período y permite omitirlas sin gasto',()=>{
+ const s=fixture();
+ s.periodos=[
+  {id:'old',inicio:'2026-11-01',mes_cobro:'2026-10',cierre:'2026-11-30'},
+  {id:'current',inicio:'2026-12-01',mes_cobro:'2026-11',cierre:'2026-12-20'},
+  {id:'new',inicio:'2026-12-21',mes_cobro:'2026-12',cierre:null}
+ ];
+ s.recurrentes=[recurring(s,{frecuencia:'cada_periodo',proxima_fecha:'2026-10-01',importe_minor:60000,naturaleza:'importante'})];
+ const overdue=stage.calculateOccurrences(s,'2026-12-21','2026-12-21').filter(x=>x.vencida);
+ assert.deepEqual(overdue.map(x=>x.fecha),['2026-11-01','2026-12-01']);
+ let next=s;
+ for(const item of overdue)next=stage.skipOccurrence(next,item.recurrente_id,'2026-12-21',item.fecha);
+ assert.deepEqual(next.historial_recurrentes.map(x=>x.fecha),['2026-11-01','2026-12-01']);
+ assert.equal(next.movimientos.length,0);
+ assert.deepEqual(stage.calculateOccurrences(next,'2026-12-21','2026-12-21').map(x=>x.fecha),['2026-12-21']);
+});
