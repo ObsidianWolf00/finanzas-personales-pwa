@@ -757,12 +757,12 @@
     offer.showModal();
   }
   function updateHabitualIncomeNote(){const note=$('v2HabitualNote');if(note)note.hidden=$('v2Subtype')?.value!=='habitual';}
-  function submitMovement(event) {
+  async function submitMovement(event) {
     event.preventDefault();
     const type = $('v2Type').value;
     const id = $('v2EditId').value;
     const currentPeriod=window.FinanzasStageCEngine?.currentPeriod(data),movementDate=$('v2Date').value;
-    if(currentPeriod&&movementDate<currentPeriod.inicio&&!confirm('La fecha elegida es anterior al inicio del período actual ('+formatDate(currentPeriod.inicio)+'). Los resúmenes de períodos ya cerrados no cambiarán. ¿Quieres continuar?'))return;
+    if(currentPeriod&&movementDate<currentPeriod.inicio&&!await window.appConfirm('Fecha anterior al período','La fecha elegida es anterior al inicio del período actual ('+formatDate(currentPeriod.inicio)+'). Los resúmenes de períodos ya cerrados no cambiarán. ¿Quieres continuar?','Continuar'))return;
     try {
       if (id) {
         const original = data.movimientos.find(m=>m.id===id);
@@ -790,7 +790,7 @@
           const account=requireActiveAccount($('v2Account').value,$('v2Currency').value);
           const category=data.categorias.find(c=>c.id===$('v2Category').value&&c.estado==='activa');
           if(!category)throw new Error('Selecciona una categoría activa.');
-          if (!account.operativa && !confirm('Esta cuenta no es operativa: registrar el gasto utilizará dinero de una reserva. ¿Confirmas que realmente pagaste desde esa reserva?')) return;
+          if (!account.operativa && !await window.appConfirm('Usar una cuenta de reserva','Esta cuenta no es operativa: registrar el gasto utilizará dinero de una reserva. ¿Confirmas que realmente pagaste desde esa reserva?','Confirmar gasto')) return;
           const amount=minor('v2Amount');
           const original=$('v2OriginalPrice').value===''?null:minor('v2OriginalPrice');
           const discount=$('v2Discount').value===''?null:minor('v2Discount');
@@ -829,14 +829,14 @@
             const available=window.FinanzasEngineV2.calculateBalances(data).asignaciones[allocation.id] || 0;
             if (amount>available) throw new Error('La retirada supera el saldo de esta reserva.');
             const operationalAfter=window.FinanzasEngineV2.calculateBalances(data).dinero_operativo_CUP+(allocation.moneda==='CUP'?amount:0);
-            if (!confirm('Vas a retirar '+money(amount,allocation.moneda)+' de «'+allocation.nombre+'». El dinero dejará de estar reservado. '+(allocation.moneda==='CUP'?'El dinero operativo CUP pasará a '+money(operationalAfter,'CUP')+'.':'La reserva en '+allocation.moneda+' se reducirá en '+money(amount,allocation.moneda)+'.')+' ¿Confirmas?')) return;
+            if (!await window.appConfirm('Confirmar retirada','Vas a retirar '+money(amount,allocation.moneda)+' de «'+allocation.nombre+'». El dinero dejará de estar reservado. '+(allocation.moneda==='CUP'?'El dinero operativo CUP pasará a '+money(operationalAfter,'CUP')+'.':'La reserva en '+allocation.moneda+' se reducirá en '+money(amount,allocation.moneda)+'.')+' ¿Confirmas?','Retirar')) return;
             if(allocation.tipo==='fondo_emergencia'&&window.FinanzasStageEEngine){
               const beforeBalances=window.FinanzasEngineV2.calculateBalances(data);
               const beforeFund=window.FinanzasStageEEngine.emergencyFund(data,beforeBalances);
               const afterBalances={...beforeBalances,asignaciones:{...beforeBalances.asignaciones,[allocation.id]:available-amount}};
               const afterFund=window.FinanzasStageEEngine.emergencyFund(data,afterBalances);
               const afterMilestone=afterFund.hito_vigente_minor?afterFund.hito_meses+(afterFund.hito_meses===1?' mes':' meses')+' · meta '+money(afterFund.hito_vigente_minor,'CUP'):'sin hito vigente';
-              if(!confirm('SEGUNDA CONFIRMACIÓN — Fondo de emergencia. El saldo reservado bajará de '+money(available,'CUP')+' a '+money(available-amount,'CUP')+'. Hito antes: '+(beforeFund.hito_meses?beforeFund.hito_meses+(beforeFund.hito_meses===1?' mes':' meses'):'no definido')+'. Hito después: '+afterMilestone+'. Esta retirada reduce tu protección ante imprevistos. ¿Autorizas expresamente?'))return;
+              if(!await window.appConfirm('Segunda confirmación · Fondo de emergencia','El saldo reservado bajará de '+money(available,'CUP')+' a '+money(available-amount,'CUP')+'. Hito antes: '+(beforeFund.hito_meses?beforeFund.hito_meses+(beforeFund.hito_meses===1?' mes':' meses'):'no definido')+'. Hito después: '+afterMilestone+'. Esta retirada reduce tu protección ante imprevistos. ¿Autorizas expresamente?','Autorizar retirada'))return;
             }
           }
           Object.assign(m,{moneda:allocation.moneda,importe_minor:amount,asignacion_id:allocation.id});
@@ -844,11 +844,11 @@
         if (type === 'pago_deuda') {
           const debt=data.deudas.find(d=>d.id===$('v2Debt').value);
           if(!debt||debt.estado==='cancelada'||debt.tipo==='compromiso_condicionado')throw new Error('Selecciona una deuda activa que admita pagos.');
-          const paymentAccount=requireActiveAccount($('v2Account').value,debt.moneda,'cuenta de pago');if(!paymentAccount.operativa&&!confirm('Esta cuenta es una reserva: el pago reducirá el dinero reservado en '+debt.moneda+'. ¿Confirmas que realizaste el pago desde esa reserva?'))return; const details={id:m.id,fecha:m.fecha,hoy:today(),importe_minor:minor('v2Amount'),cuenta_id:paymentAccount.id,descripcion:m.descripcion||('Pago a '+debt.acreedor)};
+          const paymentAccount=requireActiveAccount($('v2Account').value,debt.moneda,'cuenta de pago');if(!paymentAccount.operativa&&!await window.appConfirm('Pagar desde una reserva','Esta cuenta es una reserva: el pago reducirá el dinero reservado en '+debt.moneda+'. ¿Confirmas que realizaste el pago desde esa reserva?','Confirmar pago'))return; const details={id:m.id,fecha:m.fecha,hoy:today(),importe_minor:minor('v2Amount'),cuenta_id:paymentAccount.id,descripcion:m.descripcion||('Pago a '+debt.acreedor)};
           let result=window.FinanzasStageDDebtEngine.registerPayment(data,debt.id,details);
           if(result.requires_installment_confirmation){
             const cuota=money(result.cuota_minor,debt.moneda);
-            details.cuenta_como_cuota=confirm('El pago es inferior a la cuota de '+cuota+'. ¿Quieres que cuente como cuota pagada y avance la próxima fecha?');
+            details.cuenta_como_cuota=await window.appConfirm('Aplicar pago a la cuota','El pago es inferior a la cuota de '+cuota+'. ¿Quieres que cuente como cuota pagada y avance la próxima fecha?','Sí, aplicar a la cuota');
             result=window.FinanzasStageDDebtEngine.registerPayment(data,debt.id,details);
           }
           data=result;
