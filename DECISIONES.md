@@ -289,3 +289,12 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - La pantalla no se cierra con Atrás mientras no se elija una de las dos acciones. La decisión cubre todas las ocurrencias vencidas detectadas en ese momento.
 - Las ocurrencias confirmadas siguen visibles como vencidas y comprometidas en el plan, pero ya no se vuelven a presentar en la pantalla de decisión. Todavía pueden pagarse o excluirse después desde la gestión habitual de recurrentes.
 - Se añadieron pruebas del motor para varias ocurrencias de frecuencia «cada período», confirmación persistente y pruebas de la integración UI, persistencia y bloqueo de cierre accidental.
+
+
+## 2026-12-31 — Sustitución de cuadros nativos en operaciones financieras
+
+- Se centralizaron los diálogos de confirmación, entrada de texto y aviso en los componentes propios de la aplicación, accesibles desde los módulos funcionales.
+- Migrados: restaurar e importar copias; operaciones del formulario de movimientos (fecha anterior, gasto/pago desde reserva, retirada y doble confirmación del fondo de emergencia, cuota parcial y ajuste de conciliación); confirmación de saldo anterior migrado; uso/cancelación/pausa/archivo de objetivos; archivar/restaurar cuentas y conciliaciones; anulación con motivo opcional y reversión de movimientos; omitir ocurrencias y confirmar operaciones del reparto.
+- Los avisos de validación que no requieren decisión se muestran como toast o dentro del formulario, no como alertas bloqueantes.
+- Se conserva el aviso de instalación del navegador (beforeinstallprompt): es el flujo propio del sistema para instalar la PWA, no un cuadro de confirmación financiera.
+- Se añadieron pruebas estáticas para verificar el uso de diálogos propios en las operaciones migradas y evitar reintroducir llamadas nativas en estos módulos.
