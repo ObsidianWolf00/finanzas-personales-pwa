@@ -62,5 +62,5 @@ test('las acciones del plan usan UUID compatible con WebView sin crypto.randomUU
 test('el formulario común de deuda permite cuentas activas de la moneda de la obligación',()=>{
   const debtUi=fs.readFileSync(path.join(root,'stage-d-debt-ui.js'),'utf8');
   assert.match(debtUi,/data\.cuentas\.filter\(a=>a\.estado==='activa'&&a\.moneda===d\.moneda\)/);
-  assert.match(debtUi,/if\(!paymentAccount\.operativa&&!confirm\(/);
+  assert.match(debtUi,/if\(!paymentAccount\.operativa&&!await root\.appConfirm/);
 });
