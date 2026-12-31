@@ -1154,7 +1154,7 @@
   }
   function openReconciliationDialog(accountId=null) {
     const active=activeAccounts();
-    if(!active.length){alert('Primero debes crear una cuenta activa.');return;}
+    if(!active.length){window.showToast?.('Primero debes crear una cuenta activa.');return;}
     const selected=active.find(a=>a.id===accountId)||active[0];
     let dlg=$('v2ReconciliationDialog');
     if(!dlg){
@@ -1304,7 +1304,7 @@
         const originalAccount=data.cuentas.find(a=>a.id===advance.cuenta_id&&a.estado==='activa'&&a.moneda===advance.moneda);
         const fallbackAccount=activeAccounts().find(a=>a.moneda===advance.moneda);
         const account=originalAccount||fallbackAccount;
-        if(!account){alert('No hay una cuenta activa en '+advance.moneda+' donde registrar la recuperación.');return;}
+        if(!account){window.showToast?.('No hay una cuenta activa en '+advance.moneda+' donde registrar la recuperación.');return;}
         openMovement(null,{tipo:'recuperacion_adelanto',adelanto_id:advance.id,cuenta_id:account.id,descripcion:'Recuperación de adelanto · '+(advance.persona||'')});
       });
     }
