@@ -14,7 +14,9 @@ test('el registro de un nuevo cobro detecta ocurrencias vencidas antes del resum
 test('la decisión permite mantener o registrar como omitidas todas las ocurrencias vencidas',()=>{
  assert.match(ui,/Confirmar y mantener/);
  assert.match(ui,/Omitir vencidas/);
- assert.match(ui,/skipOccurrence\(next,item\.recurrente_id,today\(\),item\.fecha\)/);\n assert.match(ui,/confirmOccurrence\(next,item\.recurrente_id,today\(\),item\.fecha\)/);\n assert.match(ui,/item\.vencida&&!item\.confirmada/);
+ assert.match(ui,/skipOccurrence\(next,item\.recurrente_id,today\(\),item\.fecha\)/);
+ assert.match(ui,/confirmOccurrence\(next,item\.recurrente_id,today\(\),item\.fecha\)/);
+ assert.match(ui,/item\.vencida&&!item\.confirmada/);
  assert.match(ui,/data=next;persist\(\)/);
 });
 
