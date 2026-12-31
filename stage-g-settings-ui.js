@@ -186,9 +186,9 @@ function updateAssistantReminder(){
  const card=$('assistantPendingCard');
  if(!card)return;
  const progress=data?.metadatos?.asistente_primer_uso;
- card.classList.toggle('hidden',!progress||progress.completado);
+ card.classList.toggle('hidden',!progress||progress.completado||!progress.salida_pendiente);
  const button=$('assistantPendingButton');
- if(button)button.textContent=progress?.resumen_pendiente?'Ver resumen de configuración':'Continuar configuración · paso '+Number(progress?.paso||1);
+ if(button)button.textContent='Período y calendario';
 }
 function categoryId(name){
  const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
