@@ -869,7 +869,7 @@
         if (type === 'ajuste_conciliacion') {
           const preview=window.FinanzasEngineV2.reconciliationPreview(data,$('v2Account').value,minor('v2Actual'));
           if (!preview.requiere_confirmacion) { dialog.close(); return; }
-          if (!confirm('Saldo registrado: '+money(preview.saldo_registrado_minor,preview.moneda)+'\nSaldo real: '+money(preview.saldo_real_minor,preview.moneda)+'\nDiferencia: '+money(Math.abs(preview.diferencia_minor),preview.moneda)+' ('+(preview.diferencia_minor>0?'a favor':'en contra')+')\n\n¿Crear el ajuste?')) return;
+          if (!await window.appConfirm('Confirmar ajuste de conciliación','Saldo registrado: '+money(preview.saldo_registrado_minor,preview.moneda)+'\nSaldo real: '+money(preview.saldo_real_minor,preview.moneda)+'\nDiferencia: '+money(Math.abs(preview.diferencia_minor),preview.moneda)+' ('+(preview.diferencia_minor>0?'a favor':'en contra')+')\n\n¿Crear el ajuste?'),'Crear ajuste')) return;
           data=window.FinanzasEngineV2.createReconciliation(data,preview,{id:m.id,fecha:m.fecha,descripcion:m.descripcion,motivo:$('v2Reason').value});
         } else if(type!=='pago_deuda') {
           data=window.FinanzasEngineV2.appendMovement(data,m);
