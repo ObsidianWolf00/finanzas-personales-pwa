@@ -317,3 +317,11 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Las fechas de copias exportadas e internas se muestran con fecha y hora legibles, sin segundos.
 - El texto dirigido al usuario habla de «copia interna de recuperación» y no del término técnico «snapshot».
 - Se añadieron pruebas de regresión para la casilla obligatoria, el formato de fecha y el texto visible.
+
+
+## 2026-12-31 — M22: recuperación del asistente y aviso único en Inicio
+
+- Se conserva la distinción entre cierre inesperado y salida voluntaria: un cierre inesperado reabre el asistente en el último paso persistido; solo «Salir y continuar después» deja al usuario en Inicio.
+- La tarjeta visible tras esa salida se denomina «Período y calendario» y retoma el asistente desde el paso guardado.
+- Cuando no existe período configurado, Inicio deja de renderizar los avisos redundantes «Próximo cobro» y «Completa tu configuración». La tarjeta pendiente es la única llamada a completar el proceso.
+- Se añadió una prueba de regresión para verificar que Inicio no vuelve a mostrar los tres avisos simultáneamente.
