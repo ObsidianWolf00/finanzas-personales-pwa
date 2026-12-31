@@ -11,7 +11,7 @@ test('la exportación Android solo marca respaldo tras una respuesta explícita 
 });
 
 test('la exportación web exige confirmar que el archivo quedó guardado fuera de la aplicación', () => {
-  assert.match(app, /a\.click\(\);a\.remove\(\);[\s\S]*?const saved=confirm\('El navegador inició la descarga/);
+  assert.match(app, /a\.click\(\);a\.remove\(\);[\s\S]*?const saved=await appConfirm\('Confirmar copia externa'/);
   assert.match(app, /if\(saved\)markBackupExported\(\);/);
   assert.match(app, /Descarga iniciada, pero la copia externa no fue confirmada/);
 });
