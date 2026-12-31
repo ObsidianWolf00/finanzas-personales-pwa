@@ -1131,7 +1131,7 @@
         if(edit){const id=edit.dataset.detailEditAccount;dlg.close();const current=data.cuentas.find(a=>a.id===id);if(current)openAccountEditor(current);return;}
         if(reconcile){const id=reconcile.dataset.detailReconcileAccount;dlg.close();openReconciliationDialog(id);return;}
         if(transfer){const current=data.cuentas.find(a=>a.id===transfer.dataset.detailTransferAccount);if(!current||current.estado!=='activa')return;dlg.close();openMovement(null,{tipo:'transferencia',moneda:current.moneda,cuenta_origen_id:current.id});return;}
-        if(archive){const current=data.cuentas.find(a=>a.id===archive.dataset.detailArchiveAccount);if(!current)return;const currentBalance=window.FinanzasEngineV2.calculateBalances(data).cuentas[current.id]||0;if(currentBalance!==0){alert('Solo puedes archivar una cuenta con saldo cero.');return;}if(!confirm('¿Archivar «'+current.nombre+'»? Se conservará su historial y dejará de aparecer en los selectores de nuevos movimientos.'))return;data={...data,cuentas:data.cuentas.map(a=>a.id===current.id?{...a,estado:'archivada',actualizado_en:new Date().toISOString()}:a)};try{persist();dlg.close()}catch(error){alert(error.message)}return;}
+        if(archive){const current=data.cuentas.find(a=>a.id===archive.dataset.detailArchiveAccount);if(!current)return;const currentBalance=window.FinanzasEngineV2.calculateBalances(data).cuentas[current.id]||0;if(currentBalance!==0){window.showToast?.('Solo puedes archivar una cuenta con saldo cero.');return;}if(!await window.appConfirm('Archivar cuenta','¿Archivar «'+current.nombre+'»? Se conservará su historial y dejará de aparecer en los selectores de nuevos movimientos.','Archivar'))return;data={...data,cuentas:data.cuentas.map(a=>a.id===current.id?{...a,estado:'archivada',actualizado_en:new Date().toISOString()}:a)};try{persist();dlg.close()}catch(error){window.showToast?.(error.message)}return;}
         if(movements){const id=movements.dataset.detailAccountMovements,linked=data.movimientos.filter(m=>m.cuenta_id===id||m.cuenta_origen_id===id||m.cuenta_destino_id===id),now=new Date(),todayKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');movementFilters.account=id;movementFilters.search='';movementScope='rango';movementRangeStart=linked.length?linked.reduce((min,m)=>m.fecha<min?m.fecha:min):todayKey;movementRangeEnd=todayKey;dlg.close();window.goto?.('movimientos');render();return;}
       });
     }
@@ -1199,7 +1199,7 @@
   function updateReconciliationOutcomeFields() {
     $('v2ReconcileExpenseFields').classList.toggle('hidden',$('v2ReconcileOutcome').value!=='gasto_no_registrado');
   }
-  function submitReconciliation(event) {
+  async function submitReconciliation(event) {
     event.preventDefault();
     const account=data.cuentas.find(a=>a.id===$('v2ReconcileAccount').value);
     const raw=String($('v2ReconcileActual').value||'').trim().replace(',','.');
@@ -1211,13 +1211,13 @@
       const details={fecha:$('v2ReconcileDate').value,resultado:outcome,motivo:$('v2ReconcileReason').value.trim(),descripcion:outcome==='gasto_no_registrado'?'Gasto no registrado detectado al conciliar':outcome==='ingreso_no_registrado'?'Ingreso no registrado detectado al conciliar':'Ajuste por conciliación'};
       if(outcome==='gasto_no_registrado'){details.categoria_id=$('v2ReconcileCategory').value;details.naturaleza=$('v2ReconcileNature').value;}
       const explanation=preview.diferencia_minor===0?'Los saldos coinciden. Se guardará el registro histórico sin crear movimientos.':outcome==='ajuste'?'Se creará un ajuste especial, sin clasificarlo como ingreso ni gasto.':outcome==='gasto_no_registrado'?'Se registrará un gasto normal en la categoría seleccionada.':'Se registrará un ingreso extraordinario en la cuenta.';
-      if(!confirm('Cuenta: '+account.nombre+'\nSaldo registrado: '+money(preview.saldo_registrado_minor,account.moneda)+'\nSaldo real: '+money(preview.saldo_real_minor,account.moneda)+'\nDiferencia: '+money(Math.abs(preview.diferencia_minor),account.moneda)+'\n\n'+explanation+'\n\n¿Confirmas la conciliación?'))return;
+      if(!await window.appConfirm('Confirmar conciliación','Cuenta: '+account.nombre+'\nSaldo registrado: '+money(preview.saldo_registrado_minor,account.moneda)+'\nSaldo real: '+money(preview.saldo_real_minor,account.moneda)+'\nDiferencia: '+money(Math.abs(preview.diferencia_minor),account.moneda)+'\n\n'+explanation+'\n\n¿Confirmas la conciliación?','Confirmar'))return;
       data=window.FinanzasEngineV2.createReconciliation(data,preview,details);
       persist();$('v2ReconciliationDialog').close();
       if(window.showToast)window.showToast('Conciliación guardada');
     }catch(error){$('v2ReconcileError').textContent=error.message||'No se pudo guardar la conciliación.';}
   }
-  function handleAccountListClick(event){
+  async function handleAccountListClick(event){
     const detail=event.target.closest('[data-account-detail]');
     const edit=event.target.closest('[data-account-edit]');
     const archive=event.target.closest('[data-account-archive]');
@@ -1227,19 +1227,19 @@
     if(restore){
       const account=data.cuentas.find(a=>a.id===restore.dataset.accountRestore&&a.estado==='archivada');if(!account)return;
       const duplicate=data.cuentas.find(a=>a.id!==account.id&&a.estado==='activa'&&a.nombre.trim().toLocaleLowerCase('es')===account.nombre.trim().toLocaleLowerCase('es'));
-      if(duplicate){alert('Ya existe una cuenta activa con ese nombre. Edita primero el nombre de una de las dos cuentas y vuelve a restaurarla.');return}
-      if(!confirm('¿Restaurar «'+account.nombre+'»? Volverá a estar disponible para nuevos movimientos. Se conservarán su saldo, historial y conciliaciones.'))return;
+      if(duplicate){window.showToast?.('Ya existe una cuenta activa con ese nombre. Edita primero el nombre de una de las dos cuentas y vuelve a restaurarla.');return}
+      if(!await window.appConfirm('Restaurar cuenta','«'+account.nombre+'» volverá a estar disponible para nuevos movimientos. Se conservarán su saldo, historial y conciliaciones.','Restaurar'))return;
       data={...data,cuentas:data.cuentas.map(a=>a.id===account.id?{...a,estado:'activa',actualizado_en:new Date().toISOString()}:a)};
-      try{persist();if(window.showToast)window.showToast('Cuenta restaurada.')}catch(e){alert(e.message)}
+      try{persist();if(window.showToast)window.showToast('Cuenta restaurada.')}catch(e){window.showToast?.(e.message)}
       return;
     }
     if(archive){
       const account=data.cuentas.find(a=>a.id===archive.dataset.accountArchive);if(!account)return;
       const balance=window.FinanzasEngineV2.calculateBalances(data).cuentas[account.id]||0;
-      if(balance!==0){alert('Solo puedes archivar una cuenta con saldo cero.');return}
-      if(!confirm('¿Archivar «'+account.nombre+'»? Se conservará su historial y dejará de aparecer en los selectores de nuevos movimientos.'))return;
+      if(balance!==0){window.showToast?.('Solo puedes archivar una cuenta con saldo cero.');return}
+      if(!await window.appConfirm('Archivar cuenta','«'+account.nombre+'» se conservará en el historial y dejará de aparecer en los selectores de nuevos movimientos.','Archivar'))return;
       data={...data,cuentas:data.cuentas.map(a=>a.id===account.id?{...a,estado:'archivada',actualizado_en:new Date().toISOString()}:a)};
-      try{persist()}catch(e){alert(e.message)}
+      try{persist()}catch(e){window.showToast?.(e.message)}
     }
   }
   let registerDialog=null;
