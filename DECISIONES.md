@@ -298,3 +298,12 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Los avisos de validación que no requieren decisión se muestran como toast o dentro del formulario, no como alertas bloqueantes.
 - Se conserva el aviso de instalación del navegador (beforeinstallprompt): es el flujo propio del sistema para instalar la PWA, no un cuadro de confirmación financiera.
 - Se añadieron pruebas estáticas para verificar el uso de diálogos propios en las operaciones migradas y evitar reintroducir llamadas nativas en estos módulos.
+
+
+## 2026-12-31 — M20: diagnóstico del déficit asociado a recurrentes esenciales
+
+- El planificador agrupa las ocurrencias esenciales activas en CUP que están realmente incluidas en el horizonte del plan. No mezcla monedas ni atribuye al déficit recurrentes excluidos.
+- Cuando existe déficit y esos compromisos están presentes, calcula un escenario contrafactual que elimina las ocurrencias esenciales y recalcula el margen sobre los compromisos restantes.
+- El diagnóstico distingue si, sin esos recurrentes, el déficit desaparecería o si seguiría existiendo. Así evita afirmar que son la causa única cuando todavía quedarían obligaciones y margen sin cubrir.
+- La interfaz identifica cada recurrente, el importe agregado y el número de ocurrencias del horizonte, y permite abrir su ficha para revisarlo. Sugiere comprobar importe, frecuencia y próxima fecha; no pausa ni modifica nada automáticamente.
+- Se añadieron pruebas para un recurrente esencial, varios recurrentes esenciales, recurrentes no esenciales, déficit ajeno a recurrentes y déficit que persiste al excluir los esenciales.
