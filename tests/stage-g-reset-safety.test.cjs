@@ -7,8 +7,9 @@ const dataLayer = fs.readFileSync(require.resolve('../data-layer.js'), 'utf8');
 test('el restablecimiento exige una copia externa confirmada en la sesión', () => {
   assert.match(app, /externalBackupConfirmedThisSession\s*=\s*false/);
   assert.match(app, /if\(!externalBackupConfirmedThisSession\)/);
-  assert.match(app, /await exportData\(\)/);
-  assert.match(app, /if\(!externalBackupConfirmedThisSession\)\{showToast\('Restablecimiento cancelado/);
+  assert.match(app, /checkboxLabel:'Ya tengo una copia guardada fuera de este dispositivo'/);
+  assert.match(app, /if\(checkbox&&!checkbox\.checked\)/);
+  assert.match(app, /if\(!alreadySaved\)\{showToast\('Restablecimiento cancelado/);
 });
 
 test('el restablecimiento usa un diálogo propio y exige escribir exactamente RESTABLECER', () => {
@@ -23,7 +24,7 @@ test('el restablecimiento usa un diálogo propio y exige escribir exactamente RE
 });
 
 test('la confirmación de copia externa también usa el diálogo propio', () => {
-  assert.match(app, /await appConfirm\('Confirmar copia externa'/);
+  assert.match(app, /checkboxLabel:'Ya tengo una copia guardada fuera de este dispositivo'/);
   assert.match(app, /cancelLabel='Cancelar'/);
 });
 
