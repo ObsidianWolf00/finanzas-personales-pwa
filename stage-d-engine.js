@@ -47,21 +47,23 @@ function saveRecurring(state,r){validateRecurring(state,r);const list=state.recu
 function setState(state,id,next){if(!STATES.has(next))throw new Error('Estado no válido.');if(!(state.recurrentes||[]).some(x=>x.id===id))throw new Error('Recurrente no encontrado.');return {...state,recurrentes:state.recurrentes.map(x=>x.id===id?{...x,estado:next,actualizado_en:new Date().toISOString()}:x)}}
 function hasPayment(state,r,date){return (state.movimientos||[]).some(m=>m.estado!=='anulado'&&m.tipo==='gasto'&&m.recurrente_id===r.id&&(m.proxima_fecha_cubierta||m.fecha)===date)}
 function hasSkipped(state,r,date){return (state.historial_recurrentes||[]).some(x=>x.recurrente_id===r.id&&x.fecha===date&&x.estado==='omitida')}
-function occurrence(r,date,overdue){return {recurrente_id:r.id,nombre:r.nombre,fecha:date,importe_minor:Math.round(r.importe_minor*(1+Number(r.variabilidad_pct||0)/100)),importe_base_minor:r.importe_minor,moneda:r.moneda,estado:r.estado,naturaleza:r.naturaleza,categoria_id:r.categoria_id,vencida:Boolean(overdue)}}
+function hasConfirmed(state,r,date){return (state.ocurrencias_confirmadas||[]).some(x=>x.recurrente_id===r.id&&x.fecha===date)}
+function occurrence(r,date,overdue,confirmed=false){return {recurrente_id:r.id,nombre:r.nombre,fecha:date,importe_minor:Math.round(r.importe_minor*(1+Number(r.variabilidad_pct||0)/100)),importe_base_minor:r.importe_minor,moneda:r.moneda,estado:r.estado,naturaleza:r.naturaleza,categoria_id:r.categoria_id,vencida:Boolean(overdue),confirmada:Boolean(confirmed)}}
 function calculateOccurrences(state,today,horizon){
  parseDate(today);parseDate(horizon);if(horizon<today)throw new Error('El horizonte no puede ser anterior a hoy.');const out=[];
  for(const r of state.recurrentes||[]){if(r.estado!=='activo')continue;
   if(r.frecuencia==='cada_periodo'){
    const periods=(state.periodos||[]).filter(p=>p.inicio>=r.proxima_fecha&&p.inicio<=horizon).sort((a,b)=>a.inicio.localeCompare(b.inicio));
-   for(const period of periods){const date=period.inicio;if(!hasPayment(state,r,date)&&!hasSkipped(state,r,date))out.push(occurrence(r,date,date<today));}
+   for(const period of periods){const date=period.inicio;if(!hasPayment(state,r,date)&&!hasSkipped(state,r,date))out.push(occurrence(r,date,date<today,hasConfirmed(state,r,date)));}
    continue;
   }
-  if(r.frecuencia==='diaria'||r.frecuencia==='laboral'){const start=r.proxima_fecha>addDays(today,-365)?r.proxima_fecha:addDays(today,-365);for(let d=start;d<=horizon;d=addDays(d,1)){if(r.frecuencia==='laboral'&&!isWorkDay(state,d))continue;if(d<today&&!hasPayment(state,r,d)&&!hasSkipped(state,r,d))out.push(occurrence(r,d,true));else if(d>=today&&d<=horizon&&!hasPayment(state,r,d)&&!hasSkipped(state,r,d))out.push(occurrence(r,d,false))}}
-  else{let due=occurrenceDueDate(r),guard=0;if(due<today){if(!hasPayment(state,r,due)&&!hasSkipped(state,r,due))out.push(occurrence(r,due,true));continue}while(due<=horizon&&guard++<500){if(!hasPayment(state,r,due))out.push(occurrence(r,due,false));due=nextDate(r,due)}}
+  if(r.frecuencia==='diaria'||r.frecuencia==='laboral'){const start=r.proxima_fecha>addDays(today,-365)?r.proxima_fecha:addDays(today,-365);for(let d=start;d<=horizon;d=addDays(d,1)){if(r.frecuencia==='laboral'&&!isWorkDay(state,d))continue;if(d<today&&!hasPayment(state,r,d)&&!hasSkipped(state,r,d))out.push(occurrence(r,d,true,hasConfirmed(state,r,d)));else if(d>=today&&d<=horizon&&!hasPayment(state,r,d)&&!hasSkipped(state,r,d))out.push(occurrence(r,d,false))}}
+  else{let due=occurrenceDueDate(r),guard=0;if(due<today){if(!hasPayment(state,r,due)&&!hasSkipped(state,r,due))out.push(occurrence(r,due,true,hasConfirmed(state,r,due)));continue}while(due<=horizon&&guard++<500){if(!hasPayment(state,r,due))out.push(occurrence(r,due,false,hasConfirmed(state,r,due)));due=nextDate(r,due)}}
  }
  return out.sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.nombre.localeCompare(b.nombre));
 }
 function monthlyEstimate(r,config){const weeks=(config.dias_laborales||[1,2,3,4,5]).length,base=r.importe_minor*(1+Number(r.variabilidad_pct||0)/100),factors={diaria:30,laboral:weeks*52/12,semanal:52/12,mensual:1,anual:1/12,cada_n_dias:30/Number(r.n_dias),cada_periodo:1};return Math.round(base*factors[r.frecuencia])}
+function confirmOccurrence(state,id,today,occurrenceDate){const r=(state.recurrentes||[]).find(x=>x.id===id);if(!r||r.estado!=='activo')throw new Error('El recurrente no está activo.');const date=occurrenceDate||r.proxima_fecha;parseDate(date);if(date>=today)throw new Error('Solo puedes confirmar una ocurrencia vencida.');if(hasPayment(state,r,date)||hasSkipped(state,r,date))throw new Error('La ocurrencia ya está resuelta.');if(hasConfirmed(state,r,date))return state;const item={recurrente_id:id,fecha:date,nombre:r.nombre,importe_minor:r.importe_minor,moneda:r.moneda,confirmada_en:new Date().toISOString()};return {...state,ocurrencias_confirmadas:[...(state.ocurrencias_confirmadas||[]),item]}}
 function skipOccurrence(state,id,today,occurrenceDate){const r=(state.recurrentes||[]).find(x=>x.id===id);if(!r||r.estado!=='activo')throw new Error('El recurrente no está activo.');const periodDates=r.frecuencia==='cada_periodo'?(state.periodos||[]).filter(p=>p.inicio>=r.proxima_fecha).map(p=>p.inicio).sort():[];const date=occurrenceDate||(r.frecuencia==='cada_periodo'?periodDates[0]:r.proxima_fecha);if(!date)throw new Error('No hay una ocurrencia de período pendiente.');parseDate(date);if(date>=today)throw new Error('Solo puedes omitir una ocurrencia vencida.');if(hasPayment(state,r,date)||hasSkipped(state,r,date))throw new Error('La ocurrencia ya está resuelta.');const item={id:'skip-'+Date.now()+'-'+Math.random().toString(16).slice(2),recurrente_id:id,fecha:date,importe_minor:r.importe_minor,moneda:r.moneda,nombre:r.nombre,estado:'omitida',creado_en:new Date().toISOString()};let next={...state,historial_recurrentes:[...(state.historial_recurrentes||[]),item]};if(r.frecuencia==='cada_periodo'&&date===periodDates[0])next={...next,recurrentes:next.recurrentes.map(x=>x.id===id?{...x,proxima_fecha:addDays(date,1),actualizado_en:new Date().toISOString()}:x)};else if(!['diaria','laboral','cada_periodo'].includes(r.frecuencia)&&date===occurrenceDueDate(r))next={...next,recurrentes:next.recurrentes.map(x=>x.id===id?{...x,proxima_fecha:nextDate(x,date),actualizado_en:new Date().toISOString()}:x)};return next}
 function applyPayment(state,id,details){
  const r=(state.recurrentes||[]).find(x=>x.id===id);
@@ -125,7 +127,7 @@ function linkExistingPayment(state,id,movementId,todayValue,occurrenceDate){
  }
  return next;
 }
-const api={validateRecurring,saveRecurring,setState,calculateOccurrences,monthlyEstimate,skipOccurrence,applyPayment,linkExistingPayment,addDays,nextDate,weeklyDateOnOrAfter,isWorkDay,FREQUENCIES,STATES};
+const api={validateRecurring,saveRecurring,setState,calculateOccurrences,monthlyEstimate,skipOccurrence,confirmOccurrence,applyPayment,linkExistingPayment,addDays,nextDate,weeklyDateOnOrAfter,isWorkDay,FREQUENCIES,STATES};
 root.FinanzasStageDEngine=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
