@@ -188,12 +188,12 @@ function renderBudget(el,tabs){
  $('eOpenDelay').onclick=()=>$('eDelaySheet').showModal();
  $('eDelayClose').onclick=()=>$('eDelaySheet').close();
  $('eSimulate').onclick=()=>{try{simulation=E().simulateDelay(data,today(),Number($('eDelayDays').value));$('eDelayResult').innerHTML=delayTable(simulation)}catch(e){$('eDelayResult').innerHTML='<p class="error">'+esc(e.message)+'</p>'}};
- el.querySelectorAll('[data-e-open-recurring]').forEach(b=>b.onclick=()=>{try{root.manageStageDRecurringFromPlan?.(b.dataset.eOpenRecurring,'edit')}catch(error){root.alert(error.message)}});
- el.querySelectorAll('[data-e-open-debt]').forEach(b=>b.onclick=()=>{try{root.showStageDDebtFromPlan?.(b.dataset.eOpenDebt)}catch(error){root.alert(error.message)}});
+ el.querySelectorAll('[data-e-open-recurring]').forEach(b=>b.onclick=()=>{try{root.manageStageDRecurringFromPlan?.(b.dataset.eOpenRecurring,'edit')}catch(error){root.showToast?.(error.message)}});
+ el.querySelectorAll('[data-e-open-debt]').forEach(b=>b.onclick=()=>{try{root.showStageDDebtFromPlan?.(b.dataset.eOpenDebt)}catch(error){root.showToast?.(error.message)}});
  const segmentDetails={committed:'Comprometido: dinero reservado para gastos recurrentes y cuotas de deuda que vencen dentro del horizonte.',margin:'Margen de seguridad: cantidad adicional apartada para imprevistos, calculada como porcentaje de los compromisos.',flexible:'Flexible: dinero operativo que queda después de restar compromisos y margen. No incluye reservas.'};
  el.querySelectorAll('[data-e-segment]').forEach(b=>b.onclick=()=>{const host=$('eSegmentExplanation');if(host)host.textContent=segmentDetails[b.dataset.eSegment]||''});
- el.querySelectorAll('[data-e-cut-pause]').forEach(b=>b.onclick=()=>{if(!root.confirm('Se pausará este gasto recurrente. No se borrarán pagos ni movimientos ya registrados. ¿Continuar?'))return;try{root.manageStageDRecurringFromPlan?.(b.dataset.eCutId,'pause')}catch(error){root.alert(error.message)}});
- el.querySelectorAll('[data-e-cut-edit]').forEach(b=>b.onclick=()=>{try{root.manageStageDRecurringFromPlan?.(b.dataset.eCutId,'edit')}catch(error){root.alert(error.message)}});
+ el.querySelectorAll('[data-e-cut-pause]').forEach(b=>b.onclick=async()=>{if(!await root.appConfirm?.('Pausar gasto recurrente','Se pausará este gasto recurrente. No se borrarán pagos ni movimientos ya registrados. ¿Continuar?','Pausar'))return;try{root.manageStageDRecurringFromPlan?.(b.dataset.eCutId,'pause')}catch(error){root.showToast?.(error.message)}});
+ el.querySelectorAll('[data-e-cut-edit]').forEach(b=>b.onclick=()=>{try{root.manageStageDRecurringFromPlan?.(b.dataset.eCutId,'edit')}catch(error){root.showToast?.(error.message)}});
 }
 function renderDistribution(el,tabs){
  const historyButton='<button type="button" class="text-button" data-e-plan-history>Ver historial de planes</button>';
@@ -245,7 +245,7 @@ function renderDistribution(el,tabs){
    if(!category)throw new Error('No existe una categoría activa Familia y relaciones.');
    const next=window.FinanzasStageDEngine.saveRecurring(data,{id:uuid(),nombre:'Aporte al hogar',importe_minor:proposal.capacidad_hogar_minor,moneda:'CUP',categoria_id:category.id,naturaleza:'importante',frecuencia:'cada_periodo',proxima_fecha:window.FinanzasStageCEngine.addDays(today(),1),n_dias:1,dia_semana:1,dia_mes:1,variabilidad_pct:0,estado:'activo',notas:'Base segura recurrente de aporte al hogar.'});
    persist(next);renderPlan();root.showToast?.('Base segura del hogar configurada como recurrente.');
-  }catch(error){root.alert(error.message)}
+  }catch(error){root.showToast?.(error.message)}
  });
  $('eAcceptProposal').onclick=acceptProposal;
  $('eRejectProposal').onclick=()=>recordDecision('rechazado',[]);bindHistory();
@@ -256,7 +256,7 @@ function recordDecision(decision,lines){
  const record={id:uuid(),tipo:'reparto',periodo_id:plan.periodo_id,fecha:today(),decision,lineas:lines,creado_en:new Date().toISOString()};
  const next={...data,planes:[...(data.planes||[]),record]};persist(next);
 }
-function acceptProposal(){
+async function acceptProposal(){
  try{
   const selected=proposal.lineas.map((line,i)=>{
    if(line.destino==='flexible')return {...line};
@@ -273,7 +273,7 @@ function acceptProposal(){
   const flexibleLine=selected.find(x=>x.destino==='flexible');
   if(flexibleLine)flexibleLine.importe_minor=Math.max(0,proposal.dinero_flexible_minor-contributionTotal);
   if(contributionTotal>Math.max(0,plan.dinero_operativo_minor))throw new Error('Las aportaciones superan el dinero operativo disponible.');
-  if(!root.confirm('Se registrarán aportaciones por '+money(contributionTotal)+'. El aporte al hogar ('+money(householdTotal)+') abrirá un gasto para que lo confirmes; no se registrará automáticamente. No se pagará ninguna deuda automáticamente. ¿Confirmas?'))return;
+  if(!await root.appConfirm?.('Confirmar reparto','Se registrarán aportaciones por '+money(contributionTotal)+'. El aporte al hogar ('+money(householdTotal)+') abrirá un gasto para que lo confirmes; no se registrará automáticamente. No se pagará ninguna deuda automáticamente. ¿Confirmas?','Aceptar reparto'))return;
   let next=data;const movementIds=[];
   for(const line of contributionLines){
    let allocationId=line.asignacion_id||line.referencia_id;
@@ -302,11 +302,11 @@ function acceptProposal(){
    const account=next.cuentas.find(x=>x.estado==='activa'&&x.moneda==='CUP'&&x.operativa)||next.cuentas.find(x=>x.estado==='activa'&&x.moneda==='CUP');
    root.openMovementV2?.(null,{tipo:'gasto',fecha:today(),moneda:'CUP',importe_minor:householdTotal,categoria_id:family?.id||'',naturaleza:'importante',descripcion:'Aporte al hogar',cuenta_id:account?.id||'',origen_reparto:'hogar'});
   }
- }catch(error){root.alert(error.message)}
+ }catch(error){root.showToast?.(error.message)}
 }
 function paySuggestedDebt(id,amount,planId){
  const debt=data.deudas.find(x=>x.id===id);if(!debt)return;
- if(typeof root.showStageDDebtFromPlan!=='function'){root.alert('No se pudo abrir el formulario común de pago.');return}
+ if(typeof root.showStageDDebtFromPlan!=='function'){root.showToast?.('No se pudo abrir el formulario común de pago.');return}
  root.showStageDDebtFromPlan(id,planId||null,amount);
 }
 root.offerExtraordinaryIncomeDistribution=offerExtraordinaryIncomeDistribution;
