@@ -1364,7 +1364,7 @@
         }
       });
     }
-    $('v2MovementList').addEventListener('click',event=>{
+    $('v2MovementList').addEventListener('click',async event=>{
       const edit=event.target.closest('[data-v2-edit]');
       const cancel=event.target.closest('[data-v2-cancel]');
       const reverse=event.target.closest('[data-v2-reverse]');
@@ -1377,9 +1377,9 @@
         if(m)openCancelMovementDialog(m,movementCancellationEffect(m));
       } else if (reverse) {
         const m=data.movimientos.find(x=>x.id===reverse.dataset.v2Reverse);
-        if (m && confirm('¿Registrar una reversión de «'+m.descripcion+'»? Se añadirá un contramovimiento, sin borrar el original.')) {
+        if (m && await window.appConfirm('Registrar reversión','Se añadirá un contramovimiento de «'+m.descripcion+'», sin borrar el original.','Registrar reversión')) {
           try { data=window.FinanzasEngineV2.reverseMovement(data,m.id,{id:uuid(),fecha:new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0')}); persist(); }
-          catch(error) { alert(error.message); }
+          catch(error) { window.showToast?.(error.message); }
         }
       } else if(detail) {
         const m=data.movimientos.find(x=>x.id===detail.dataset.v2Detail);
@@ -1468,15 +1468,13 @@
         if(event.target.closest('[data-detail-edit]')){dlg.close();openMovement(selected);return;}
         if(event.target.closest('[data-detail-duplicate]')){dlg.close();duplicateMovement(selected);return;}
         if(event.target.closest('[data-detail-cancel]')){
-          if(confirm('¿Anular «'+selected.descripcion+'»? '+movementCancellationEffect(selected)+' Se conservará en el historial y dejará de afectar los saldos.')){
-            const reason=prompt('Motivo de anulación (opcional):','')||'';
-            try{data=window.FinanzasEngineV2.cancelMovement(data,selected.id,reason);dlg.close();persist();}catch(error){alert(error.message);}
-          }
+          const reason=await window.appDialog({title:'Anular movimiento',message:'¿Anular «'+selected.descripcion+'»? '+movementCancellationEffect(selected)+' Se conservará en el historial y dejará de afectar los saldos.',inputLabel:'Motivo de anulación (opcional)',inputValue:'',inputMaxLength:160,confirmLabel:'Anular movimiento',cancelLabel:'Cancelar'});
+          if(reason!==null){try{data=window.FinanzasEngineV2.cancelMovement(data,selected.id,reason);dlg.close();persist();}catch(error){window.showToast?.(error.message);}}
           return;
         }
         if(event.target.closest('[data-detail-reverse]')){
-          if(confirm('¿Registrar una reversión de «'+selected.descripcion+'»? Se añadirá un contramovimiento; úsalo solo si hubo una devolución real.')){
-            try{data=window.FinanzasEngineV2.reverseMovement(data,selected.id,{id:uuid(),fecha:new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0')});dlg.close();persist();}catch(error){alert(error.message);}
+          if(await window.appConfirm('Registrar reversión','Se añadirá un contramovimiento de «'+selected.descripcion+'». Úsalo solo si hubo una devolución real.','Registrar reversión')){
+            try{data=window.FinanzasEngineV2.reverseMovement(data,selected.id,{id:uuid(),fecha:new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0')});dlg.close();persist();}catch(error){window.showToast?.(error.message);}
           }
         }
       });
