@@ -433,9 +433,10 @@ test('M20: un recurrente no esencial no se presenta como causa esencial',()=>{
 });
 
 test('M20: no atribuye el déficit a recurrentes cuando no existen',()=>{
- const s=fixture({cash:0});
+ let s=fixture({cash:0});
+ s.deudas.push({id:'urgent-debt',acreedor:'Obligación urgente',tipo:'deuda_real',moneda:'CUP',importe_original_minor:20000,fecha_registro:'2026-11-01',fecha_limite:'2026-12-06',prioridad:'alta',estado:'pendiente'});
  const p=planner.calculatePlan(s,'2026-12-01');
- assert.equal(p.estado,'normal');
+ assert.equal(p.estado,'deficit');
  assert.equal(p.diagnostico_deficit_esencial,null);
 });
 
