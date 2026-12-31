@@ -158,3 +158,11 @@ test('el historial distingue los pagos de deuda sugeridos de los pagos realmente
  assert.match(planner,/Asignaciones de la propuesta/);
  assert.match(planner,/Aceptar una propuesta no paga deudas/);
 });
+
+test('M20: la pantalla de déficit identifica recurrentes esenciales sin proponer modificarlos automáticamente',()=>{
+ const planner=fs.readFileSync('stage-e-ui.js','utf8');
+ assert.match(planner,/diagnostico_deficit_esencial/);
+ assert.match(planner,/Recurrentes esenciales que influyen en el déficit/);
+ assert.match(planner,/Revisar recurrente/);
+ assert.match(planner,/No se ha modificado ni pausado ningún gasto/);
+});
