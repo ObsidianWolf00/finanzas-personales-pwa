@@ -325,3 +325,11 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - La tarjeta visible tras esa salida se denomina «Período y calendario» y retoma el asistente desde el paso guardado.
 - Cuando no existe período configurado, Inicio deja de renderizar los avisos redundantes «Próximo cobro» y «Completa tu configuración». La tarjeta pendiente es la única llamada a completar el proceso.
 - Se añadió una prueba de regresión para verificar que Inicio no vuelve a mostrar los tres avisos simultáneamente.
+
+
+## 2026-12-31 — Auditoría visual: contraste de textos secundarios
+
+- Se oscureció el token de texto secundario del tema claro para alcanzar WCAG AA sobre superficies blancas; las pestañas principales y de Presupuesto lo reutilizan.
+- Se corrigió el contraste del texto de privacidad, la versión, los días no laborables y la advertencia de evaluación.
+- En tema oscuro explícito y automático, los selectores activos usan superficie azul grisácea oscura y texto claro, en lugar del fondo casi blanco del tema claro.
+- Se añadió `tests/theme-contrast.test.cjs`, que calcula contraste relativo WCAG y verifica los estados activos de ambos modos.
