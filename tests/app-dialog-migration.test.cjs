@@ -7,7 +7,7 @@ const app=read('app.js'), recurring=read('stage-d-ui.js'), plan=read('stage-e-ui
 test('la aplicación expone diálogos propios de confirmación, entrada y aviso',()=>{
  assert.match(app,/window\.appDialog=appDialog;window\.appConfirm=appConfirm;window\.appPrompt=appPrompt;window\.appAlert=appAlert/);
  assert.match(app,/cancel\.hidden=!cancelLabel/);
- assert.match(app,/inputValue,inputMaxLength/);
+ assert.match(app,/inputValue=.*inputMaxLength=/);
 });
 
 test('recuperar e importar copias usan confirmación propia',()=>{
