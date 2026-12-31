@@ -333,3 +333,12 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - Se corrigió el contraste del texto de privacidad, la versión, los días no laborables y la advertencia de evaluación.
 - En tema oscuro explícito y automático, los selectores activos usan superficie azul grisácea oscura y texto claro, en lugar del fondo casi blanco del tema claro.
 - Se añadió `tests/theme-contrast.test.cjs`, que calcula contraste relativo WCAG y verifica los estados activos de ambos modos.
+
+
+## 2026-12-31 — Auditoría responsive: viewports estrechos
+
+- Se detectó que el encabezado superior podía intentar mantener el título y el grupo de acciones en una sola fila en anchos de 320–420 dp. Se permite que las acciones pasen a una segunda fila completa, alineadas a la derecha, evitando competir por el ancho del título.
+- En diálogos estándar, los botones de acción ahora pueden envolver a una segunda fila cuando sus etiquetas no caben juntas; cada botón conserva un ancho flexible y no impone un ancho mínimo intrínseco que fuerce desbordamiento.
+- En 360 dp o menos se reducen márgenes laterales del encabezado y de los formularios para recuperar espacio útil sin reducir los objetivos táctiles de 48 dp.
+- Se conserva el formulario de movimientos en una sola columna en anchos de 360 dp o menos.
+- Se añadió `tests/responsive-narrow-viewports.test.cjs` para proteger el comportamiento en 320–420 dp y verificar que los objetivos táctiles siguen siendo de 48 dp.
