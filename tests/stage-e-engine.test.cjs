@@ -400,3 +400,52 @@ test('la base del hogar ya recurrente no se duplica en la siguiente propuesta',(
  assert.equal(p.aporte_hogar_minor,6000);
  assert.equal(p.extra_hogar_minor,6000);
 });
+
+test('M20: identifica el recurrente esencial que explica un déficit',()=>{
+ let s=fixture({cash:20000});
+ s=recurring(s,{id:'essential-food',amount:25000,nature:'esencial'});
+ s.recurrentes[0].nombre='Comida';
+ const p=planner.calculatePlan(s,'2026-12-01');
+ assert.equal(p.estado,'deficit');
+ assert.equal(p.diagnostico_deficit_esencial.explican_completamente,true);
+ assert.equal(p.diagnostico_deficit_esencial.importe_minor,25000);
+ assert.deepEqual(p.diagnostico_deficit_esencial.recurrentes.map(x=>x.nombre),['Comida']);
+ assert.equal(p.diagnostico_deficit_esencial.deficit_sin_recurrentes_esenciales_minor,0);
+});
+
+test('M20: agrupa y cuantifica varios recurrentes esenciales',()=>{
+ let s=fixture({cash:20000});
+ s=recurring(s,{id:'essential-food',amount:15000,nature:'esencial'});
+ s=recurring(s,{id:'essential-home',amount:15000,date:'2026-12-06',nature:'esencial'});
+ s.recurrentes[0].nombre='Comida';s.recurrentes[1].nombre='Vivienda';
+ const p=planner.calculatePlan(s,'2026-12-01');
+ assert.equal(p.diagnostico_deficit_esencial.importe_minor,30000);
+ assert.deepEqual(p.diagnostico_deficit_esencial.recurrentes.map(x=>x.nombre).sort(),['Comida','Vivienda']);
+ assert.equal(p.diagnostico_deficit_esencial.explican_completamente,true);
+});
+
+test('M20: un recurrente no esencial no se presenta como causa esencial',()=>{
+ let s=fixture({cash:20000});
+ s=recurring(s,{amount:25000,nature:'importante'});
+ const p=planner.calculatePlan(s,'2026-12-01');
+ assert.equal(p.estado,'deficit');
+ assert.equal(p.diagnostico_deficit_esencial,null);
+});
+
+test('M20: no atribuye el déficit a recurrentes cuando no existen',()=>{
+ const s=fixture({cash:0});
+ const p=planner.calculatePlan(s,'2026-12-01');
+ assert.equal(p.estado,'normal');
+ assert.equal(p.diagnostico_deficit_esencial,null);
+});
+
+test('M20: no afirma que los recurrentes esenciales expliquen todo si persiste déficit sin ellos',()=>{
+ let s=fixture({cash:5000});
+ s=recurring(s,{amount:10000,nature:'esencial'});
+ s.deudas.push({id:'urgent-debt',acreedor:'Obligación urgente',tipo:'deuda_real',moneda:'CUP',importe_original_minor:20000,fecha_registro:'2026-11-01',fecha_limite:'2026-12-06',prioridad:'alta',estado:'pendiente'});
+ const p=planner.calculatePlan(s,'2026-12-01');
+ assert.equal(p.estado,'deficit');
+ assert.ok(p.diagnostico_deficit_esencial);
+ assert.equal(p.diagnostico_deficit_esencial.explican_completamente,false);
+ assert.ok(p.diagnostico_deficit_esencial.deficit_sin_recurrentes_esenciales_minor>0);
+});
