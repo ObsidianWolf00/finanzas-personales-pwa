@@ -307,3 +307,13 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - El diagnóstico distingue si, sin esos recurrentes, el déficit desaparecería o si seguiría existiendo. Así evita afirmar que son la causa única cuando todavía quedarían obligaciones y margen sin cubrir.
 - La interfaz identifica cada recurrente, el importe agregado y el número de ocurrencias del horizonte, y permite abrir su ficha para revisarlo. Sugiere comprobar importe, frecuencia y próxima fecha; no pausa ni modifica nada automáticamente.
 - Se añadieron pruebas para un recurrente esencial, varios recurrentes esenciales, recurrentes no esenciales, déficit ajeno a recurrentes y déficit que persiste al excluir los esenciales.
+
+
+## 2026-12-31 — M21: copia externa obligatoria antes de restablecer
+
+- El restablecimiento exige una confirmación explícita mediante la casilla «Ya tengo una copia guardada fuera de este dispositivo». Sin marcarla, no se puede continuar.
+- La confirmación queda válida solo durante la sesión actual; después del restablecimiento se reinicia.
+- Se conserva la confirmación final escribiendo exactamente RESTABLECER y la copia interna automática previa al borrado.
+- Las fechas de copias exportadas e internas se muestran con fecha y hora legibles, sin segundos.
+- El texto dirigido al usuario habla de «copia interna de recuperación» y no del término técnico «snapshot».
+- Se añadieron pruebas de regresión para la casilla obligatoria, el formato de fecha y el texto visible.
