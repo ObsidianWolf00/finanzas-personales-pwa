@@ -236,3 +236,24 @@ test('el nuevo período identifica todas las ocurrencias vencidas por período y
  assert.equal(next.movimientos.length,0);
  assert.deepEqual(stage.calculateOccurrences(next,'2026-12-21','2026-12-21').map(x=>x.fecha),['2026-12-21']);
 });
+
+test('confirmar una ocurrencia vencida la mantiene comprometida y evita volver a preguntar',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-11-10',dia_mes:10})];
+ const confirmed=stage.confirmOccurrence(s,'r1','2026-12-03','2026-11-10');
+ assert.equal(confirmed.movimientos.length,0);
+ assert.equal(confirmed.ocurrencias_confirmadas.length,1);
+ const occurrence=stage.calculateOccurrences(confirmed,'2026-12-03','2026-12-03')[0];
+ assert.equal(occurrence.fecha,'2026-11-10');
+ assert.equal(occurrence.vencida,true);
+ assert.equal(occurrence.confirmada,true);
+ assert.equal(stage.calculateOccurrences(confirmed,'2026-12-03','2026-12-03').filter(x=>x.vencida&&!x.confirmada).length,0);
+ assert.equal(stage.confirmOccurrence(confirmed,'r1','2026-12-03','2026-11-10').ocurrencias_confirmadas.length,1);
+});
+
+test('una ocurrencia confirmada todavía puede omitirse después desde la gestión de recurrentes',()=>{
+ const s=fixture();s.recurrentes=[recurring(s,{frecuencia:'mensual',proxima_fecha:'2026-11-10',dia_mes:10})];
+ const confirmed=stage.confirmOccurrence(s,'r1','2026-12-03','2026-11-10');
+ const skipped=stage.skipOccurrence(confirmed,'r1','2026-12-03','2026-11-10');
+ assert.equal(skipped.historial_recurrentes[0].estado,'omitida');
+ assert.equal(stage.calculateOccurrences(skipped,'2026-12-03','2026-12-03').length,0);
+});
