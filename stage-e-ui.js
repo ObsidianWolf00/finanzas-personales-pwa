@@ -207,14 +207,14 @@ function renderDistribution(el,tabs){
   const debts=(saved.lineas||[]).filter(x=>x.destino==='pago_deuda').map(x=>{const d=data.deudas.find(y=>y.id===x.referencia_id);if(!d)return '';const outstanding=root.FinanzasEngineV2.debtOutstanding(data,d.id);const paid=saved.pagos_deuda_minor?.[d.id]||0;const amount=Math.min(outstanding,Math.max(0,x.importe_minor-paid));return amount>0?'<div class="e-due-row"><strong>'+esc(d.acreedor)+'</strong><span>Pago sugerido</span><b>'+money(amount)+'</b><button class="button button-outline" data-e-pay-debt="'+d.id+'" data-e-pay-amount="'+amount+'" data-e-plan-id="'+saved.id+'">Registrar pago</button></div>':''}).join('');
   el.innerHTML=tabs+'<article class="e-card"><h3>Decisión registrada</h3><p>Ya registraste la decisión «'+esc(saved.decision)+'» para este período. No repetiremos la propuesta automáticamente, pero puedes solicitar otra a demanda.</p>'+(debts?'<h4>Pagos de deuda pendientes de confirmar</h4><p class="muted">No se ha pagado ninguna deuda automáticamente. Registra solo los pagos que decidas realizar.</p>'+debts:'')+'<button class="button button-outline" id="eReplan">Preparar otra propuesta</button>'+historyButton+'</article>';
   el.querySelectorAll('[data-e-pay-debt]').forEach(b=>b.onclick=()=>paySuggestedDebt(b.dataset.ePayDebt,Number(b.dataset.ePayAmount),b.dataset.ePlanId));
-  $('eReplan').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderPlan()}catch(e){root.alert(e.message)}};bindHistory();
+  $('eReplan').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderPlan()}catch(e){root.showToast?.(e.message)}};bindHistory();
   return;
  }
  if(!proposal){
   const householdInvite=!(data.config?.reparto?.hogar?.activo)?'<div class="e-banner info"><strong>¿Quieres aportar al hogar?</strong><span>Puedes activar una propuesta prudente de aporte desde Configuración → Reparto.</span><button class="text-button" id="eInviteHousehold">Configurar aporte</button></div>':'';
   el.innerHTML=tabs+householdInvite+'<article class="e-card"><h3>Planificar reparto</h3><p>El dinero flexible después de compromisos y margen es '+money(plan.dinero_flexible_minor)+'. La cascada protege una parte para tus gastos y propone aportes voluntarios. Nada se ejecuta sin tu confirmación.</p><button class="button button-primary" id="eCreateProposal">Preparar propuesta</button>'+historyButton+'</article>';bindHistory();
   $('eInviteHousehold')?.addEventListener('click',()=>root.goto?.('configuracion'));
-  $('eCreateProposal').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderDistribution(el,tabs)}catch(e){root.alert(e.message)}};return;
+  $('eCreateProposal').onclick=()=>{try{proposal=E().buildDistributionPlan(data,plan);renderDistribution(el,tabs)}catch(e){root.showToast?.(e.message)}};return;
  }
  const protectedMarkup=proposal.protegido_minor>0?'<div class="e-proposal-protected"><strong>Protegido para gastar: '+money(proposal.protegido_minor)+'</strong><small>No editable. Este importe permanece disponible para gastos del período.</small></div>':'';
  const householdWarning=proposal.aporte_hogar_aviso?'<p class="muted">'+(proposal.aporte_hogar_estimado?'~ ':'')+esc(proposal.aporte_hogar_aviso)+'</p>':'';
