@@ -146,11 +146,11 @@ function render(){
  app.querySelectorAll('[data-link]').forEach(b=>b.onclick=()=>openLink(b.dataset.link,b.dataset.date));
  app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>open(data.recurrentes.find(r=>r.id===b.dataset.edit)));
  app.querySelectorAll('[data-evaluate]').forEach(b=>b.onclick=()=>{open(data.recurrentes.find(r=>r.id===b.dataset.evaluate));evaluateForm()});
- app.querySelectorAll('[data-state]').forEach(b=>b.onclick=()=>{try{data=E().setState(data,b.dataset.id,b.dataset.state);save()}catch(e){alert(e.message)}});
+ app.querySelectorAll('[data-state]').forEach(b=>b.onclick=()=>{try{data=E().setState(data,b.dataset.id,b.dataset.state);save()}catch(e){root.showToast?.(e.message)}});
  app.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>openPayment(b.dataset.pay,b.dataset.date));
  app.querySelectorAll('[data-card-pay]').forEach(b=>b.onclick=()=>{const r=data.recurrentes.find(item=>item.id===b.dataset.cardPay);if(r&&b.dataset.date)openPayment(r.id,b.dataset.date)});
  app.querySelectorAll('[data-history-movement]').forEach(b=>b.onclick=()=>window.showStageBMovementDetail?.(b.dataset.historyMovement));
- app.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>{if(confirm('¿Omitir esta ocurrencia sin registrar un gasto?'))try{data=E().skipOccurrence(data,b.dataset.skip,today(),b.dataset.date);save()}catch(e){alert(e.message)}});
+ app.querySelectorAll('[data-skip]').forEach(b=>b.onclick=async()=>{if(await root.appConfirm?.('Omitir ocurrencia','¿Omitir esta ocurrencia sin registrar un gasto?','Omitir'))try{data=E().skipOccurrence(data,b.dataset.skip,today(),b.dataset.date);save()}catch(e){root.showToast?.(e.message)}});
 }
 window.openStageDRecurringFromAssistant=(host,onDone)=>{data=window.FinanzasStorageV2.readCurrent();render();const f=$('stageDForm');if(!f||!host)return;assistantReturn=onDone;f.dataset.assistant='true';host.appendChild(f);open(null,{restoreDraft:false});};
 window.manageStageDRecurringFromPlan=(id,action)=>{
