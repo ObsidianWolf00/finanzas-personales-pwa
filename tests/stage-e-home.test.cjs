@@ -290,3 +290,13 @@ test('el botón flotante inicia oculto para que Inicio no lo muestre antes de na
  assert.match(index,/id="quickAdd" class="fab hidden"/);
  assert.match(app,/\$\('quickAdd'\)\.classList\.toggle\('hidden',view!=='movimientos'\)/);
 });
+
+test('M22: Inicio no duplica avisos cuando falta el período y conserva una sola tarjeta Período y calendario',()=>{
+ const settings=fs.readFileSync(path.join(root,'stage-g-settings-ui.js'),'utf8');
+ assert.match(home,/if\(!plan\.configurado\)\{\s*el\.innerHTML=moneySummary\+reserveBanner;/);
+ assert.doesNotMatch(home,/el\.innerHTML=moneySummary\+reserveBanner\+payHomeMarkup/);
+ assert.match(index,/<strong>Período y calendario<\/strong>/);
+ assert.doesNotMatch(index,/Completa tu configuración|Continuar configuración/);
+ assert.match(settings,/!progress\.salida_pendiente/);
+ assert.match(settings,/button\.textContent='Período y calendario'/);
+});
