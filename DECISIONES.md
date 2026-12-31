@@ -342,3 +342,12 @@ Registro de decisiones técnicas de la implementación v0.2.0.
 - En 360 dp o menos se reducen márgenes laterales del encabezado y de los formularios para recuperar espacio útil sin reducir los objetivos táctiles de 48 dp.
 - Se conserva el formulario de movimientos en una sola columna en anchos de 360 dp o menos.
 - Se añadió `tests/responsive-narrow-viewports.test.cjs` para proteger el comportamiento en 320–420 dp y verificar que los objetivos táctiles siguen siendo de 48 dp.
+
+
+## 2026-12-31 — Auditoría responsive: reparto y navegación inferior
+
+- En pantallas de hasta 380 dp, cada línea editable de la propuesta de reparto permite que el campo de importe pase a una segunda fila. Se evita que la etiqueta de moneda y el campo mantengan una fila rígida que pueda exceder el ancho disponible.
+- Los totales de la propuesta pueden partir cifras largas y mantienen el importe alineado a la derecha.
+- En 360 dp o menos, la navegación inferior reduce ligeramente el espacio entre destinos, el tamaño de las etiquetas y el de los iconos, manteniendo los cinco destinos existentes.
+- El resumen del dinero operativo permite que una cifra larga se ajuste dentro de la tarjeta en lugar de ampliar el contenedor.
+- Se ampliaron las pruebas de `tests/responsive-narrow-viewports.test.cjs` para cubrir reparto, navegación y cifras largas.
