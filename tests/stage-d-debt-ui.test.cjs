@@ -9,7 +9,7 @@ test('el flujo de pago usa formulario en pantalla y solo confirma explícitament
  assert.match(ui,/name="fecha"/);
  assert.match(ui,/cuenta_como_cuota/);
  assert.doesNotMatch(ui,/\bprompt\s*\(|\balert\s*\(/);
- assert.match(ui,/if\(!paymentAccount\.operativa&&!confirm\(/);
+ assert.match(ui,/if\(!paymentAccount\.operativa&&!await root\.appConfirm/);
 });
 test('la cancelación exige motivo y confirmación explícita',()=>{
  assert.match(ui,/name="motivo"/);
