@@ -9,7 +9,7 @@ const parseLocalizedAmount=raw=>{let value=String(raw??'').trim().replace(/\s/g,
  const displayDate=value=>window.formatDisplayDate?.(value)||String(value||'');
  const displayMonth=value=>window.formatDisplayMonth?.(value)||String(value||'');
  const monthOf=d=>d.slice(0,7);
- function toast(message){if(window.showToast)window.showToast(message);else alert(message)}
+ function toast(message){if(window.showToast)window.showToast(message);else console.warn(message)}
  function persist(){window.FinanzasStorageV2.saveState(data);if(window.refreshLegacyView)window.refreshLegacyView();window.refreshStageB?.();window.refreshStageD?.();window.refreshStageE?.();window.refreshStageGAlerts?.();render()}
  function current(){return window.FinanzasStageCEngine.currentPeriod(data)}
  function shiftMonth(value,delta){const [y,m]=value.split('-').map(Number);const d=new Date(y,m-1+delta,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
