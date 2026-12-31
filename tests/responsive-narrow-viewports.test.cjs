@@ -29,7 +29,7 @@ test('en 320–360 dp se reducen márgenes sin anular objetivos táctiles',()=>{
 });
 
 test('el reparto apila importes editables y evita que las cifras fuercen el ancho',()=>{
-  const block=[...css.matchAll(/@media\s*\(max-width:\s*380px\)\s*\{([\s\S]*?)\n\}/g)].at(-1)?.[1]||'';
+  const block=[...css.matchAll(/@media\s*\(max-width:\s*380px\)\s*\{([\s\S]*?)\n\}/g)].map(m=>m[1]).join('\n');
   assert.match(block,/\.e-proposal-row\s*\{[^}]*flex-wrap:\s*wrap/s);
   assert.match(block,/\.e-amount-edit\s*\{[^}]*white-space:\s*normal/s);
   assert.match(block,/\.e-amount-edit input\s*\{[^}]*min-width:\s*0/s);
@@ -37,7 +37,7 @@ test('el reparto apila importes editables y evita que las cifras fuercen el anch
 });
 
 test('la navegación inferior conserva cinco destinos legibles en 320–360 dp',()=>{
-  const block=[...css.matchAll(/@media\s*\(max-width:\s*360px\)\s*\{([\s\S]*?)\n\}/g)].at(-1)?.[1]||'';
+  const block=[...css.matchAll(/@media\s*\(max-width:\s*360px\)\s*\{([\s\S]*?)\n\}/g)].map(m=>m[1]).join('\n');
   assert.match(html,/<nav class="tabs bottom-nav"[^>]*>[\s\S]*?data-view="inicio"[\s\S]*?data-view="movimientos"[\s\S]*?data-view="plan"[\s\S]*?data-view="cuentas"[\s\S]*?data-view="mas"/);
   assert.match(block,/\.bottom-nav\s*\{[^}]*gap:\s*2px/s);
   assert.match(block,/\.bottom-nav \.tab\s*\{[^}]*font-size:\s*9px/s);
@@ -45,7 +45,7 @@ test('la navegación inferior conserva cinco destinos legibles en 320–360 dp',
 });
 
 test('los resúmenes monetarios permiten cifras largas sin ensanchar la tarjeta',()=>{
-  const block=[...css.matchAll(/@media\s*\(max-width:\s*360px\)\s*\{([\s\S]*?)\n\}/g)].at(-1)?.[1]||'';
+  const block=[...css.matchAll(/@media\s*\(max-width:\s*360px\)\s*\{([\s\S]*?)\n\}/g)].map(m=>m[1]).join('\n');
   assert.match(block,/\.e-money-main strong\s*\{[^}]*overflow-wrap:\s*anywhere/s);
   assert.match(block,/\.e-money-main strong\s*\{[^}]*max-width:\s*65%/s);
 });
