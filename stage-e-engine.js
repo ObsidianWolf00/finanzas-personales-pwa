@@ -129,6 +129,24 @@ function calculatePlan(state,today,options={}){
  const availableToday=Math.max(0,dailyLimit-todayExpenses);
  const budget7=dailyLimit*Math.min(7,days);
  const deficit=Math.max(0,-flexible);
+ // Diagnóstico contrafactual: cuantifica recurrentes esenciales incluidos en este
+ // horizonte sin afirmar que sean la única causa si el déficit persiste al excluirlos.
+ const essentialGroups=new Map();
+ for(const item of recurring.items.filter(x=>x.naturaleza==='esencial')){
+  const key=item.recurrente_id||item.nombre;
+  const group=essentialGroups.get(key)||{recurrente_id:item.recurrente_id||null,nombre:item.nombre,importe_minor:0,ocurrencias:0};
+  group.importe_minor+=item.importe_minor;group.ocurrencias+=1;essentialGroups.set(key,group);
+ }
+ const essentialTotal=sum([...essentialGroups.values()],x=>x.importe_minor);
+ const commitmentsWithoutEssentials=Math.max(0,committed-essentialTotal);
+ const marginWithoutEssentials=floorDiv(commitmentsWithoutEssentials*marginPct,100);
+ const deficitWithoutEssentials=Math.max(0,commitmentsWithoutEssentials+marginWithoutEssentials-operational);
+ const essentialDiagnosis=deficit>0&&essentialTotal>0?{
+  importe_minor:essentialTotal,
+  deficit_sin_recurrentes_esenciales_minor:deficitWithoutEssentials,
+  explican_completamente:deficitWithoutEssentials===0,
+  recurrentes:[...essentialGroups.values()].sort((a,b)=>b.importe_minor-a.importe_minor)
+ }:null;
  const overdueRecurring=(state.recurrentes||[]).filter(r=>{if(r.estado!=='activo'||r.moneda!=='CUP'||['diaria','laboral'].includes(r.frecuencia))return false;const due=r.frecuencia==='semanal'?root.FinanzasStageDEngine.weeklyDateOnOrAfter(r,r.proxima_fecha):r.proxima_fecha;return due<today&&!((state.movimientos||[]).some(m=>active(m)&&m.tipo==='gasto'&&m.recurrente_id===r.id&&m.fecha>=due));});
  const overdueDebts=(state.deudas||[]).filter(d=>d.moneda==='CUP'&&d.tipo!=='compromiso_condicionado'&&!['cancelada','saldada'].includes(d.estado)&&d.fecha_limite&&d.fecha_limite<today&&root.FinanzasStageDDebtEngine.deriveDebt(state,d,today,horizon).saldo_pendiente_minor>0);
  const cuttable=[...recurring.items.filter(x=>x.naturaleza==='discrecional').map(x=>({...x,tipo:'recurrente',recortable:true})),...recurring.items.filter(x=>x.naturaleza==='importante').map(x=>({...x,tipo:'recurrente',recortable:true}))].sort((a,b)=>(a.naturaleza==='discrecional'?0:1)-(b.naturaleza==='discrecional'?0:1)||a.fecha.localeCompare(b.fecha));
@@ -155,7 +173,7 @@ function calculatePlan(state,today,options={}){
   {concepto:'Dinero flexible',importe_minor:flexible,signo:'=',detalle:'Dinero restante para gastos no modelados y decisiones voluntarias.'},
   {concepto:'Límite diario',importe_minor:dailyLimit,signo:'÷',detalle:'Dinero flexible más gastos de hoy, dividido entre '+days+' días.'}
  ];
- return {estado:deficit>0?'deficit':prudent?'prudente':'normal',configurado:true,fecha_hoy:today,periodo_id:period.id,periodo_inicio:period.inicio,mes_cobro:period.mes_cobro,modo:prudent?'prudente':'normal',horizonte:horizon,fecha_max:window.fecha_max,dias_restantes:days,margen_pct:marginPct,dinero_operativo_minor:operational,recurrentes:recurring,deudas:debts,comprometido_minor:committed,margen_minor:margin,dinero_flexible_minor:flexible,deficit_minor:deficit,gastos_hoy_minor:todayExpenses,limite_diario_minor:dailyLimit,disponible_hoy_minor:availableToday,presupuesto_7_dias_minor:budget7,partidas_recortables:cuttable,otras_monedas:currencies,fondo_emergencia:fund,capacidad_mensual:monthly,alertas:alerts,explicacion:explanations,permite_reparto:flexible>=1000&&!prudent,balances};
+ return {estado:deficit>0?'deficit':prudent?'prudente':'normal',configurado:true,fecha_hoy:today,periodo_id:period.id,periodo_inicio:period.inicio,mes_cobro:period.mes_cobro,modo:prudent?'prudente':'normal',horizonte:horizon,fecha_max:window.fecha_max,dias_restantes:days,margen_pct:marginPct,dinero_operativo_minor:operational,recurrentes:recurring,deudas:debts,comprometido_minor:committed,margen_minor:margin,dinero_flexible_minor:flexible,deficit_minor:deficit,diagnostico_deficit_esencial:essentialDiagnosis,gastos_hoy_minor:todayExpenses,limite_diario_minor:dailyLimit,disponible_hoy_minor:availableToday,presupuesto_7_dias_minor:budget7,partidas_recortables:cuttable,otras_monedas:currencies,fondo_emergencia:fund,capacidad_mensual:monthly,alertas:alerts,explicacion:explanations,permite_reparto:flexible>=1000&&!prudent,balances};
 }
 function allocationOrder(a,b){
  const pa=PRIORITY[a.prioridad]??1,pb=PRIORITY[b.prioridad]??1;
