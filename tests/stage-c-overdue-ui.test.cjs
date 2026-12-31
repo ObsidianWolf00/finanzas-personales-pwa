@@ -15,7 +15,7 @@ test('la decisión permite mantener o registrar como omitidas todas las ocurrenc
  assert.match(ui,/Confirmar y mantener/);
  assert.match(ui,/Omitir vencidas/);
  assert.match(ui,/skipOccurrence\(next,item\.recurrente_id,today\(\),item\.fecha\)/);
- assert.match(ui,/historial/);
+ assert.match(ui,/data=next;persist\(\)/);
 });
 
 test('la decisión sobre vencidas no se puede cerrar accidentalmente con Atrás',()=>{
