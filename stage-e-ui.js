@@ -85,7 +85,7 @@ function renderHome(){
  $('eQuickExpense').onclick=()=>root.openMovementV2?.(null,{tipo:'gasto',moneda:'CUP',cuenta_id:defaultOperationalAccount('CUP')});
  $('eQuickIncome').onclick=()=>root.openMovementV2?.(null,{tipo:'ingreso',moneda:'CUP',cuenta_id:defaultOperationalAccount('CUP')});
  bindHomeLinks(el);
- el.querySelectorAll('[data-e-goto-pay]').forEach(b=>b.onclick=()=>root.goto?.('calendario'));
+ el.querySelectorAll('[data-e-goto-pay]').forEach(b=>b.onclick=()=>{const period=window.FinanzasStageCEngine?.currentPeriod(data);if(!period){root.goto?.('calendario');return;}root.openMovementV2?.(null,{tipo:'ingreso',moneda:'CUP',cuenta_id:defaultOperationalAccount('CUP'),subtipo:'habitual',es_cobro_principal:true,descripcion:'Cobro principal',mes_cobro:window.FinanzasStageCEngine?.suggestPayMonth(today())});});
  el.querySelectorAll('[data-e-alert-index]').forEach(b=>b.onclick=()=>root.openAlertDestination?.(homeAlerts[Number(b.dataset.eAlertIndex)]));
  el.querySelector('[data-e-all-alerts]')?.addEventListener('click',()=>root.goto?.('alertas'));
  el.querySelectorAll('[data-e-goto-plan]').forEach(b=>b.onclick=()=>{root.goto?.('plan');showPlanTab('presupuesto')});
