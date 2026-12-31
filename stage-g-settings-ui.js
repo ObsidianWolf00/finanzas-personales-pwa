@@ -169,6 +169,7 @@ function setWizard(stepNo,completed=false,exitPending=false){
  const previous=data.metadatos?.asistente_primer_uso||{};
  const meta={...(data.metadatos||{}),asistente_primer_uso:{...previous,paso:stepNo===9?8:stepNo,completado:completed,iniciado:true,resumen_pendiente:stepNo===9,salida_pendiente:!completed&&exitPending,actualizado_en:new Date().toISOString()}};
  save({...data,metadatos:meta});
+ updateAssistantReminder();
 }
 function startAssistant(){
  read();if(!data)return;
