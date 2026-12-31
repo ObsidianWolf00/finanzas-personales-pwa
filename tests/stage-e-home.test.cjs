@@ -299,4 +299,5 @@ test('M22: Inicio no duplica avisos cuando falta el período y conserva una sola
  assert.doesNotMatch(index,/Completa tu configuración|Continuar configuración/);
  assert.match(settings,/!progress\.salida_pendiente/);
  assert.match(settings,/button\.textContent='Período y calendario'/);
+ assert.match(settings,/save\(\{\.\.\.data,metadatos:meta\}\);\s*updateAssistantReminder\(\);/);
 });
