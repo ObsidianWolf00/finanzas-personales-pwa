@@ -11,11 +11,20 @@ test('el restablecimiento exige una copia externa confirmada en la sesión', () 
   assert.match(app, /if\(!externalBackupConfirmedThisSession\)\{showToast\('Restablecimiento cancelado/);
 });
 
-test('el restablecimiento exige escribir exactamente RESTABLECER antes de borrar', () => {
+test('el restablecimiento usa un diálogo propio y exige escribir exactamente RESTABLECER', () => {
   const resetHandler = app.slice(app.indexOf("$('resetBtn').onclick"), app.indexOf("document.querySelectorAll('[data-close]')"));
-  assert.match(resetHandler, /prompt\(/);
+  assert.match(app, /function appDialog\(/);
+  assert.match(app, /function appConfirm\(/);
+  assert.match(app, /function appPrompt\(/);
+  assert.match(resetHandler, /await appPrompt\('Confirmación final'/);
   assert.match(resetHandler, /confirmation!=='RESTABLECER'/);
+  assert.doesNotMatch(resetHandler, /\b(?:confirm|prompt)\(/);
   assert.ok(resetHandler.indexOf("confirmation!=='RESTABLECER'") < resetHandler.indexOf('resetToInitial()'));
+});
+
+test('la confirmación de copia externa también usa el diálogo propio', () => {
+  assert.match(app, /await appConfirm\('Confirmar copia externa'/);
+  assert.match(app, /cancelLabel='Cancelar'/);
 });
 
 test('el almacenamiento crea una copia interna antes de restablecer', () => {
